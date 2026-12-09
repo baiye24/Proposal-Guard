@@ -29,7 +29,7 @@
 
 <div align="center">
   <p>
-    <img src="assets/proposal-guard-overview.png" alt="Proposal Guard：跨宿主事件的提案门禁" width="100%">
+    <img src="assets/proposal-guard-overview.jpg" alt="Proposal Guard：跨宿主事件的提案门禁" width="100%">
   </p>
   <p>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
