@@ -28,7 +28,7 @@ function flag(name: string): string | undefined {
 
 function hostArg(): Host | 'all' {
   const value = flag('--host') ?? 'all';
-  if (value === 'claude' || value === 'codex' || value === 'dsh' || value === 'all') return value;
+  if (value === 'claude' || value === 'codex' || value === 'dsh' || value === 'antigravity' || value === 'all') return value;
   throw new Error(`unknown host: ${value}`);
 }
 
@@ -42,7 +42,7 @@ function doctor(paths: Paths): void {
   const host = hostArg();
   const confirm = flag('--confirm');
   if (argv.includes('--probe') || confirm) {
-    if (host === 'all') throw new Error('探针需要 --host claude、codex 或 dsh');
+    if (host === 'all') throw new Error('探针需要 --host claude、codex、dsh 或 antigravity');
     if (confirm) {
       print(completeChallenge(paths, host, confirm));
       return;

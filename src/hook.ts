@@ -9,7 +9,7 @@ import { toolSucceeded } from './adapters/tool-result.js';
 function parseHost(argv: string[]): Host {
   const i = argv.indexOf('--host');
   const value = i >= 0 ? argv[i + 1] : undefined;
-  if (value === 'claude' || value === 'codex' || value === 'dsh') return value;
+  if (value === 'claude' || value === 'codex' || value === 'dsh' || value === 'antigravity') return value;
   if (i < 0) return 'claude';
   throw new Error(`无效的宿主参数：${value ?? '(缺失)'}`);
 }
@@ -29,23 +29,32 @@ try {
     throw new Error('hook 输入必须是 JSON 对象');
   }
   const raw = parsed as Record<string, unknown>;
-  const name = raw.hook_event_name ?? raw.event_name;
+  const name = raw.hookEventName ?? raw.hook_event_name ?? raw.event_name;
   const kind = typeof name === 'string' ? mapClaudeEvent(name) : undefined;
   if (typeof name !== 'string' || !kind) throw new Error('hook 事件缺失或不受支持');
   eventName = name;
   if (raw.cwd !== undefined && (typeof raw.cwd !== 'string' || !raw.cwd.trim())) {
     throw new Error('hook 工作目录无效');
   }
+  const toolCall = raw.toolCall && typeof raw.toolCall === 'object' && !Array.isArray(raw.toolCall)
+    ? raw.toolCall as Record<string, unknown>
+    : undefined;
   if (kind === 'action.before' || kind === 'action.after') {
-    const tool = raw.tool_name ?? raw.tool;
+    const tool = raw.tool_name ?? raw.tool ?? toolCall?.name;
     if (typeof tool !== 'string' || !tool.trim()) throw new Error('hook 工具名称无效');
   }
-  const success = kind === 'action.after' ? toolSucceeded(host, name, raw) : undefined;
-  const event = normalizeEvent(host, { ...raw, kind, ...(success === undefined ? {} : { success }) }, process.cwd());
-  const decision = new Gate(event).handle();
-  const result = makeResult(host, eventName, decision);
-  process.stdout.write(result.stdout);
-  process.exitCode = result.exitCode;
+  if (host === 'antigravity' && name === 'PreInvocation' && typeof raw.invocationNum === 'number' && raw.invocationNum > 1) {
+    const result = makeResult(host, eventName, { kind: 'allow' });
+    process.stdout.write(result.stdout);
+    process.exitCode = result.exitCode;
+  } else {
+    const success = kind === 'action.after' ? toolSucceeded(host, name, raw) : undefined;
+    const event = normalizeEvent(host, { ...raw, kind, ...(success === undefined ? {} : { success }) }, process.cwd());
+    const decision = new Gate(event).handle();
+    const result = makeResult(host, eventName, decision);
+    process.stdout.write(result.stdout);
+    process.exitCode = result.exitCode;
+  }
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   const reason = `门禁执行失败：${message}`;

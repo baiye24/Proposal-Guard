@@ -7,10 +7,11 @@ import { now, projectPaths, readJsonIfExists, sha256, uuid, writeJson } from './
 import { realTarget } from './trigger.js';
 
 type Paths = ReturnType<typeof projectPaths>;
-export const HOSTS: Host[] = ['claude', 'codex', 'dsh'];
+export const HOSTS: Host[] = ['claude', 'codex', 'dsh', 'antigravity'];
 export const DSH_PACKAGE = '@proposal-assistant/dsh-gate';
 export const DSH_INSTALL_FILES = ['hooks.json', 'config.json', 'plugin/package.json', 'plugin/index.js', 'plugin/lib/index.js'];
 export const CODEX_PLUGIN_FILES = ['.claude-plugin/marketplace.json', '.codex-plugin/plugin.json', 'hooks/codex-hooks.json'];
+export const ANTIGRAVITY_PLUGIN_FILES = ['plugin.json', 'hooks.json', 'skills/proposal-guard/SKILL.md', 'docs/workflow.md'];
 
 export function emptyHealth(): HealthFile {
   const hosts = {} as Record<Host, HostHealth>;
@@ -24,7 +25,9 @@ export function emptyHealth(): HealthFile {
 }
 
 export function loadHealth(file: string): HealthFile {
-  return readJsonIfExists<HealthFile>(file) ?? emptyHealth();
+  const loaded = readJsonIfExists<HealthFile>(file);
+  if (!loaded) return emptyHealth();
+  return { ...loaded, hosts: { ...emptyHealth().hosts, ...loaded.hosts } };
 }
 
 export function isFresh(iso: string | null, hours = 24): boolean {
@@ -66,6 +69,16 @@ export function installationDigest(host?: Host, root = process.cwd(), options: {
     for (const version of listDirectories(cache)) {
       for (const name of CODEX_PLUGIN_FILES) record(path.join(cache, version, name));
     }
+  } else if (host === 'antigravity') {
+    const user = antigravityConfigHome(home, options.home === undefined);
+    for (const file of [
+      path.join(user, 'config.json'), path.join(user, 'hooks.json'),
+      path.join(project, '.agents', 'hooks.json'),
+    ]) record(file);
+    for (const name of ANTIGRAVITY_PLUGIN_FILES) {
+      record(path.join(user, 'plugins', 'proposal-guard', name));
+      record(path.join(project, '.agents', 'plugins', 'proposal-guard', name));
+    }
   } else {
     const config = options.home === undefined && process.env.PROPOSAL_GUARD_DSH_CONFIG;
     const pluginRoot = config ? path.dirname(path.resolve(config)) : path.join(home, '.dsh', 'proposal-guard');
@@ -95,6 +108,10 @@ export function codexConfigHome(home: string, allowEnvironment: boolean): string
 
 export function codexPluginCache(home: string): string {
   return path.join(home, 'plugins', 'cache', 'proposal-guard', 'proposal-guard');
+}
+
+export function antigravityConfigHome(home: string, allowEnvironment: boolean): string {
+  return path.resolve((allowEnvironment && process.env.ANTIGRAVITY_CONFIG_DIR) || path.join(home, '.gemini', 'config'));
 }
 
 function listDirectories(dir: string): string[] {

@@ -127,7 +127,7 @@ test('项目级 all 跳过 DSH 用户 profile，卸载时也保留用户安装',
   const cwd = process.cwd();
   try {
     process.chdir(project);
-    assert.deepEqual(install({ host: 'all', home, project: true }).hosts, ['claude', 'codex']);
+    assert.deepEqual(install({ host: 'all', home, project: true }).hosts, ['claude', 'codex', 'antigravity']);
     uninstall({ host: 'all', home, project: true });
     assert.equal(fs.readFileSync(profile, 'utf8'), before);
   } finally {

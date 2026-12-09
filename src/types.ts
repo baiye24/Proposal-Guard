@@ -1,4 +1,4 @@
-export type Host = 'claude' | 'codex' | 'dsh';
+export type Host = 'claude' | 'codex' | 'dsh' | 'antigravity';
 
 export type EventKind =
   | 'session.start'

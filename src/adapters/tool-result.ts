@@ -13,6 +13,10 @@ function exitCodeFromText(text: string): number | undefined {
 export function toolSucceeded(host: Host, event: string, raw: Record<string, unknown>): boolean | undefined {
   const hasError = typeof raw.error === 'string' ? raw.error.trim().length > 0 : Boolean(raw.error);
   if (event === 'PostToolUseFailure' || raw.success === false || raw.is_error === true || raw.tool_error || hasError) return false;
+  if (host === 'antigravity') {
+    if (typeof raw.success === 'boolean') return raw.success;
+    return event === 'PostToolUse' ? true : undefined;
+  }
   const result = raw.tool_response ?? raw.tool_output ?? raw.output;
   const toolCall = raw.toolCall && typeof raw.toolCall === 'object' && !Array.isArray(raw.toolCall)
     ? raw.toolCall as Record<string, unknown>

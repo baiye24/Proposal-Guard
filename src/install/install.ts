@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Host } from '../types.js';
 import { projectPaths, readJsonIfExists, sha256, withLock, writeJson } from '../core/util.js';
 import {
+  ANTIGRAVITY_PLUGIN_FILES as ANTIGRAVITY_FILES, antigravityConfigHome,
   claudeConfigHome, CODEX_PLUGIN_FILES as CODEX_FILES, codexConfigHome, codexPluginCache,
   DSH_INSTALL_FILES as DSH_FILES, DSH_PACKAGE as PLUGIN_PACKAGE, installationDigest,
 } from '../core/health.js';
@@ -208,6 +209,64 @@ function codexHookDocument(): unknown {
     description: 'Proposal Guard：设计提案门禁（检索、技能、评审、裁决、提交校验）',
     hooks,
   };
+}
+
+function antigravityHookDocument(): unknown {
+  const handler = {
+    type: 'command',
+    command: hookCommand('antigravity'),
+    timeout: HOOK_TIMEOUT_SECONDS,
+  };
+  return {
+    'proposal-guard': {
+      SessionStart: [handler],
+      PreInvocation: [handler],
+      PreToolUse: [{ matcher: '*', hooks: [handler] }],
+      PostToolUse: [{ matcher: '*', hooks: [handler] }],
+      Stop: [handler],
+    },
+  };
+}
+
+function antigravityPluginRoot(opts: InstallOptions, home: string): string {
+  const base = opts.project
+    ? path.join(projectPaths(process.cwd()).root, '.agents')
+    : antigravityConfigHome(home, opts.home === undefined);
+  return path.join(base, 'plugins', 'proposal-guard');
+}
+
+interface AntigravityOwnership {
+  files: OwnedFiles;
+}
+
+function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, changes: Changes): string[] {
+  const pkg = JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '..', 'package.json'), 'utf8')) as { version: string };
+  const manifest = {
+    name: 'proposal-guard',
+    version: pkg.version,
+    description: '设计提案门禁：检索复用、结构化设计包、冷会话评审、裁决与提交校验。',
+    author: { name: 'Proposal Guard' },
+    homepage: 'https://github.com/2802571705/Proposal-Guard',
+    repository: 'https://github.com/2802571705/Proposal-Guard',
+    license: 'MIT',
+  };
+  const repoRoot = path.resolve(HERE, '..', '..');
+  const contents: Record<string, Buffer> = {
+    'plugin.json': jsonBytes(manifest),
+    'hooks.json': jsonBytes(antigravityHookDocument()),
+    'skills/proposal-guard/SKILL.md': fs.readFileSync(path.join(repoRoot, 'skills', 'proposal-guard', 'SKILL.md')),
+    'docs/workflow.md': fs.readFileSync(path.join(repoRoot, 'docs', 'workflow.md')),
+  };
+  return ANTIGRAVITY_FILES.map((name) => {
+    installFile(changes, root, name, contents[name]!, ownership.files);
+    return path.join(root, name);
+  });
+}
+
+function antigravityPluginDisabled(home: string, allowEnvironment: boolean): boolean {
+  const configFile = path.join(antigravityConfigHome(home, allowEnvironment), 'config.json');
+  const config = readJsonIfExists<{ plugins?: Record<string, { enabled?: boolean }> }>(configFile);
+  return config?.plugins?.['proposal-guard']?.enabled === false;
 }
 
 type OwnedFiles = Record<string, string>;
@@ -543,10 +602,16 @@ function uninstallDsh(home: string, dir: string, name: string, changes: Changes,
 
 function hostLocks<T>(opts: InstallOptions, operation: (home: string) => T): T {
   const home = path.resolve(opts.home ?? os.homedir());
-  const request = opts.host === 'all' ? ['claude', 'codex', 'dsh'] as const : [opts.host];
+  const request = opts.host === 'all' ? ['claude', 'codex', 'dsh', 'antigravity'] as const : [opts.host];
   const locks = request.filter(host => host !== 'dsh' || !opts.project).map(host => {
     if (host === 'dsh') return path.join(home, '.dsh', 'proposal-guard.lock');
     if (host === 'codex' && !opts.project) return path.join(codexConfigHome(home, opts.home === undefined), 'proposal-guard.lock');
+    if (host === 'antigravity') {
+      const base = opts.project
+        ? path.join(projectPaths(process.cwd()).root, '.agents')
+        : antigravityConfigHome(home, opts.home === undefined);
+      return path.join(base, 'proposal-guard.lock');
+    }
     return path.join(path.dirname(hookConfigFile(opts, home, host)), 'proposal-guard.lock');
   }).sort();
   return locks.reduceRight<() => T>((next, lock) => () => withLock(lock, next), () => operation(home))();
@@ -557,7 +622,7 @@ export function install(opts: InstallOptions): InstallResult {
 }
 
 function installLocked(opts: InstallOptions, home: string): InstallResult {
-  const requested: Host[] = opts.host === 'all' ? ['claude', 'codex', 'dsh'] : [opts.host];
+  const requested: Host[] = opts.host === 'all' ? ['claude', 'codex', 'dsh', 'antigravity'] : [opts.host];
   const files: string[] = [];
   const notes: string[] = [];
   const fingerprints: InstallResult['fingerprints'] = {};
@@ -586,10 +651,24 @@ function installLocked(opts: InstallOptions, home: string): InstallResult {
         changes.json(file, ownership);
         codex = { root, home: codexDir, ownership };
         status.codex = 'files-only';
+      } else if (host === 'antigravity') {
+        const root = antigravityPluginRoot(opts, home);
+        step = '写入 Antigravity 插件 ' + root;
+        const file = managedPath(root, 'ownership.json');
+        const ownership = readJsonIfExists<AntigravityOwnership>(file) ?? { files: {} };
+        files.push(...writeAntigravityPlugin(root, ownership, changes));
+        changes.json(file, ownership);
+        status.antigravity = 'configured';
+        notes.push(opts.project
+          ? `Antigravity 项目插件已写入 ${root}；在该工作区开启新会话后自动加载 hooks 与 proposal-guard 技能。`
+          : `Antigravity 插件已写入 ${root}；开启新会话后自动加载 hooks 与 proposal-guard 技能。`);
+        if (antigravityPluginDisabled(home, opts.home === undefined)) {
+          notes.push('检测到 Antigravity 的 config.json 已停用 proposal-guard 插件，请在插件设置或 CLI 中启用。');
+        }
       } else {
         if (opts.project) {
           status.dsh = 'out-of-scope';
-          notes.push('项目级安装仅适用于 Claude 和 Codex。DSH 通过用户 profile 安装。');
+          notes.push('项目级安装仅适用于 Claude、Codex 和 Antigravity。DSH 通过用户 profile 安装。');
           continue;
         }
         const root = path.join(home, '.dsh', 'proposal-guard');
@@ -691,6 +770,19 @@ function uninstallLocked(opts: InstallOptions, home: string): string[] {
     } catch (error) {
       const failures = dshChanges.rollback();
       removed.push(`DSH 卸载未完成（${dir}）：${String(error)}`, ...failures);
+    }
+  }
+  if (opts.host === 'all' || opts.host === 'antigravity') {
+    const root = antigravityPluginRoot(opts, home);
+    const file = managedPath(root, 'ownership.json');
+    const ownership = readJsonIfExists<AntigravityOwnership>(file);
+    if (ownership) {
+      removeFiles(changes, root, ANTIGRAVITY_FILES, ownership.files, removed);
+      if (Object.keys(ownership.files).length) changes.json(file, ownership);
+      else {
+        changes.replace(file, undefined);
+        if (fs.existsSync(root) && !fs.readdirSync(root).length) fs.rmdirSync(root);
+      }
     }
   }
   return removed;
