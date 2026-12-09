@@ -6,7 +6,7 @@
 ```text
 请在这台电脑上安装 Proposal Guard，并完成自检。
 
-仓库：https://github.com/2802571705/Proposal-Guard
+仓库：https://github.com/baiye24/Proposal-Guard
 当前宿主：<Claude Code / Codex / DeepSeek Harness / Antigravity，按实际会话填写>
 
 步骤：
@@ -90,7 +90,7 @@ Proposal Guard 是面向编码智能体的设计提案门禁，覆盖 Claude Cod
 需要 Node.js 22 或更新版本。Git 只在实施提案的交付核对中使用。
 
 ```sh
-git clone https://github.com/2802571705/Proposal-Guard.git
+git clone https://github.com/baiye24/Proposal-Guard.git
 cd Proposal-Guard
 npm ci
 npm run build

@@ -246,8 +246,8 @@ function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, c
     version: pkg.version,
     description: '设计提案门禁：检索复用、结构化设计包、冷会话评审、裁决与提交校验。',
     author: { name: 'Proposal Guard' },
-    homepage: 'https://github.com/2802571705/Proposal-Guard',
-    repository: 'https://github.com/2802571705/Proposal-Guard',
+    homepage: 'https://github.com/baiye24/Proposal-Guard',
+    repository: 'https://github.com/baiye24/Proposal-Guard',
     license: 'MIT',
   };
   const repoRoot = path.resolve(HERE, '..', '..');

@@ -6,7 +6,7 @@
 ```text
 Install Proposal Guard on this machine and run its self-check.
 
-Repository: https://github.com/2802571705/Proposal-Guard
+Repository: https://github.com/baiye24/Proposal-Guard
 Current host: <Claude Code / Codex / DeepSeek Harness / Antigravity, whichever session this is>
 
 Steps:
@@ -90,7 +90,7 @@ Two mechanisms run throughout. The evidence ledger is a hash-chained JSONL recor
 Node.js 22 or later is required. Git is used only for implementation delivery.
 
 ```sh
-git clone https://github.com/2802571705/Proposal-Guard.git
+git clone https://github.com/baiye24/Proposal-Guard.git
 cd Proposal-Guard
 npm ci
 npm run build
