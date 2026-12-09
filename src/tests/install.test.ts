@@ -234,3 +234,77 @@ test('Shell 可以从包含空格和引号的路径调用 Hook，并保留退出
   assert.equal(run.stdout.trim(), '--host codex');
   assert.equal(run.status, 2);
 });
+
+test('Antigravity 全局安装写出原生插件、hooks、技能与工作流，卸载保留用户修改', () => {
+  const home = path.join(scratch, 'antigravity-global');
+  const result = install({ host: 'antigravity', home });
+  const root = path.join(home, '.gemini', 'config', 'plugins', 'proposal-guard');
+  assert.deepEqual(result.hosts, ['antigravity']);
+  assert.equal(result.status.antigravity, 'configured');
+  assert.equal(result.install_hash, installHash());
+  assert.equal(result.fingerprints.antigravity, installationDigest('antigravity', process.cwd(), { home }));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8')) as { name: string };
+  assert.equal(manifest.name, 'proposal-guard');
+  const hooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as {
+    'proposal-guard': {
+      SessionStart: Array<{ type: string; command: string }>;
+      PreInvocation: Array<{ type: string; command: string }>;
+      PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string }> }>;
+      PostToolUse: Array<{ matcher: string; hooks: Array<{ command: string }> }>;
+      Stop: Array<{ type: string; command: string }>;
+    };
+  };
+  assert.equal(hooks['proposal-guard'].SessionStart[0]?.type, 'command');
+  assert.equal(hooks['proposal-guard'].PreInvocation[0]?.type, 'command');
+  assert.equal(hooks['proposal-guard'].PreToolUse[0]?.matcher, '*');
+  assert.equal(hooks['proposal-guard'].PostToolUse[0]?.matcher, '*');
+  assert.equal(hooks['proposal-guard'].Stop[0]?.type, 'command');
+  assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'SKILL.md')));
+  assert.ok(fs.existsSync(path.join(root, 'docs', 'workflow.md')));
+
+  const beforeDigest = installationDigest('antigravity', process.cwd(), { home });
+  const configFile = path.join(home, '.gemini', 'config', 'config.json');
+  fs.writeFileSync(configFile, JSON.stringify({ plugins: { 'proposal-guard': { enabled: false } } }));
+  assert.notEqual(installationDigest('antigravity', process.cwd(), { home }), beforeDigest);
+  const disabledInstall = install({ host: 'antigravity', home });
+  assert.ok(disabledInstall.notes.some(note => note.includes('已停用 proposal-guard 插件')));
+
+  const hooksFile = path.join(root, 'hooks.json');
+  fs.appendFileSync(hooksFile, '\n');
+  const keptUninstall = uninstall({ host: 'antigravity', home });
+  assert.ok(keptUninstall.some(note => note.includes('保留已修改的插件文件')));
+  assert.ok(fs.existsSync(hooksFile));
+  assert.equal(fs.existsSync(path.join(root, 'plugin.json')), false);
+
+  const cleanHome = path.join(scratch, 'antigravity-clean');
+  const cleanRoot = path.join(cleanHome, '.gemini', 'config', 'plugins', 'proposal-guard');
+  install({ host: 'antigravity', home: cleanHome });
+  const removed = uninstall({ host: 'antigravity', home: cleanHome });
+  assert.ok(removed.some(item => item.endsWith('hooks.json')));
+  assert.equal(fs.existsSync(cleanRoot), false);
+});
+
+test('Antigravity 项目安装从子目录定位项目根并写入 .agents 插件目录', () => {
+  const home = path.join(scratch, 'antigravity-project-home');
+  const project = path.join(scratch, 'antigravity-project');
+  const nested = path.join(project, 'nested', 'dir');
+  fs.mkdirSync(nested, { recursive: true });
+  assert.equal(spawnSync('git', ['init', '-q', project]).status, 0);
+  const cwd = process.cwd();
+  try {
+    process.chdir(nested);
+    const result = install({ host: 'antigravity', home, project: true });
+    const root = path.join(project, '.agents', 'plugins', 'proposal-guard');
+    assert.deepEqual(result.hosts, ['antigravity']);
+    assert.equal(result.status.antigravity, 'configured');
+    assert.ok(fs.existsSync(path.join(root, 'plugin.json')));
+    assert.ok(fs.existsSync(path.join(root, 'hooks.json')));
+    assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'SKILL.md')));
+    assert.equal(fs.existsSync(path.join(home, '.gemini', 'config', 'plugins', 'proposal-guard')), false);
+    uninstall({ host: 'antigravity', home, project: true });
+    assert.equal(fs.existsSync(root), false);
+  } finally {
+    process.chdir(cwd);
+  }
+});
