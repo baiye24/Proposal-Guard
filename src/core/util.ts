@@ -130,41 +130,56 @@ export function readJsonIfExists<T>(file: string): T | null {
 export function classifyTool(tool: string | undefined, input: Record<string, unknown> | undefined): ToolClass {
   const name = (tool ?? '').toLowerCase().split('__').at(-1);
   if (!name) return 'other';
-  if (['write', 'edit', 'multiedit', 'apply_patch', 'write_file', 'edit_file', 'notebookedit'].includes(name)) return 'write';
-  if (['bash', 'powershell', 'pwsh', 'shell', 'shell_command', 'exec_command', 'exec'].includes(name)) return 'exec';
-  if (['web_search', 'websearch', 'search_query', 'search'].includes(name)) return 'search';
-  if (['webfetch', 'web_fetch', 'fetch', 'http_get', 'read_url'].includes(name)) return 'fetch';
+  if ([
+    'write', 'edit', 'multiedit', 'apply_patch', 'write_file', 'edit_file', 'notebookedit',
+    'write_to_file', 'replace_file_content', 'multi_replace_file_content',
+  ].includes(name)) return 'write';
+  if (['bash', 'powershell', 'pwsh', 'shell', 'shell_command', 'exec_command', 'exec', 'run_command'].includes(name)) return 'exec';
+  if (['web_search', 'websearch', 'search_query', 'search', 'search_web'].includes(name)) return 'search';
+  if (['webfetch', 'web_fetch', 'fetch', 'http_get', 'read_url', 'read_url_content'].includes(name)) return 'fetch';
   if (name === 'skill') return 'skill';
-  if (['read', 'read_file', 'read_multiple_files'].includes(name)) {
-    const file = input?.file_path ?? input?.path;
+  if (['read', 'read_file', 'read_multiple_files', 'view_file'].includes(name)) {
+    const file = input?.file_path ?? input?.path ?? input?.Path ?? input?.AbsolutePath;
     return typeof file === 'string' && /(?:^|[/\\])SKILL\.md$/i.test(file) ? 'skill' : 'read';
   }
   return 'other';
 }
 
 export function normalizeEvent(host: Host, raw: Record<string, unknown>, cwd: string): GateEvent {
-  const supplied = raw.tool_input ?? raw.input ?? raw.prompt;
+  const toolCall = raw.toolCall && typeof raw.toolCall === 'object' && !Array.isArray(raw.toolCall)
+    ? raw.toolCall as Record<string, unknown>
+    : undefined;
+  const kind = String(raw.kind ?? raw.hook_event_name ?? raw.hookEventName ?? 'action.before');
+  const promptInput = raw.prompt !== undefined ? raw.prompt
+    : kind === 'prompt.submit' && raw.lastUserInput !== undefined ? raw.lastUserInput : undefined;
+  const supplied = raw.tool_input ?? raw.input ?? toolCall?.args ?? promptInput;
   const input = supplied && typeof supplied === 'object'
     ? supplied as Record<string, unknown>
-    : typeof supplied === 'string' ? { [raw.prompt !== undefined ? 'prompt' : 'text']: supplied } : {};
-  const name = String(raw.tool_name ?? raw.tool ?? '');
+    : typeof supplied === 'string' ? { [promptInput !== undefined && raw.tool_input === undefined && raw.input === undefined && toolCall?.args === undefined ? 'prompt' : 'text']: supplied } : {};
+  const name = String(raw.tool_name ?? raw.tool ?? toolCall?.name ?? '');
   const toolClass = classifyTool(name, input);
   const eventId = String(raw.event_id ?? uuid());
-  const sessionId = String(raw.session_id ?? `local-${uuid()}`);
+  const sessionId = String(raw.session_id ?? raw.conversationId ?? `local-${uuid()}`);
+  const turnId = raw.turn_id ?? (raw.initialNumSteps !== undefined ? `turn-${raw.initialNumSteps}` : undefined);
   const output = raw.tool_response ?? raw.tool_output ?? raw.last_assistant_message;
-  const toolUseId = raw.tool_use_id ?? raw.tool_call_id;
-  const kind = String(raw.kind ?? raw.hook_event_name ?? 'action.before');
-  const success = raw.success ?? (raw.is_error === true || raw.tool_error != null ? false : undefined);
+  const toolUseId = raw.tool_use_id ?? raw.tool_call_id ?? toolCall?.id;
+  const hasError = raw.is_error === true || raw.tool_error != null ||
+    (typeof raw.error === 'string' ? raw.error.trim().length > 0 : Boolean(raw.error));
+  const success = raw.success ?? (hasError ? false : undefined);
+  const resolvedCwd = typeof raw.cwd === 'string' && raw.cwd.trim() ? raw.cwd
+    : Array.isArray(raw.workspacePaths) && typeof raw.workspacePaths[0] === 'string' && raw.workspacePaths[0].trim()
+      ? raw.workspacePaths[0]
+      : cwd;
   return {
     version: 1,
     event_id: eventId,
     host,
     session_id: sessionId,
     ...(raw.parent_session_id ? { parent_session_id: String(raw.parent_session_id) } : {}),
-    ...(raw.turn_id ? { turn_id: String(raw.turn_id) } : {}),
+    ...(turnId !== undefined ? { turn_id: String(turnId) } : {}),
     ...(toolUseId ? { tool_use_id: String(toolUseId) } : {}),
     ...(typeof raw.last_assistant_message === 'string' ? { final_message: raw.last_assistant_message } : {}),
-    ...(raw.stop_hook_active === true ? { stop_hook_active: true } : {}),
+    ...(raw.stop_hook_active === true || raw.continuationActive === true ? { stop_hook_active: true } : {}),
     kind: kind as GateEvent['kind'],
     ...(name ? { tool: name } : {}),
     tool_class: toolClass,
@@ -174,7 +189,7 @@ export function normalizeEvent(host: Host, raw: Record<string, unknown>, cwd: st
     ...(output !== undefined ? { output_digest: sha256(JSON.stringify(output)) }
       : raw.output_digest ? { output_digest: String(raw.output_digest) } : {}),
     ...(raw.source_url ? { source_url: String(raw.source_url) } : {}),
-    cwd: String(raw.cwd ?? cwd),
+    cwd: resolvedCwd,
     timestamp: String(raw.timestamp ?? now()),
     ...(raw.raw_ref ? { raw_ref: String(raw.raw_ref) } : {}),
   };

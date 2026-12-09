@@ -14,9 +14,9 @@ export function extractPrompt(event: GateEvent): string {
 
 export function eventPaths(event: GateEvent): string[] {
   const input = event.input ?? {};
-  const workdir = input.workdir ?? input.cwd;
+  const workdir = input.workdir ?? input.cwd ?? input.Cwd;
   const base = typeof workdir === 'string' && workdir ? path.resolve(event.cwd, workdir) : event.cwd;
-  const targets = [input.file_path, input.path, input.target]
+  const targets = [input.file_path, input.path, input.Path, input.target, input.TargetFile, input.AbsolutePath]
     .filter((value): value is string => typeof value === 'string' && value.length > 0);
   if (event.tool?.toLowerCase() === 'apply_patch') {
     const patch = input.command ?? input.patch ?? input.text;
@@ -55,7 +55,7 @@ export function isDesignTarget(event: GateEvent): boolean {
 export function commitMode(event: GateEvent): 'staged' | 'unsupported' | null {
   if (event.tool_class === 'commit') return 'unsupported';
   const input = event.input ?? {};
-  const command = input.command ?? input.cmd ?? input.text;
+  const command = input.command ?? input.CommandLine ?? input.cmd ?? input.text;
   if (event.tool_class !== 'exec' || typeof command !== 'string') return null;
 
   const words = command.match(/(?:"[^"\r\n]*"|'[^'\r\n]*'|[^"' \t\r\n;&|()])+|[;&|()\r\n]/g) ?? [];
@@ -79,7 +79,7 @@ export function commitMode(event: GateEvent): 'staged' | 'unsupported' | null {
     '^git[ \\t]+commit(?:[ \\t]+(?:(?:-m|--message)[ \\t]+' + safeMessage +
     '|--message=' + safeMessage + '|-s|--signoff|--no-signoff|--quiet|-q))*[ \\t]*$', 'u',
   );
-  const workdir = input.workdir ?? input.cwd;
+  const workdir = input.workdir ?? input.cwd ?? input.Cwd;
   if (workdir !== undefined && (typeof workdir !== 'string' ||
       path.relative(realTarget(event.cwd), realTarget(path.resolve(event.cwd, workdir))))) {
     return 'unsupported';
