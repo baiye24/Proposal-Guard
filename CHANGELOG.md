@@ -1,5 +1,10 @@
 # 更新记录 / Changelog
 
+## Unreleased
+
+- 新增 Antigravity 宿主适配：支持 `SessionStart`、`PreInvocation`、`PreToolUse`、`PostToolUse`、`Stop` 生命周期钩子协议与原生工具识别。
+- 新增 `install/uninstall/doctor --host antigravity`：支持用户级 `~/.gemini/config/plugins/proposal-guard/` 与项目级 `.agents/plugins/proposal-guard/` 原生插件（含 `hooks.json` 与 `proposal-guard` 技能）及安装指纹校验。
+
 ## 0.3.0
 
 - 按提案、宿主会话和轮次隔离工作。普通会话与提交按原工作流运行，取消和归档保留历史。

@@ -77,12 +77,12 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 ## 安装、探针和边界 / Installation and boundaries
 
-- 项目级安装写到工作树根目录。Claude Code 使用 `.claude/settings.json`，Codex 使用 `.codex/hooks.json`。 `--host all --project` 跳过 DSH 用户 profile。
-- Codex 输出区分已配置、仅写文件、注册失败和等待 Hook 信任。项目安装需受信任的工作区，并在原生 `/hooks` 中信任新 Hook。DSH 全局安装按 `--profile`、 `DSH_PROFILE`、 `desktop` 的顺序定位。
+- 项目级安装写到工作树根目录。Claude Code 使用 `.claude/settings.json`，Codex 使用 `.codex/hooks.json`，Antigravity 使用 `.agents/plugins/proposal-guard/`。 `--host all --project` 跳过 DSH 用户 profile。
+- Codex 输出区分已配置、仅写文件、注册失败和等待 Hook 信任。项目安装需受信任的工作区，并在原生 `/hooks` 中信任新 Hook。DSH 全局安装按 `--profile`、 `DSH_PROFILE`、 `desktop` 的顺序定位。Antigravity 全局安装写入 `~/.gemini/config/plugins/proposal-guard/`（可通过 `ANTIGRAVITY_CONFIG_DIR` 指定目录），随插件同时提供 `hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`。
 - `doctor --host <host> --probe` 输出一次写入目标。在真实会话用原生编辑工具尝试写入，观察 Proposal Guard 拒绝后运行 `doctor --host <host> --confirm <nonce>`。收据记录所用宿主、会话、工具路径和安装指纹，有效期 24 小时。
 - 安装和卸载保留归属不明或被修改的配置。卸载时使用原安装范围参数。备份权限采用平台支持的本地文件权限。
 - Hook 只约束显式绑定轮次和宿主实际交付的工具事件。CLI、其他进程及未覆盖事件可能需要人工核对。设计评审与探针均处在同一用户边界，术语、身份和来源质量需要可追溯材料支持。
 - DSH 插件通过宿主事件取得轮次。配置文件或 Hook 进程不可用时，插件记录诊断并交由宿主继续处理，相关调用缺少该次提案检查。正常返回的拒绝或确认裁决仍照常执行。使用源码链接时可用 `PROPOSAL_GUARD_DSH_CONFIG` 指向实际安装配置。插件在每次工具调用时启动一次子进程，未做常驻进程复用；需要评估性能时按实际延迟测量。
 - 状态包含可重建的审核和交付结果。写入进程异常中止若留下锁文件，核对锁中 PID 已退出后清理对应锁，再用 `recover` 核对。0.2.0 单提案状态保留作历史，使用 `start` 创建 0.3 提案并重新登记需要的材料。
 
-[Codex Hooks](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hooks](https://code.claude.com/docs/en/hooks) · [DSH 上游桥接](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/hooks-codex/src/index.ts)
+[Codex Hooks](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hooks](https://code.claude.com/docs/en/hooks) · [DSH 上游桥接](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/hooks-codex/src/index.ts) · [Antigravity Hooks](https://antigravity.google/docs/hooks)

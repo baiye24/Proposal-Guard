@@ -1,13 +1,13 @@
 **用 AI 自动安装。** 把下面的提示词复制给当前会话的编码智能体，它会完成克隆、构建、宿主安装与 `doctor` 自检。
 
 <details>
-<summary>展开 AI 自动安装提示词（Claude Code / Codex / DeepSeek Harness）</summary>
+<summary>展开 AI 自动安装提示词（Claude Code / Codex / DeepSeek Harness / Antigravity）</summary>
 
 ```text
 请在这台电脑上安装 Proposal Guard，并完成自检。
 
 仓库：https://github.com/2802571705/Proposal-Guard
-当前宿主：<Claude Code / Codex / DeepSeek Harness，按实际会话填写>
+当前宿主：<Claude Code / Codex / DeepSeek Harness / Antigravity，按实际会话填写>
 
 步骤：
 1. 把仓库克隆到稳定目录（例如 ~/tools/Proposal-Guard），不要放在临时目录。
@@ -16,9 +16,10 @@
    Claude Code：node dist/cli.js install --host claude
    Codex：node dist/cli.js install --host codex
    DeepSeek Harness：node dist/cli.js install --host dsh
+   Antigravity：node dist/cli.js install --host antigravity
    需要写进当前项目时，再加 --project。
 4. 运行 node dist/cli.js doctor --host all，把每个宿主的配置写入、注册状态与阻断结果原样报告。
-5. Codex 出现待信任提示时，列出需要在 /hooks 审阅并信任的条目，由我确认；DSH 安装后确认当前 profile 的依赖与 bundle 已写入。不要改动无关配置。
+5. Codex 出现待信任提示时，列出需要在 /hooks 审阅并信任的条目，由我确认；DSH 安装后确认当前 profile 的依赖与 bundle 已写入；Antigravity 安装后确认插件未被 config.json 停用并开启新会话加载。不要改动无关配置。
 6. 报告安装目录、宿主、doctor 结果和卸载命令。
 
 约束：不要用模拟配置替代真实安装；doctor 失败时保留原始错误输出并停止。
@@ -32,7 +33,7 @@
   </p>
   <p>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-    <a href="#安装"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness-111827"></a>
+    <a href="#安装"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
     <a href="docs/workflow.md"><img alt="Workflow" src="https://img.shields.io/badge/workflow-design%20%E2%86%92%20review%20%E2%86%92%20verdict-0ea5e9"></a>
     <a href="README_EN.md"><img alt="Language" src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87%20%7C%20English-1f6feb"></a>
   </p>
@@ -51,7 +52,7 @@
 
 # Proposal Guard
 
-Proposal Guard 是面向编码智能体的设计提案门禁，覆盖 Claude Code、Codex 与 DeepSeek Harness。它把关键主张绑定到可核对的原文与标注，冻结评审输入，要求两份独立评审覆盖全部关键主张，并用结构化裁决决定提案能否进入实施。实施完成后，另行核对 Git 暂存树与实际提交，把设计批准和代码交付分开报告。
+Proposal Guard 是面向编码智能体的设计提案门禁，覆盖 Claude Code、Codex、DeepSeek Harness 与 Antigravity。它把关键主张绑定到可核对的原文与标注，冻结评审输入，要求两份独立评审覆盖全部关键主张，并用结构化裁决决定提案能否进入实施。实施完成后，另行核对 Git 暂存树与实际提交，把设计批准和代码交付分开报告。
 
 ## 目录
 
@@ -128,6 +129,7 @@ npm run build
 node dist/cli.js install --host claude
 node dist/cli.js install --host codex
 node dist/cli.js install --host dsh
+node dist/cli.js install --host antigravity
 node dist/cli.js doctor --host all
 ```
 
@@ -136,8 +138,9 @@ node dist/cli.js doctor --host all
 | Claude Code | Claude 用户设置 | 工作树根目录的 `.claude/settings.json` |
 | Codex | 本地 marketplace 与插件 | 工作树根目录的 `.codex/hooks.json` |
 | DeepSeek Harness | 由 `--profile`、`DSH_PROFILE` 或 `desktop` 选择的 profile | 项目级安装跳过 DSH 用户 profile |
+| Antigravity | `~/.gemini/config/plugins/proposal-guard/` 原生插件 | 工作树根目录的 `.agents/plugins/proposal-guard/` 原生插件 |
 
-Codex 需要在受信任的工作区用 `/hooks` 审阅并信任新 Hook。DSH 安装会把适配器写入当前 profile 的依赖与 bundle 列表，并在 `node_modules` 建立链接；插件读取失败或 Hook 进程启动失败时会记录诊断并放行当次工具调用。
+Codex 需要在受信任的工作区用 `/hooks` 审阅并信任新 Hook。DSH 安装会把适配器写入当前 profile 的依赖与 bundle 列表，并在 `node_modules` 建立链接；插件读取失败或 Hook 进程启动失败时会记录诊断并放行当次工具调用。Antigravity 安装会写入原生插件包（包含 `plugin.json`、`hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`），默认随新会话自动加载，可在 `ANTIGRAVITY_CONFIG_DIR` 指定全局配置目录。
 
 安装结果分别报告配置写入、插件注册与待信任状态。卸载使用与安装相同的宿主和范围参数：
 
@@ -145,7 +148,7 @@ Codex 需要在受信任的工作区用 `/hooks` 审阅并信任新 Hook。DSH �
 node dist/cli.js uninstall --host codex
 ```
 
-归属不明或已被用户修改的配置会保留。`doctor` 的探针使用隔离目录，分别检查三个宿主的配置、注册与真实阻断能力，结果写入 `.proposal-guard/health.json`。
+归属不明或已被用户修改的配置会保留。`doctor` 的探针使用隔离目录，分别检查四个宿主的配置、注册与真实阻断能力，结果写入 `.proposal-guard/health.json`。
 
 ## 命令速查
 
@@ -196,7 +199,7 @@ node dist/cli.js uninstall --host codex
 
 ```text
 src/core       事件归一、门禁判定、状态机、账本与失效传播
-src/install    三个宿主的安装器、配置合并与探针
+src/install    四个宿主的安装器、配置合并与探针
 src/review     设计包校验、评审冻结与裁决
 hosts/dsh      DeepSeek Harness 适配器
 skills/        proposal-guard Agent Skill

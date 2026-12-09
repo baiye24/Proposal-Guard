@@ -435,7 +435,7 @@ stateDiagram-v2
 
 ## 12. 宿主适配器
 
-三类宿主的事件映射如下。
+四类宿主的事件映射如下。
 
 | 宿主 | 原生事件 | GateEvent | 主要用途 |
 |---|---|---|---|
@@ -454,22 +454,29 @@ stateDiagram-v2
 | DSH | `tools/pre-execute` | `action.before` | 阻止写入与提交 |
 | DSH | `tools/post-execute` | `action.after` | 记录工具结果 |
 | DSH | `agent/turn-stopping` | `turn.stop` | 用 `steer()` 继续一轮 |
+| Antigravity | SessionStart | `session.start` | 会话启动初始化 |
+| Antigravity | PreInvocation | `prompt.submit` | 判定提案指令，单轮首次调用注入指令 |
+| Antigravity | PreToolUse | `action.before` | 阻止未满足阶段的写入与提交 |
+| Antigravity | PostToolUse | `action.after` | 记录工具结果与提交后核对 |
+| Antigravity | Stop | `turn.stop` | 审查未通过时返回 `continue` 续行 |
 
 决策映射如下。
 
-| 决策 | Claude Code | Codex | DSH |
-|---|---|---|---|
-| allow | 退出码 0，无输出 | 退出码 0，无输出 | `{kind:"allow"}` |
-| deny | 退出码 2，标准错误写原因；或 `permissionDecision:"deny"` | 同 Claude | `{kind:"deny", reason}` |
-| ask | `permissionDecision:"ask"` | 输出提示并要求用户确认 | `{kind:"ask"}` |
-| context | `hookSpecificOutput.additionalContext` | 同 Claude | `agent.inject()` 或返回追加消息 |
-| stop | `decision:"block"` 并写原因 | 同 Claude | `agent.steer("审查尚未通过，继续完成 X")` |
+| 决策 | Claude Code | Codex | DSH | Antigravity |
+|---|---|---|---|---|
+| allow | 退出码 0，无输出 | 退出码 0，无输出 | `{kind:"allow"}` | `PreToolUse`/`Stop` 返回 `{decision:"allow"}`，其余事件返回 `{}` |
+| deny | 退出码 2，标准错误写原因；或 `permissionDecision:"deny"` | 同 Claude | `{kind:"deny", reason}` | `PreToolUse` 返回 `{decision:"deny", reason}`；`PreInvocation` 返回 `errorMessage` 与 `terminationBehavior:"terminate"` |
+| ask | `permissionDecision:"ask"` | 输出提示并要求用户确认 | `{kind:"ask"}` | `PreToolUse` 返回 `{decision:"ask", reason}` |
+| context | `hookSpecificOutput.additionalContext` | 同 Claude | `agent.inject()` 或返回追加消息 | `SessionStart`/`PreInvocation` 返回 `injectSteps` 的 `systemMessage`；`PostToolUse` 返回 `overwriteResult` |
+| stop | `decision:"block"` 并写原因 | 同 Claude | `agent.steer("审查尚未通过，继续完成 X")` | `Stop` 返回 `{decision:"continue", reason}` |
 
 Claude Code 适配器写入 `~/.claude/settings.json` 的 `hooks` 键，项目级写入 `.claude/settings.json`。它注册五个事件，命令为 `node <install_dir>/bin/proposal-guard.js hook claude <event>`。命令从标准输入读取 JSON，输出宿主需要的 JSON 或退出码。Windows 上命令使用正斜杠路径，包含空格的路径用双引号包裹；需要 PowerShell 时设置 `shell: "powershell"`。适配器不读取用户的其他配置，只处理 `proposal-guard` 自己的键。
 
 Codex 适配器以插件形式安装到 `~/.codex/proposal-guard`：`.codex-plugin/plugin.json` 声明 `hooks`，`hooks/codex-hooks.json` 使用 CamelCase 事件名，`.claude-plugin/marketplace.json` 提供本地 marketplace。安装器随后调用 `codex plugin marketplace add` 与 `codex plugin add proposal-guard@proposal-guard` 完成注册；没有 codex 命令时只落盘文件并输出提示。事件名与 Claude 相同，输入字段使用 Codex 的 `hook_event_name`、`session_id`、`turn_id`、`tool_name`、`tool_input`、`cwd`。安装后 `doctor` 提示用户在 Codex 中运行 `/hooks`，检查并信任新条目；未信任时适配器不会生效。安装器不修改 `config.toml` 中的信任哈希。
 
 DSH 适配器以本地插件形式注册。插件入口导出 `name`、`inject`、`apply`，在 `apply` 中用 `ctx.on("agent/session-start", ...)`、`ctx.on("agent/pre-step", ...)`、`ctx.on("tools/pre-execute", ...)`、`ctx.on("tools/post-execute", ...)`、`ctx.on("agent/turn-stopping", ...)` 注册处理函数。`tools/pre-execute` 返回 `{kind:"deny", reason}` 阻止写入；`tools/post-execute` 记录结果；`agent/turn-stopping` 取 `agent` 实例并调用 `agent.steer()`。插件不修改 DSH 核心，卸载时通过 `ctx.effect` 清理监听器。
+
+Antigravity 适配器以原生插件目录安装：用户级位于 `~/.gemini/config/plugins/proposal-guard/`（可通过 `ANTIGRAVITY_CONFIG_DIR` 指定配置目录），项目级位于 `.agents/plugins/proposal-guard/`。插件包含 `plugin.json`、`hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`。`hooks.json` 遵循 Antigravity 命名钩子规范，`SessionStart`、`PreInvocation`、`Stop` 使用平铺处理项列表，`PreToolUse` 与 `PostToolUse` 使用 `matcher: "*"` 分组。输入解析支持 Antigravity 驼峰字段（`hookEventName`、`conversationId`、`workspacePaths`、`lastUserInput`、`initialNumSteps`、`continuationActive`、`toolCall.{id,name,args}` 与 `error`），识别原生工具（`write_file`、`edit_file`、`write_to_file`、`replace_file_content`、`multi_replace_file_content`、`run_command`、`search_web`、`read_url_content`、`read_file`、`view_file`）及其大驼峰参数键（`Path`、`TargetFile`、`AbsolutePath`、`CommandLine`、`Cwd`）。同一用户轮次中 `PreInvocation` 的后续模型调用（`invocationNum > 1`）直接放行，避免重复创建提案或重复注入上下文。
 
 不支持的宿主事件按 `ask` 处理，仅对设计写入与提交生效；普通工具调用放行。这样不会因为某个宿主缺少事件而静默放行关键动作，也不会把所有操作都变成询问。适配器在日志中记录 `unsupported_event` 与原始事件名，便于后续补齐。
 
@@ -486,7 +493,8 @@ DSH 适配器以本地插件形式注册。插件入口导出 `name`、`inject`�
 | `proposal-guard install --host claude` | 写入 Claude 用户级 hook |
 | `proposal-guard install --host codex` | 写入 Codex hook 与插件清单 |
 | `proposal-guard install --host dsh` | 写入 DSH profile 依赖与插件入口 |
-| `proposal-guard install --host all` | 依次安装三类宿主 |
+| `proposal-guard install --host antigravity` | 写入 Antigravity 原生插件（钩子与技能） |
+| `proposal-guard install --host all` | 依次安装四类宿主 |
 | `proposal-guard uninstall --host all` | 只移除自己的条目 |
 | `proposal-guard doctor` | 检查配置、可执行文件、插件加载与信任状态 |
 | `proposal-guard status` | 显示阶段、轮次、设计哈希、失败项 |
@@ -496,6 +504,8 @@ Claude 的写入路径为 `~/.claude/settings.json`，项目级为 `.claude/sett
 Codex 的写入路径为 `~/.codex/proposal-guard`：`.codex-plugin/plugin.json`、`hooks/codex-hooks.json`、`.claude-plugin/marketplace.json`。安装器调用 `codex plugin marketplace add` 与 `codex plugin add` 注册，`--no-register` 跳过注册。它不改写 `config.toml` 中的信任哈希，安装后提示用户运行 `/hooks`。
 
 DSH 的写入路径为 `~/.dsh/profiles/<profile>/package.json` 与 `node_modules`。安装器把 `@proposal-assistant/dsh-gate` 以 `link:` 依赖加入 `dependencies`，把包名加入 `dsh.profile.bundles`，在 `node_modules` 下建立指向 `~/.dsh/proposal-guard/plugin` 的 junction。它先读取 `package.json`，保留其他依赖与字段；profile 由 `--profile`、`DSH_PROFILE` 或 `desktop` 决定。DSH 目前没有可靠的配置热加载接口，安装后提示用户重启 DSH。
+
+Antigravity 的全局写入路径为 `~/.gemini/config/plugins/proposal-guard/`，项目级写入路径为 `<project>/.agents/plugins/proposal-guard/`。安装器写出 `plugin.json`、`hooks.json`、`skills/proposal-guard/SKILL.md`、`docs/workflow.md` 与 `ownership.json`，并检查用户级 `config.json` 中是否存在对 `proposal-guard` 插件的停用标记；卸载时按 `ownership.json` 校验哈希，仅移除未修改的托管文件并清理空目录。
 
 Windows 路径处理使用 `path.resolve` 与 `pathToFileURL`，命令参数使用数组形式传给 `spawn`，避免手工拼接引号。安装器在包含空格与中文的路径上运行测试；`doctor` 输出实际解析后的绝对路径，便于用户核对。所有写入都记录到 `.proposal-guard/logs/install.log`，包含时间、宿主、路径、动作与结果。
 

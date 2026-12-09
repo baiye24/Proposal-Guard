@@ -1,13 +1,13 @@
 **Let an AI install it.** Copy the prompt below into the current coding agent; it clones, builds, installs for the host and runs the `doctor` self-check.
 
 <details>
-<summary>Expand the AI install prompt (Claude Code / Codex / DeepSeek Harness)</summary>
+<summary>Expand the AI install prompt (Claude Code / Codex / DeepSeek Harness / Antigravity)</summary>
 
 ```text
 Install Proposal Guard on this machine and run its self-check.
 
 Repository: https://github.com/2802571705/Proposal-Guard
-Current host: <Claude Code / Codex / DeepSeek Harness, whichever session this is>
+Current host: <Claude Code / Codex / DeepSeek Harness / Antigravity, whichever session this is>
 
 Steps:
 1. Clone the repository into a stable directory (for example ~/tools/Proposal-Guard), not a temporary directory.
@@ -16,9 +16,10 @@ Steps:
    Claude Code: node dist/cli.js install --host claude
    Codex: node dist/cli.js install --host codex
    DeepSeek Harness: node dist/cli.js install --host dsh
+   Antigravity: node dist/cli.js install --host antigravity
    Add --project to write into the current project instead.
 4. Run node dist/cli.js doctor --host all and report each host's configuration writes, registration and blocking result verbatim.
-5. When Codex reports pending trust, list the entries to review and trust under /hooks and wait for my confirmation; after DSH installation, confirm the selected profile's dependencies and bundle were written. Do not touch unrelated configuration.
+5. When Codex reports pending trust, list the entries to review and trust under /hooks and wait for my confirmation; after DSH installation, confirm the selected profile's dependencies and bundle were written; after Antigravity installation, confirm the plugin is not disabled in config.json and start a new session to load hooks and the skill. Do not touch unrelated configuration.
 6. Report the install directory, host, doctor results and the uninstall command.
 
 Constraints: do not substitute simulated configuration for a real installation; keep the original error output and stop if doctor fails.
@@ -32,7 +33,7 @@ Constraints: do not substitute simulated configuration for a real installation; 
   </p>
   <p>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-    <a href="#install"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness-111827"></a>
+    <a href="#install"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
     <a href="docs/workflow.md"><img alt="Workflow" src="https://img.shields.io/badge/workflow-design%20%E2%86%92%20review%20%E2%86%92%20verdict-0ea5e9"></a>
     <a href="README.md"><img alt="Language" src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87%20%7C%20English-1f6feb"></a>
   </p>
@@ -51,7 +52,7 @@ Constraints: do not substitute simulated configuration for a real installation; 
 
 # Proposal Guard
 
-Proposal Guard is a design-proposal gate for coding agents, covering Claude Code, Codex and DeepSeek Harness. It binds every key claim to checkable source text and annotations, freezes review inputs, requires two independent reviews over all key claims, and records a structured verdict that decides whether a proposal may proceed to implementation. After implementation it reconciles the Git index against the actual commit, reporting design approval and code delivery separately.
+Proposal Guard is a design-proposal gate for coding agents, covering Claude Code, Codex, DeepSeek Harness and Antigravity. It binds every key claim to checkable source text and annotations, freezes review inputs, requires two independent reviews over all key claims, and records a structured verdict that decides whether a proposal may proceed to implementation. After implementation it reconciles the Git index against the actual commit, reporting design approval and code delivery separately.
 
 ## Contents
 
@@ -128,6 +129,7 @@ Then install per host. The default writes user-level configuration; add `--proje
 node dist/cli.js install --host claude
 node dist/cli.js install --host codex
 node dist/cli.js install --host dsh
+node dist/cli.js install --host antigravity
 node dist/cli.js doctor --host all
 ```
 
@@ -136,8 +138,9 @@ node dist/cli.js doctor --host all
 | Claude Code | Claude user settings | `.claude/settings.json` at the worktree root |
 | Codex | Local marketplace and plugin | `.codex/hooks.json` at the worktree root |
 | DeepSeek Harness | Profile selected by `--profile`, `DSH_PROFILE`, then `desktop` | Project installation skips the DSH user profile |
+| Antigravity | Native plugin under `~/.gemini/config/plugins/proposal-guard/` | Native plugin under `.agents/plugins/proposal-guard/` at the worktree root |
 
-Codex requires trusting the workspace and reviewing the new hooks through `/hooks`. DSH installation adds the adapter to the selected profile's dependencies and bundle list and links it into `node_modules`; if the plugin cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed.
+Codex requires trusting the workspace and reviewing the new hooks through `/hooks`. DSH installation adds the adapter to the selected profile's dependencies and bundle list and links it into `node_modules`; if the plugin cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed. Antigravity installation writes a native plugin bundle (`plugin.json`, `hooks.json`, `skills/proposal-guard/SKILL.md` and `docs/workflow.md`) that loads automatically in new sessions; set `ANTIGRAVITY_CONFIG_DIR` to override the global config directory.
 
 Results report configuration writes, plugin registration and pending trust separately. Uninstall with the same host and scope flags:
 
@@ -145,7 +148,7 @@ Results report configuration writes, plugin registration and pending trust separ
 node dist/cli.js uninstall --host codex
 ```
 
-Configurations with unknown ownership or user changes are kept. `doctor` uses isolated directories, checks configuration, registration and real blocking for all three hosts, and writes the outcome to `.proposal-guard/health.json`.
+Configurations with unknown ownership or user changes are kept. `doctor` uses isolated directories, checks configuration, registration and real blocking for all four hosts, and writes the outcome to `.proposal-guard/health.json`.
 
 ## Commands
 
@@ -196,7 +199,7 @@ A completed design decision moves a design-only proposal to `completed`. An impl
 
 ```text
 src/core       Event normalisation, gate decisions, state machine, ledger and invalidation
-src/install    Installers, configuration merging and probes for all three hosts
+src/install    Installers, configuration merging and probes for all four hosts
 src/review     Design-pack validation, review freezing and verdicts
 hosts/dsh      DeepSeek Harness adapter
 skills/        proposal-guard Agent Skill
