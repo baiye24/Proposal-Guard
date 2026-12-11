@@ -286,6 +286,47 @@ test('Antigravity Doctor 现场探针仅在观察到原生写入阻断后确认�
   assert.deepEqual(proof.verified_paths, [{ event: 'PreToolUse', tool: 'write_file' }]);
 });
 
+test('Antigravity 载荷中 cwd 为空字符串或无工作区时回退至 workspacePaths 或安全放行', (t) => {
+  const repo = path.join(scratchRoot, 'empty-cwd-repo');
+  fs.mkdirSync(repo, { recursive: true });
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  assert.equal(spawnSync('git', ['init', '-q', repo]).status, 0);
+
+  const started = runAntigravityHook({
+    hookEventName: 'PreInvocation',
+    conversationId: 'conv-empty-cwd',
+    cwd: '',
+    workspacePaths: [repo],
+    invocationNum: 1,
+    initialNumSteps: 0,
+    lastUserInput: 'proposal-guard: start design',
+  }, scratchRoot) as { injectSteps?: Array<{ systemMessage?: { systemMessage?: string } }> };
+  assert.match(started.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /research/);
+
+  assert.deepEqual(
+    runAntigravityHook({
+      hookEventName: 'PreToolUse',
+      conversationId: 'conv-no-workspace',
+      cwd: '',
+      workspacePaths: [],
+      toolCall: { id: 'tc-1', name: 'read_file', args: { Path: 'README.md' } },
+    }, scratchRoot),
+    { decision: 'allow' },
+  );
+
+  const noWorkspaceActivation = runAntigravityHook({
+    hookEventName: 'PreInvocation',
+    conversationId: 'conv-no-workspace',
+    cwd: '',
+    workspacePaths: [],
+    invocationNum: 1,
+    initialNumSteps: 0,
+    lastUserInput: 'proposal-guard: start design',
+  }, scratchRoot) as { injectSteps?: Array<{ systemMessage?: { systemMessage?: string } }> };
+  assert.match(noWorkspaceActivation.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /未提供有效工作区目录/);
+  assert.equal(fs.existsSync(path.join(scratchRoot, '.proposal-guard')), false);
+});
+
 test.after(() => {
   fs.rmSync(scratchRoot, { recursive: true, force: true });
 });

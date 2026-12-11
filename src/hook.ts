@@ -6,12 +6,37 @@ import { Gate } from './core/gate.js';
 import { makeResult, mapClaudeEvent } from './adapters/hook-output.js';
 import { toolSucceeded } from './adapters/tool-result.js';
 
+const ACTIVATION_PATTERN = /^proposal-guard:\s*(?:start(?:\s+(design|implementation))?|attach\s+([0-9a-f-]{36})|continue)$/i;
+
 function parseHost(argv: string[]): Host {
   const i = argv.indexOf('--host');
   const value = i >= 0 ? argv[i + 1] : undefined;
   if (value === 'claude' || value === 'codex' || value === 'dsh' || value === 'antigravity') return value;
   if (i < 0) return 'claude';
   throw new Error(`无效的宿主参数：${value ?? '(缺失)'}`);
+}
+
+function firstWorkspacePath(raw: Record<string, unknown>): string | undefined {
+  if (!Array.isArray(raw.workspacePaths)) return undefined;
+  for (const item of raw.workspacePaths) {
+    if (typeof item === 'string' && item.trim() && fs.existsSync(item)) return item;
+  }
+  return undefined;
+}
+
+function resolveHookCwd(host: Host, raw: Record<string, unknown>): string | null {
+  if (raw.cwd !== undefined && raw.cwd !== null) {
+    if (typeof raw.cwd !== 'string') throw new Error('hook 工作目录无效');
+    if (raw.cwd.trim()) {
+      if (host !== 'antigravity' || fs.existsSync(raw.cwd)) return raw.cwd;
+      return firstWorkspacePath(raw) ?? null;
+    }
+    if (host !== 'antigravity') throw new Error('hook 工作目录无效');
+  }
+  if (host === 'antigravity') {
+    return firstWorkspacePath(raw) ?? null;
+  }
+  return process.cwd();
 }
 
 let host: Host | undefined;
@@ -33,9 +58,7 @@ try {
   const kind = typeof name === 'string' ? mapClaudeEvent(name) : undefined;
   if (typeof name !== 'string' || !kind) throw new Error('hook 事件缺失或不受支持');
   eventName = name;
-  if (raw.cwd !== undefined && (typeof raw.cwd !== 'string' || !raw.cwd.trim())) {
-    throw new Error('hook 工作目录无效');
-  }
+  const resolvedCwd = resolveHookCwd(host, raw);
   const toolCall = raw.toolCall && typeof raw.toolCall === 'object' && !Array.isArray(raw.toolCall)
     ? raw.toolCall as Record<string, unknown>
     : undefined;
@@ -47,9 +70,17 @@ try {
     const result = makeResult(host, eventName, { kind: 'allow' });
     process.stdout.write(result.stdout);
     process.exitCode = result.exitCode;
+  } else if (resolvedCwd === null) {
+    const prompt = typeof raw.lastUserInput === 'string' ? raw.lastUserInput.trim() : '';
+    const decision = kind === 'prompt.submit' && ACTIVATION_PATTERN.test(prompt)
+      ? { kind: 'context', text: '当前 Antigravity 会话未提供有效工作区目录，请在打开项目工作区后启用 Proposal Guard。' } as const
+      : { kind: 'allow' } as const;
+    const result = makeResult(host, eventName, decision);
+    process.stdout.write(result.stdout);
+    process.exitCode = result.exitCode;
   } else {
     const success = kind === 'action.after' ? toolSucceeded(host, name, raw) : undefined;
-    const event = normalizeEvent(host, { ...raw, kind, ...(success === undefined ? {} : { success }) }, process.cwd());
+    const event = normalizeEvent(host, { ...raw, cwd: resolvedCwd, kind, ...(success === undefined ? {} : { success }) }, resolvedCwd);
     const decision = new Gate(event).handle();
     const result = makeResult(host, eventName, decision);
     process.stdout.write(result.stdout);
