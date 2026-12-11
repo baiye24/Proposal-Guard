@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- 新增 Antigravity 宿主适配：支持 `SessionStart`、`PreInvocation`、`PreToolUse`、`PostToolUse`、`Stop` 生命周期钩子协议与原生工具识别。
-- 新增 `install/uninstall/doctor --host antigravity`：支持用户级 `~/.gemini/config/plugins/proposal-guard/` 与项目级 `.agents/plugins/proposal-guard/` 原生插件（含 `hooks.json` 与 `proposal-guard` 技能）及安装指纹校验。
+- 新增 Antigravity 宿主适配：支持 `SessionStart`、`PreInvocation`、`PreToolUse`、`PostToolUse`、`Stop` 生命周期钩子协议与原生工具识别；兼容 `cwd` 为空时回退 `workspacePaths` 与无工作区会话放行。
+- 新增 `install/uninstall/doctor --host antigravity`：用户级 `~/.gemini/config/plugins/proposal-guard/` 默认采用按需技能模式（`hooks.json` 默认 `"enabled": false`，不干涉普通会话），项目级 `.agents/plugins/proposal-guard/` 默认启用精确工具匹配的门禁钩子，支持 `--hooks` / `--no-hooks` 显式开关及安装指纹校验。
+- 修复 `projectPaths` 在临时目录与主目录边界越界定位、只读 `doctor`/`status` 创建 `.proposal-guard/` 及跨宿主 Windows 路径大小写与原生真实路径一致性问题。
 
 ## 0.3.0
 

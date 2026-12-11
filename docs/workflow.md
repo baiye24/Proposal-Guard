@@ -78,7 +78,7 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 ## 安装、探针和边界 / Installation and boundaries
 
 - 项目级安装写到工作树根目录。Claude Code 使用 `.claude/settings.json`，Codex 使用 `.codex/hooks.json`，Antigravity 使用 `.agents/plugins/proposal-guard/`。 `--host all --project` 跳过 DSH 用户 profile。
-- Codex 输出区分已配置、仅写文件、注册失败和等待 Hook 信任。项目安装需受信任的工作区，并在原生 `/hooks` 中信任新 Hook。DSH 全局安装按 `--profile`、 `DSH_PROFILE`、 `desktop` 的顺序定位。Antigravity 全局安装写入 `~/.gemini/config/plugins/proposal-guard/`（可通过 `ANTIGRAVITY_CONFIG_DIR` 指定目录），随插件同时提供 `hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`。
+- Codex 输出区分已配置、仅写文件、注册失败和等待 Hook 信任。项目安装需受信任的工作区，并在原生 `/hooks` 中信任新 Hook。DSH 全局安装按 `--profile`、 `DSH_PROFILE`、 `desktop` 的顺序定位。Antigravity 全局安装写入 `~/.gemini/config/plugins/proposal-guard/`（可通过 `ANTIGRAVITY_CONFIG_DIR` 指定目录），默认处于按需技能模式（`hooks.json` 中 `"enabled": false`），普通会话不触发任何钩子，仅在显式调用 `proposal-guard` 技能时经 CLI 运行；在具体项目执行 `install --host antigravity --project`（或全局加 `--hooks`）时开启生命周期钩子（`PreInvocation`、`PreToolUse`、`PostToolUse`、`Stop`），且 `PreToolUse` / `PostToolUse` 仅匹配文件读写、命令执行与检索工具。
 - `doctor --host <host> --probe` 输出一次写入目标。在真实会话用原生编辑工具尝试写入，观察 Proposal Guard 拒绝后运行 `doctor --host <host> --confirm <nonce>`。收据记录所用宿主、会话、工具路径和安装指纹，有效期 24 小时。
 - 安装和卸载保留归属不明或被修改的配置。卸载时使用原安装范围参数。备份权限采用平台支持的本地文件权限。
 - Hook 只约束显式绑定轮次和宿主实际交付的工具事件。CLI、其他进程及未覆盖事件可能需要人工核对。设计评审与探针均处在同一用户边界，术语、身份和来源质量需要可追溯材料支持。

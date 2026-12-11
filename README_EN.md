@@ -16,10 +16,10 @@ Steps:
    Claude Code: node dist/cli.js install --host claude
    Codex: node dist/cli.js install --host codex
    DeepSeek Harness: node dist/cli.js install --host dsh
-   Antigravity: node dist/cli.js install --host antigravity
-   Add --project to write into the current project instead.
+   Antigravity (on-demand skill mode, hooks disabled globally by default so ordinary sessions stay untouched): node dist/cli.js install --host antigravity
+   Add --project to write into the current project and enable project-scoped hooks; add --hooks to enable Antigravity hooks globally.
 4. Run node dist/cli.js doctor --host all and report each host's configuration writes, registration and blocking result verbatim.
-5. When Codex reports pending trust, list the entries to review and trust under /hooks and wait for my confirmation; after DSH installation, confirm the selected profile's dependencies and bundle were written; after Antigravity installation, confirm the plugin is not disabled in config.json and start a new session to load hooks and the skill. Do not touch unrelated configuration.
+5. When Codex reports pending trust, list the entries to review and trust under /hooks and wait for my confirmation; after DSH installation, confirm the selected profile's dependencies and bundle were written; Antigravity global installation defaults to on-demand skill mode (`enabled: false` in `hooks.json`)—confirm the plugin is not disabled in config.json and start a new session. Do not touch unrelated configuration.
 6. Report the install directory, host, doctor results and the uninstall command.
 
 Constraints: do not substitute simulated configuration for a real installation; keep the original error output and stop if doctor fails.
@@ -138,9 +138,9 @@ node dist/cli.js doctor --host all
 | Claude Code | Claude user settings | `.claude/settings.json` at the worktree root |
 | Codex | Local marketplace and plugin | `.codex/hooks.json` at the worktree root |
 | DeepSeek Harness | Profile selected by `--profile`, `DSH_PROFILE`, then `desktop` | Project installation skips the DSH user profile |
-| Antigravity | Native plugin under `~/.gemini/config/plugins/proposal-guard/` | Native plugin under `.agents/plugins/proposal-guard/` at the worktree root |
+| Antigravity | Native plugin under `~/.gemini/config/plugins/proposal-guard/` (on-demand skill mode with hooks disabled by default; pass `--hooks` to enable globally) | Native plugin under `.agents/plugins/proposal-guard/` at the worktree root (project hooks enabled by default; pass `--no-hooks` to disable) |
 
-Codex requires trusting the workspace and reviewing the new hooks through `/hooks`. DSH installation adds the adapter to the selected profile's dependencies and bundle list and links it into `node_modules`; if the plugin cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed. Antigravity installation writes a native plugin bundle (`plugin.json`, `hooks.json`, `skills/proposal-guard/SKILL.md` and `docs/workflow.md`) that loads automatically in new sessions; set `ANTIGRAVITY_CONFIG_DIR` to override the global config directory.
+Codex requires trusting the workspace and reviewing the new hooks through `/hooks`. DSH installation adds the adapter to the selected profile's dependencies and bundle list and links it into `node_modules`; if the plugin cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed. Antigravity installation writes a native plugin bundle (`plugin.json`, `hooks.json`, `skills/proposal-guard/SKILL.md` and `docs/workflow.md`): global installation sets `"enabled": false` in `hooks.json` by default so ordinary sessions spawn zero hook processes and experience zero interference, activating Proposal Guard via the skill and CLI only when explicitly requested; pass `--project` to enable lifecycle hooks for a specific workspace (or `--hooks` globally), matching only file, command and research tools. Set `ANTIGRAVITY_CONFIG_DIR` to override the global config directory.
 
 Results report configuration writes, plugin registration and pending trust separately. Uninstall with the same host and scope flags:
 

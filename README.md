@@ -16,10 +16,10 @@
    Claude Code：node dist/cli.js install --host claude
    Codex：node dist/cli.js install --host codex
    DeepSeek Harness：node dist/cli.js install --host dsh
-   Antigravity：node dist/cli.js install --host antigravity
-   需要写进当前项目时，再加 --project。
+   Antigravity（按需技能模式，全局默认关闭钩子、不干涉普通会话）：node dist/cli.js install --host antigravity
+   需要在当前项目启用强门禁钩子拦截时，加 --project；需要全局启用 Antigravity 钩子时，加 --hooks。
 4. 运行 node dist/cli.js doctor --host all，把每个宿主的配置写入、注册状态与阻断结果原样报告。
-5. Codex 出现待信任提示时，列出需要在 /hooks 审阅并信任的条目，由我确认；DSH 安装后确认当前 profile 的依赖与 bundle 已写入；Antigravity 安装后确认插件未被 config.json 停用并开启新会话加载。不要改动无关配置。
+5. Codex 出现待信任提示时，列出需要在 /hooks 审阅并信任的条目，由我确认；DSH 安装后确认当前 profile 的依赖与 bundle 已写入；Antigravity 默认全局安装为按需技能模式（hooks.json 中 enabled: false），确认插件未被 config.json 停用后开启新会话即可。不要改动无关配置。
 6. 报告安装目录、宿主、doctor 结果和卸载命令。
 
 约束：不要用模拟配置替代真实安装；doctor 失败时保留原始错误输出并停止。
@@ -138,9 +138,9 @@ node dist/cli.js doctor --host all
 | Claude Code | Claude 用户设置 | 工作树根目录的 `.claude/settings.json` |
 | Codex | 本地 marketplace 与插件 | 工作树根目录的 `.codex/hooks.json` |
 | DeepSeek Harness | 由 `--profile`、`DSH_PROFILE` 或 `desktop` 选择的 profile | 项目级安装跳过 DSH 用户 profile |
-| Antigravity | `~/.gemini/config/plugins/proposal-guard/` 原生插件 | 工作树根目录的 `.agents/plugins/proposal-guard/` 原生插件 |
+| Antigravity | `~/.gemini/config/plugins/proposal-guard/`（默认按需技能模式，hooks 关闭；加 `--hooks` 全局启用） | 工作树根目录的 `.agents/plugins/proposal-guard/`（默认启用项目级 hooks；加 `--no-hooks` 关闭） |
 
-Codex 需要在受信任的工作区用 `/hooks` 审阅并信任新 Hook。DSH 安装会把适配器写入当前 profile 的依赖与 bundle 列表，并在 `node_modules` 建立链接；插件读取失败或 Hook 进程启动失败时会记录诊断并放行当次工具调用。Antigravity 安装会写入原生插件包（包含 `plugin.json`、`hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`），默认随新会话自动加载，可在 `ANTIGRAVITY_CONFIG_DIR` 指定全局配置目录。
+Codex 需要在受信任的工作区用 `/hooks` 审阅并信任新 Hook。DSH 安装会把适配器写入当前 profile 的依赖与 bundle 列表，并在 `node_modules` 建立链接；插件读取失败或 Hook 进程启动失败时会记录诊断并放行当次工具调用。Antigravity 安装会写入原生插件包（包含 `plugin.json`、`hooks.json`、`skills/proposal-guard/SKILL.md` 与 `docs/workflow.md`）：全局安装默认在 `hooks.json` 中设置 `"enabled": false`，平时不拉起任何钩子进程、不干涉普通会话，仅在用户显式调用 `proposal-guard` 技能时通过 CLI 执行流程；在具体项目运行 `--project`（或全局追加 `--hooks`）后启用生命周期钩子，且仅监听文件读写、命令执行与检索相关工具，可在 `ANTIGRAVITY_CONFIG_DIR` 指定全局配置目录。
 
 安装结果分别报告配置写入、插件注册与待信任状态。卸载使用与安装相同的宿主和范围参数：
 
