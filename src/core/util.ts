@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { GateEvent, Host, ToolClass } from '../types.js';
 
@@ -17,17 +18,44 @@ export function now(): string {
   return new Date().toISOString();
 }
 
+function samePath(left: string, right: string): boolean {
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+function isWithinDir(parent: string, child: string): boolean {
+  const relative = path.relative(parent, child);
+  return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+}
+
+function safeRealpath(target: string): string {
+  try {
+    return fs.realpathSync.native(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
 export function projectPaths(cwd: string) {
-  const start = fs.realpathSync(cwd);
+  const start = fs.realpathSync.native(cwd);
+  const home = safeRealpath(os.homedir());
+  const tmp = safeRealpath(os.tmpdir());
+  const insideTmp = isWithinDir(tmp, start);
   let root = start;
   let standalone: string | undefined;
   for (let dir = start; ; dir = path.dirname(dir)) {
+    if (insideTmp && samePath(dir, tmp)) {
+      root = standalone ?? start;
+      break;
+    }
     if (fs.existsSync(path.join(dir, '.git'))) {
       root = dir;
       break;
     }
-    if (!standalone && fs.existsSync(path.join(dir, PROPOSAL_DIR))) standalone = dir;
-    if (dir === path.dirname(dir)) {
+    const parent = path.dirname(dir);
+    if (!standalone && !samePath(dir, home) && dir !== parent && fs.existsSync(path.join(dir, PROPOSAL_DIR))) {
+      standalone = dir;
+    }
+    if (dir === parent) {
       root = standalone ?? start;
       break;
     }

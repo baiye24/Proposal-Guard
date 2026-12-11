@@ -12,7 +12,7 @@ import { Gate } from '../core/gate.js';
 import { armChallenge, completeChallenge, installationDigest, isLiveVerified } from '../core/health.js';
 import { Ledger } from '../core/ledger.js';
 import { advance, failToDesign, initialState } from '../core/state.js';
-import { ensureProjectDirs, normalizeEvent, sha256, proposalPaths } from '../core/util.js';
+import { ensureProjectDirs, normalizeEvent, projectPaths, proposalPaths, sha256 } from '../core/util.js';
 import { isDesignTarget } from '../core/trigger.js';
 import { makeResult, mapClaudeEvent } from '../adapters/hook-output.js';
 
@@ -437,4 +437,28 @@ test('实施变更保留设计批准，交付核对实际 Git 提交树', () => 
   assert.equal(state.stage, 'committed');
   assert.equal(state.delivery.actual_commit, git('rev-parse', 'HEAD').trim());
   assert.equal(state.delivery.actual_tree, state.delivery.approved_tree);
+});
+
+test('projectPaths 在临时目录内不越过边界，并保留独立项目子目录解析', (t) => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'proposal-guard-boundary-'));
+  t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  assert.equal(projectPaths(base).root, fs.realpathSync.native(base));
+
+  const standalone = path.join(base, 'standalone-proj');
+  const nested = path.join(standalone, 'sub', 'dir');
+  fs.mkdirSync(path.join(standalone, '.proposal-guard'), { recursive: true });
+  fs.mkdirSync(nested, { recursive: true });
+  assert.equal(projectPaths(nested).root, fs.realpathSync.native(standalone));
+});
+
+test('只读 doctor 与 status 不在空白目录创建 .proposal-guard', (t) => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'proposal-guard-readonly-'));
+  t.after(() => fs.rmSync(empty, { recursive: true, force: true }));
+  const { cli } = proposalCli(empty);
+  const doctorOut = cli('doctor', '--host', 'all') as { hosts: Record<string, unknown> };
+  assert.ok(doctorOut.hosts.antigravity);
+  const statusOut = cli('status') as { proposals: unknown[]; ledger: { ok: boolean } };
+  assert.deepEqual(statusOut.proposals, []);
+  assert.equal(statusOut.ledger.ok, true);
+  assert.equal(fs.existsSync(path.join(empty, '.proposal-guard')), false);
 });

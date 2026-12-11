@@ -12,7 +12,7 @@ import { armChallenge, completeChallenge, HOSTS, installationDigest, isLiveVerif
 import { clearBindings, createProposal, getProposal, isActive, listProposals, recoverProposal, reopenProposal, setBinding, transition } from './core/proposal.js';
 import { freezeReviewInputs, proposalReviewDir, reviewAuditReport, validateReviews, verifyLiveReviewInputs } from './core/review.js';
 import { failToDesign } from './core/state.js';
-import { ensureProjectDirs, now, proposalPaths, uuid, withLock } from './core/util.js';
+import { ensureProjectDirs, now, projectPaths, proposalPaths, uuid, withLock } from './core/util.js';
 import { install, uninstall } from './install/install.js';
 
 const argv = process.argv.slice(2);
@@ -140,9 +140,24 @@ async function main(): Promise<void> {
     print(command === 'install' ? install({ ...options, register: !argv.includes('--no-register') }) : { removed: uninstall(options) });
     return;
   }
+  const selected = flag('--proposal');
+  const readOnlyDoctor = command === 'doctor' && !argv.includes('--probe') && !flag('--confirm');
+  const readOnlyStatus = command === 'status' && !selected;
+  if (readOnlyDoctor || readOnlyStatus) {
+    const project = projectPaths(process.cwd());
+    const runReadOnly = () => {
+      if (readOnlyDoctor) {
+        doctor(project);
+      } else {
+        print({ proposals: listProposals(project), ledger: new Ledger(project.ledger).verify(), health: loadHealth(project.health) });
+      }
+    };
+    if (fs.existsSync(project.guard)) withLock(path.join(project.guard, 'project.lock'), runReadOnly);
+    else runReadOnly();
+    return;
+  }
   const project = ensureProjectDirs(process.cwd());
   const lock = path.join(project.guard, 'project.lock');
-  const selected = flag('--proposal');
   const evidenceArgs = argv.slice(1);
   const selector = evidenceArgs.indexOf('--proposal');
   if (selector >= 0) evidenceArgs.splice(selector, 2);
