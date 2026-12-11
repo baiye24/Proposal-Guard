@@ -114,6 +114,25 @@ export function antigravityConfigHome(home: string, allowEnvironment: boolean): 
   return path.resolve((allowEnvironment && process.env.ANTIGRAVITY_CONFIG_DIR) || path.join(home, '.gemini', 'config'));
 }
 
+export function antigravityHooksEnabled(root = process.cwd(), options: { home?: string } = {}): boolean {
+  const home = path.resolve(options.home ?? os.homedir());
+  const user = antigravityConfigHome(home, options.home === undefined);
+  const config = readJsonIfExists<{ plugins?: Record<string, { enabled?: boolean }> }>(path.join(user, 'config.json'));
+  if (config?.plugins?.['proposal-guard']?.enabled === false) return false;
+  const project = projectPaths(root).root;
+  const candidates = [
+    path.join(project, '.agents', 'plugins', 'proposal-guard', 'hooks.json'),
+    path.join(user, 'plugins', 'proposal-guard', 'hooks.json'),
+  ];
+  for (const file of candidates) {
+    const doc = readJsonIfExists<{ 'proposal-guard'?: { enabled?: boolean } }>(file);
+    if (doc && Object.hasOwn(doc, 'proposal-guard')) {
+      return doc['proposal-guard']?.enabled !== false;
+    }
+  }
+  return false;
+}
+
 function listDirectories(dir: string): string[] {
   try {
     return fs.readdirSync(dir, { withFileTypes: true }).filter(item => item.isDirectory()).map(item => item.name).sort();

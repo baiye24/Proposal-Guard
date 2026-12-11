@@ -16,10 +16,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOOK = path.resolve(HERE, '..', 'hook.js');
 const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop'];
 const HOOK_TIMEOUT_SECONDS = 60;
+export const ANTIGRAVITY_TOOL_MATCHER = [
+  'write_file', 'edit_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content',
+  'run_command', 'search_web', 'read_url_content', 'read_file', 'view_file',
+].join('|');
 
 export interface InstallOptions {
   host: Host | 'all';
   project?: boolean;
+  hooks?: boolean;
   home?: string;
   profile?: string;
   register?: boolean;
@@ -211,7 +216,7 @@ function codexHookDocument(): unknown {
   };
 }
 
-function antigravityHookDocument(): unknown {
+function antigravityHookDocument(enabled: boolean): unknown {
   const handler = {
     type: 'command',
     command: hookCommand('antigravity'),
@@ -219,10 +224,10 @@ function antigravityHookDocument(): unknown {
   };
   return {
     'proposal-guard': {
-      SessionStart: [handler],
+      enabled,
       PreInvocation: [handler],
-      PreToolUse: [{ matcher: '*', hooks: [handler] }],
-      PostToolUse: [{ matcher: '*', hooks: [handler] }],
+      PreToolUse: [{ matcher: ANTIGRAVITY_TOOL_MATCHER, hooks: [handler] }],
+      PostToolUse: [{ matcher: ANTIGRAVITY_TOOL_MATCHER, hooks: [handler] }],
       Stop: [handler],
     },
   };
@@ -239,7 +244,7 @@ interface AntigravityOwnership {
   files: OwnedFiles;
 }
 
-function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, changes: Changes): string[] {
+function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, changes: Changes, hooksEnabled: boolean): string[] {
   const pkg = JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '..', 'package.json'), 'utf8')) as { version: string };
   const manifest = {
     name: 'proposal-guard',
@@ -253,7 +258,7 @@ function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, c
   const repoRoot = path.resolve(HERE, '..', '..');
   const contents: Record<string, Buffer> = {
     'plugin.json': jsonBytes(manifest),
-    'hooks.json': jsonBytes(antigravityHookDocument()),
+    'hooks.json': jsonBytes(antigravityHookDocument(hooksEnabled)),
     'skills/proposal-guard/SKILL.md': fs.readFileSync(path.join(repoRoot, 'skills', 'proposal-guard', 'SKILL.md')),
     'docs/workflow.md': fs.readFileSync(path.join(repoRoot, 'docs', 'workflow.md')),
   };
@@ -658,15 +663,22 @@ function installLocked(opts: InstallOptions, home: string): InstallResult {
         status.codex = 'files-only';
       } else if (host === 'antigravity') {
         const root = antigravityPluginRoot(opts, home);
+        const hooksEnabled = opts.hooks ?? Boolean(opts.project);
         step = '写入 Antigravity 插件 ' + root;
         const file = managedPath(root, 'ownership.json');
         const ownership = readJsonIfExists<AntigravityOwnership>(file) ?? { files: {} };
-        files.push(...writeAntigravityPlugin(root, ownership, changes));
+        files.push(...writeAntigravityPlugin(root, ownership, changes, hooksEnabled));
         changes.json(file, ownership);
         status.antigravity = 'configured';
-        notes.push(opts.project
-          ? `Antigravity 项目插件已写入 ${root}；在该工作区开启新会话后自动加载 hooks 与 proposal-guard 技能。`
-          : `Antigravity 插件已写入 ${root}；开启新会话后自动加载 hooks 与 proposal-guard 技能。`);
+        if (opts.project) {
+          notes.push(hooksEnabled
+            ? `Antigravity 项目插件已写入 ${root}（hooks 已启用）；仅在该工作区开启新会话后加载门禁钩子与 proposal-guard 技能。`
+            : `Antigravity 项目插件已写入 ${root}（按需技能模式，hooks 已关闭）；仅在显式调用 proposal-guard 技能时通过 CLI 执行流程。`);
+        } else {
+          notes.push(hooksEnabled
+            ? `Antigravity 全局插件已写入 ${root}（hooks 已启用）；开启新会话后自动加载门禁钩子与 proposal-guard 技能。`
+            : `Antigravity 全局插件已写入 ${root}（按需技能模式，hooks 默认关闭）；普通会话零钩子调用且不受干涉。如需在当前项目启用强门禁拦截，请运行 install --host antigravity --project；如需全局启用 hooks，请追加 --hooks。`);
+        }
         if (antigravityPluginDisabled(home, opts.home === undefined)) {
           notes.push('检测到 Antigravity 的 config.json 已停用 proposal-guard 插件，请在插件设置或 CLI 中启用。');
         }

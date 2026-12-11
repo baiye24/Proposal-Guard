@@ -4,8 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { hookPath, install, installHash, uninstall } from '../install/install.js';
-import { installationDigest } from '../core/health.js';
+import { ANTIGRAVITY_TOOL_MATCHER, hookCommand, hookPath, install, installHash, uninstall } from '../install/install.js';
+import { antigravityHooksEnabled, installationDigest } from '../core/health.js';
 
 const scratch = path.resolve('.scratch', `test-home-${process.pid}`);
 
@@ -235,7 +235,7 @@ test('Shell 可以从包含空格和引号的路径调用 Hook，并保留退出
   assert.equal(run.status, 2);
 });
 
-test('Antigravity 全局安装写出原生插件、hooks、技能与工作流，卸载保留用户修改', () => {
+test('Antigravity 全局安装默认按需技能模式关闭 hooks，支持 --hooks 显式启用，卸载保留用户修改', () => {
   const home = path.join(scratch, 'antigravity-global');
   const result = install({ host: 'antigravity', home });
   const root = path.join(home, '.gemini', 'config', 'plugins', 'proposal-guard');
@@ -243,30 +243,43 @@ test('Antigravity 全局安装写出原生插件、hooks、技能与工作流，
   assert.equal(result.status.antigravity, 'configured');
   assert.equal(result.install_hash, installHash());
   assert.equal(result.fingerprints.antigravity, installationDigest('antigravity', process.cwd(), { home }));
+  assert.ok(result.notes.some(note => note.includes('按需技能模式')));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8')) as { name: string };
   assert.equal(manifest.name, 'proposal-guard');
-  const hooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as {
+  type AntigravityHooksDoc = {
     'proposal-guard': {
-      SessionStart: Array<{ type: string; command: string }>;
+      enabled: boolean;
+      SessionStart?: unknown;
       PreInvocation: Array<{ type: string; command: string }>;
       PreToolUse: Array<{ matcher: string; hooks: Array<{ command: string }> }>;
       PostToolUse: Array<{ matcher: string; hooks: Array<{ command: string }> }>;
       Stop: Array<{ type: string; command: string }>;
     };
   };
-  assert.equal(hooks['proposal-guard'].SessionStart[0]?.type, 'command');
+  const hooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as AntigravityHooksDoc;
+  assert.equal(hooks['proposal-guard'].enabled, false);
+  assert.equal(hooks['proposal-guard'].SessionStart, undefined);
   assert.equal(hooks['proposal-guard'].PreInvocation[0]?.type, 'command');
-  assert.equal(hooks['proposal-guard'].PreToolUse[0]?.matcher, '*');
-  assert.equal(hooks['proposal-guard'].PostToolUse[0]?.matcher, '*');
+  assert.equal(hooks['proposal-guard'].PreInvocation[0]?.command, hookCommand('antigravity'));
+  assert.equal(hooks['proposal-guard'].PreToolUse[0]?.matcher, ANTIGRAVITY_TOOL_MATCHER);
+  assert.equal(hooks['proposal-guard'].PostToolUse[0]?.matcher, ANTIGRAVITY_TOOL_MATCHER);
   assert.equal(hooks['proposal-guard'].Stop[0]?.type, 'command');
+  assert.equal(antigravityHooksEnabled(process.cwd(), { home }), false);
   assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'SKILL.md')));
   assert.ok(fs.existsSync(path.join(root, 'docs', 'workflow.md')));
+
+  const enabledResult = install({ host: 'antigravity', home, hooks: true });
+  assert.ok(enabledResult.notes.some(note => note.includes('hooks 已启用')));
+  const enabledHooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as AntigravityHooksDoc;
+  assert.equal(enabledHooks['proposal-guard'].enabled, true);
+  assert.equal(antigravityHooksEnabled(process.cwd(), { home }), true);
 
   const beforeDigest = installationDigest('antigravity', process.cwd(), { home });
   const configFile = path.join(home, '.gemini', 'config', 'config.json');
   fs.writeFileSync(configFile, JSON.stringify({ plugins: { 'proposal-guard': { enabled: false } } }));
   assert.notEqual(installationDigest('antigravity', process.cwd(), { home }), beforeDigest);
+  assert.equal(antigravityHooksEnabled(process.cwd(), { home }), false);
   const disabledInstall = install({ host: 'antigravity', home });
   assert.ok(disabledInstall.notes.some(note => note.includes('已停用 proposal-guard 插件')));
 
@@ -285,7 +298,7 @@ test('Antigravity 全局安装写出原生插件、hooks、技能与工作流，
   assert.equal(fs.existsSync(cleanRoot), false);
 });
 
-test('Antigravity 项目安装从子目录定位项目根并写入 .agents 插件目录', () => {
+test('Antigravity 项目安装从子目录定位项目根并默认启用项目级 hooks，支持 --no-hooks', () => {
   const home = path.join(scratch, 'antigravity-project-home');
   const project = path.join(scratch, 'antigravity-project');
   const nested = path.join(project, 'nested', 'dir');
@@ -294,6 +307,9 @@ test('Antigravity 项目安装从子目录定位项目根并写入 .agents 插�
   const cwd = process.cwd();
   try {
     process.chdir(nested);
+    install({ host: 'antigravity', home });
+    assert.equal(antigravityHooksEnabled(project, { home }), false);
+
     const result = install({ host: 'antigravity', home, project: true });
     const root = path.join(project, '.agents', 'plugins', 'proposal-guard');
     assert.deepEqual(result.hosts, ['antigravity']);
@@ -301,12 +317,37 @@ test('Antigravity 项目安装从子目录定位项目根并写入 .agents 插�
     assert.ok(fs.existsSync(path.join(root, 'plugin.json')));
     assert.ok(fs.existsSync(path.join(root, 'hooks.json')));
     assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'SKILL.md')));
-    assert.equal(fs.existsSync(path.join(home, '.gemini', 'config', 'plugins', 'proposal-guard')), false);
+    const projectHooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as {
+      'proposal-guard': { enabled: boolean };
+    };
+    assert.equal(projectHooks['proposal-guard'].enabled, true);
+    assert.equal(antigravityHooksEnabled(project, { home }), true);
+
+    install({ host: 'antigravity', home, project: true, hooks: false });
+    assert.equal(antigravityHooksEnabled(project, { home }), false);
+
     uninstall({ host: 'antigravity', home, project: true });
     assert.equal(fs.existsSync(root), false);
   } finally {
     process.chdir(cwd);
   }
+});
+
+test('Antigravity 钩子命令可在当前平台 Shell 中直接执行并返回合法 JSON', () => {
+  const command = hookCommand('antigravity');
+  const payload = JSON.stringify({
+    hookEventName: 'PreInvocation',
+    conversationId: 'cmd-check',
+    cwd: '',
+    workspacePaths: [],
+    invocationNum: 1,
+    lastUserInput: 'hello',
+  });
+  const run = process.platform === 'win32'
+    ? spawnSync('cmd.exe', ['/d', '/s', '/c', command], { input: payload, encoding: 'utf8' })
+    : spawnSync('/bin/sh', ['-c', command], { input: payload, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  assert.deepEqual(JSON.parse(run.stdout), {});
 });
 
 test('DSH 卸载兼容正斜杠与大小写差异的 link 依赖路径', () => {

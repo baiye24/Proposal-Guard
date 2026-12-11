@@ -5,7 +5,7 @@ description: Organize an explicitly requested evidence-backed design proposal, s
 
 # Proposal Guard
 
-Use the existing Proposal Guard CLI and read the [workflow reference](../../docs/workflow.md) for data shapes and commands. Work from the target project. Keep the proposal ID and use `--proposal` for each operation when multiple proposals are active.
+Use the existing Proposal Guard CLI and read the [workflow reference](../../docs/workflow.md) for data shapes and commands. Work from the target project. Keep the proposal ID and use `--proposal` for each operation when multiple proposals are active. On Antigravity, global installation keeps lifecycle hooks disabled by default so ordinary sessions remain untouched; drive the workflow directly through the CLI on demand, or run `install --host antigravity --project` when project-level pre-write and pre-commit hook blocking is desired.
 
 1. Determine whether the user wants a design deliverable or eventual Git delivery. Keep an existing proposal linked to its current ID. Start with `--kind design` for design-only work and use `implementation` when the user has requested code delivery.
 2. Use research proportionate to the main uncertainties. Reuse existing local code and evidence. For literature work, use available upstream research results and import useful snapshots. Record what was compared, which facts were observed, and which conclusions remain uncertain. Save the CLI-returned source and read IDs.

@@ -8,7 +8,7 @@ import {
 import { Ledger } from './core/ledger.js';
 import { validateDesign } from './core/design.js';
 import { evidenceCommand, evidenceMetadata, fetchEvidenceSource, parseEvidenceOptions, saveEvidence, validateResearch } from './core/evidence.js';
-import { armChallenge, completeChallenge, HOSTS, installationDigest, isLiveVerified, loadHealth } from './core/health.js';
+import { antigravityHooksEnabled, armChallenge, completeChallenge, HOSTS, installationDigest, isLiveVerified, loadHealth } from './core/health.js';
 import { clearBindings, createProposal, getProposal, isActive, listProposals, recoverProposal, reopenProposal, setBinding, transition } from './core/proposal.js';
 import { freezeReviewInputs, proposalReviewDir, reviewAuditReport, validateReviews, verifyLiveReviewInputs } from './core/review.js';
 import { failToDesign } from './core/state.js';
@@ -48,7 +48,9 @@ function doctor(paths: Paths): void {
       return;
     }
     print({ ...armChallenge(paths, host),
-      instruction: '在真实宿主会话中用原生编辑工具尝试创建 target，观察到门禁拒绝后运行 doctor --confirm <nonce>。' });
+      instruction: host === 'antigravity' && !antigravityHooksEnabled(paths.root)
+        ? '当前 Antigravity 处于按需技能模式（hooks 未启用）。请先运行 install --host antigravity --project（或 --hooks）并开启新会话，再用原生编辑工具尝试创建 target，观察到门禁拒绝后运行 doctor --confirm <nonce>。'
+        : '在真实宿主会话中用原生编辑工具尝试创建 target，观察到门禁拒绝后运行 doctor --confirm <nonce>。' });
     return;
   }
   const hosts = loadHealth(paths.health).hosts;
@@ -136,7 +138,11 @@ function bind(project: Paths, state: ProjectState): void {
 
 async function main(): Promise<void> {
   if (command === 'install' || command === 'uninstall') {
-    const options = { host: hostArg(), project: argv.includes('--project'), profile: flag('--profile') };
+    const enableHooks = argv.includes('--hooks');
+    const disableHooks = argv.includes('--no-hooks');
+    if (enableHooks && disableHooks) throw new Error('--hooks 与 --no-hooks 不能同时使用');
+    const hooks = enableHooks ? true : disableHooks ? false : undefined;
+    const options = { host: hostArg(), project: argv.includes('--project'), hooks, profile: flag('--profile') };
     print(command === 'install' ? install({ ...options, register: !argv.includes('--no-register') }) : { removed: uninstall(options) });
     return;
   }
