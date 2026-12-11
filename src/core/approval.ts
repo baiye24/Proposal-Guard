@@ -23,7 +23,7 @@ function git(root: string, args: string[]): string {
 
 function samePath(left: string, right: string): boolean {
   const normalize = (value: string) => {
-    const real = fs.realpathSync(value);
+    const real = fs.realpathSync.native(value);
     return process.platform === 'win32' ? real.toLowerCase() : real;
   };
   return normalize(left) === normalize(right);

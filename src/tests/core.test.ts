@@ -462,3 +462,20 @@ test('只读 doctor 与 status 不在空白目录创建 .proposal-guard', (t) =>
   assert.equal(statusOut.ledger.ok, true);
   assert.equal(fs.existsSync(path.join(empty, '.proposal-guard')), false);
 });
+
+test('Doctor 探针跨宿主兼容路径分隔符与 Windows 盘符大小写差异', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'proposal-guard-case-probe-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const paths = ensureProjectDirs(root);
+  const challenge = armChallenge(paths, 'claude');
+  const variant = process.platform === 'win32'
+    ? challenge.target.replace(/^([A-Za-z]):/, (_, d: string) => `${d === d.toUpperCase() ? d.toLowerCase() : d.toUpperCase()}:`).replaceAll('\\', '/')
+    : challenge.target;
+  const event = normalizeEvent('claude', {
+    kind: 'action.before', session_id: 'probe-case-session', tool_name: 'Write',
+    tool_input: { file_path: variant }, cwd: root,
+  }, root);
+  assert.equal(new Gate(event).handle().kind, 'deny');
+  const proof = completeChallenge(paths, 'claude', challenge.nonce);
+  assert.equal(isLiveVerified(proof, installationDigest('claude', paths.root)), true);
+});

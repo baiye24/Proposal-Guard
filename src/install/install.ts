@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import type { Host } from '../types.js';
-import { projectPaths, readJsonIfExists, sha256, withLock, writeJson } from '../core/util.js';
+import { projectPaths, readJsonIfExists, samePath, sha256, withLock, writeJson } from '../core/util.js';
 import {
   ANTIGRAVITY_PLUGIN_FILES as ANTIGRAVITY_FILES, antigravityConfigHome,
   claudeConfigHome, CODEX_PLUGIN_FILES as CODEX_FILES, codexConfigHome, codexPluginCache,
@@ -366,7 +366,7 @@ function codexCli(home: string, args: string[]): string {
   let command = 'codex';
   if (process.platform === 'win32') {
     command = 'codex.exe';
-    for (const dir of (process.env.Path ?? '').split(path.delimiter).filter(Boolean)) {
+    for (const dir of (process.env.Path ?? process.env.PATH ?? '').split(path.delimiter).filter(Boolean)) {
       const executable = path.join(dir, 'codex.exe');
       if (fs.existsSync(executable)) {
         command = executable;
@@ -417,7 +417,7 @@ function registerCodex(root: string, home: string, ownership: CodexOwnership, no
   const file = path.join(root, 'ownership.json');
   try {
     const existing = codexMarketplace(home);
-    if (existing && path.resolve(existing.root) !== root) throw new Error('存在其他同名 codex marketplace');
+    if (existing && !samePath(existing.root, root)) throw new Error('存在其他同名 codex marketplace');
     if (!existing) {
       codexCli(home, ['plugin', 'marketplace', 'add', root]);
       ownership.marketplace = true;
@@ -471,7 +471,12 @@ function dshProfile(home: string, name: string): { pkgFile: string; link: string
 
 function pointsAt(link: string, target: string): boolean {
   return !!fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()
-    && path.resolve(path.dirname(link), fs.readlinkSync(link)) === target;
+    && samePath(path.resolve(path.dirname(link), fs.readlinkSync(link)), target);
+}
+
+function sameLinkDependency(dependency: string | undefined, pkgFile: string, target: string): boolean {
+  return !!dependency?.startsWith('link:')
+    && samePath(path.resolve(path.dirname(pkgFile), dependency.slice('link:'.length)), target);
 }
 
 function wireDshProfile(home: string, target: string, name: string, ownership: DshOwnership, changes: Changes, notes: string[]): string[] | undefined {
@@ -483,7 +488,7 @@ function wireDshProfile(home: string, target: string, name: string, ownership: D
   }
   const dependency = pkg.dependencies?.[PLUGIN_PACKAGE];
   const linkExists = fs.lstatSync(link, { throwIfNoEntry: false });
-  if ((dependency !== undefined && dependency !== 'link:' + target) || (linkExists && !pointsAt(link, target))) {
+  if ((dependency !== undefined && !sameLinkDependency(dependency, pkgFile, target)) || (linkExists && !pointsAt(link, target))) {
     notes.push('DSH profile ' + name + ' 已有同名依赖或模块，保留现有插件接线。');
     return undefined;
   }
@@ -533,13 +538,14 @@ function uninstallDsh(home: string, dir: string, name: string, changes: Changes,
     if (pkg) {
       const before = JSON.stringify(pkg);
       const dependency = pkg.dependencies?.[PLUGIN_PACKAGE];
-      if (wiring.dependency && dependency === 'link:' + target) {
+      const linkedToTarget = sameLinkDependency(dependency, pkgFile, target);
+      if (wiring.dependency && linkedToTarget) {
         delete pkg.dependencies![PLUGIN_PACKAGE];
         if (wiring.createdDependencies && !Object.keys(pkg.dependencies!).length) delete pkg.dependencies;
       }
       // A newly selected dependency can be using the same bundle name.
       const profile = pkg.dsh?.profile;
-      if (profile?.bundles && wiring.bundles && (dependency === undefined || dependency === 'link:' + target)) {
+      if (profile?.bundles && wiring.bundles && (dependency === undefined || linkedToTarget)) {
         const index = profile.bundles.lastIndexOf(PLUGIN_PACKAGE);
         if (index !== -1) profile.bundles.splice(index, 1);
         if (wiring.createdBundles && !profile.bundles.length) delete profile.bundles;
@@ -568,7 +574,7 @@ function uninstallDsh(home: string, dir: string, name: string, changes: Changes,
     }
     const dependency = pkg?.dependencies?.[PLUGIN_PACKAGE];
     const referenced = pointsAt(link, target) ||
-      (dependency?.startsWith('link:') && path.resolve(path.dirname(pkgFile), dependency.slice('link:'.length)) === target) ||
+      sameLinkDependency(dependency, pkgFile, target) ||
       pkg?.dsh?.profile?.bundles?.includes(PLUGIN_PACKAGE) === true;
     if (!fs.existsSync(profileDir) || !referenced) delete ownership.profiles[profileName];
   }
@@ -587,8 +593,7 @@ function uninstallDsh(home: string, dir: string, name: string, changes: Changes,
       throw error;
     }
     const dependency = pkg?.dependencies?.[PLUGIN_PACKAGE];
-    return !!dependency?.startsWith('link:') &&
-      path.resolve(path.dirname(pkgFile), dependency.slice('link:'.length)) === target;
+    return sameLinkDependency(dependency, pkgFile, target);
   });
   if (Object.keys(ownership.profiles).length || linkedProfiles.length) {
     changes.json(file, ownership);
@@ -733,7 +738,7 @@ function uninstallLocked(opts: InstallOptions, home: string): string[] {
       try {
         const configured = fs.existsSync(path.join(codexDir, 'config.toml'));
         const marketplace = configured || ownership.marketplace || ownership.plugin ? codexMarketplace(codexDir) : undefined;
-        const sameRoot = marketplace && path.resolve(marketplace.root) === root;
+        const sameRoot = marketplace && samePath(marketplace.root, root);
         const installed = sameRoot && codexPluginInstalled(codexDir);
         if (installed && ownership.plugin) {
           codexCli(codexDir, ['plugin', 'remove', 'proposal-guard@proposal-guard']);

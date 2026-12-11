@@ -314,7 +314,7 @@ export function snapshotBytes(root: string, record: LedgerRecord): Buffer {
   const relative = (file: string) => path.relative(paths.root, file).split(path.sep).join('/');
   const file = data.snapshot_path === relative(preferred) ? preferred : path.join(paths.evidence, `${id}.txt`);
   const expected = path.relative(paths.root, file).split(path.sep).join('/');
-  if (data.snapshot_path !== expected || relative(fs.realpathSync(file)) !== expected || !fs.lstatSync(file).isFile()) {
+  if (data.snapshot_path !== expected || relative(fs.realpathSync.native(file)) !== expected || !fs.lstatSync(file).isFile()) {
     throw new Error('快照路径与账本不一致');
   }
   if (typeof data.url !== 'string' || typeof data.id !== 'string' || typeof data.content_type !== 'string'

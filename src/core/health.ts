@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { GateEvent, HealthFile, Host, HostHealth } from '../types.js';
-import { now, projectPaths, readJsonIfExists, sha256, uuid, writeJson } from './util.js';
+import { now, projectPaths, readJsonIfExists, samePath, sha256, uuid, writeJson } from './util.js';
 import { realTarget } from './trigger.js';
 
 type Paths = ReturnType<typeof projectPaths>;
@@ -88,7 +88,7 @@ export function installationDigest(host?: Host, root = process.cwd(), options: {
       const pkg = path.join(profiles, name, 'package.json');
       const link = path.join(profiles, name, 'node_modules', DSH_PACKAGE);
       const pointsAtPlugin = fs.lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink() &&
-        path.resolve(path.dirname(link), fs.readlinkSync(link)) === path.join(pluginRoot, 'plugin');
+        samePath(path.resolve(path.dirname(link), fs.readlinkSync(link)), path.join(pluginRoot, 'plugin'));
       if (pointsAtPlugin) {
         record(pkg);
         components.push([link, fs.readlinkSync(link)]);
@@ -158,8 +158,9 @@ export function armChallenge(paths: Paths, host: Host): Challenge {
 export function observeChallenge(paths: Paths, event: GateEvent, targets: string[]): boolean {
   const file = challengeFile(paths, event.host);
   const challenge = readJsonIfExists<Challenge>(file);
-  if (!challenge || !event.tool || event.kind !== 'action.before' || !isFresh(challenge.created_at, 1 / 6) ||
-      !targets.includes(realTarget(challenge.target)) || fs.existsSync(challenge.target) ||
+  if (!challenge || !event.tool || event.kind !== 'action.before' || !isFresh(challenge.created_at, 1 / 6)) return false;
+  const expectedTarget = realTarget(challenge.target);
+  if (!targets.some(target => samePath(target, expectedTarget)) || fs.existsSync(challenge.target) ||
       challenge.install_hash !== installationDigest(event.host, paths.root) || event.session_id.startsWith('local-')) return false;
   challenge.attempt = { event_id: event.event_id, session_id: event.session_id, tool: event.tool };
   writeJson(file, challenge);

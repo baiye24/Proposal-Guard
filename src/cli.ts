@@ -62,8 +62,8 @@ function researchIssues(paths: Paths, state: ProjectState): string[] {
 
 function review(paths: Paths, state: ProjectState): void {
   if (state.stage !== 'design' && state.stage !== 'review') throw new Error('review 需要 design 或 review 阶段');
-  const file = fs.realpathSync(path.resolve(process.cwd(), flag('--design') ?? path.join(paths.designs, 'design.yaml')));
-  const relative = path.relative(fs.realpathSync(paths.designs), file);
+  const file = fs.realpathSync.native(path.resolve(process.cwd(), flag('--design') ?? path.join(paths.designs, 'design.yaml')));
+  const relative = path.relative(fs.realpathSync.native(paths.designs), file);
   if (!relative || relative.split(path.sep)[0] === '..' || path.isAbsolute(relative)) throw new Error('设计包必须位于当前提案的 designs 目录内');
   const issues = researchIssues(paths, state);
   if (issues.length) throw new Error(issues.join('；'));

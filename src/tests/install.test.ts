@@ -308,3 +308,31 @@ test('Antigravity 项目安装从子目录定位项目根并写入 .agents 插�
     process.chdir(cwd);
   }
 });
+
+test('DSH 卸载兼容正斜杠与大小写差异的 link 依赖路径', () => {
+  const home = path.join(scratch, 'dsh-link-normalize');
+  const profileDir = path.join(home, '.dsh', 'profiles', 'desktop');
+  const pkgFile = path.join(profileDir, 'package.json');
+  fs.mkdirSync(profileDir, { recursive: true });
+  fs.writeFileSync(pkgFile, JSON.stringify({ name: 'profile' }));
+  install({ host: 'dsh', home });
+
+  const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8')) as {
+    dependencies: Record<string, string>;
+  };
+  const originalDep = pkg.dependencies['@proposal-assistant/dsh-gate']!;
+  const targetPart = originalDep.slice('link:'.length);
+  pkg.dependencies['@proposal-assistant/dsh-gate'] = 'link:' + (process.platform === 'win32'
+    ? targetPart.replace(/^([A-Za-z]):/, (_, d: string) => `${d === d.toUpperCase() ? d.toLowerCase() : d.toUpperCase()}:`).replaceAll('\\', '/')
+    : targetPart);
+  fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2));
+
+  uninstall({ host: 'dsh', home });
+  const after = JSON.parse(fs.readFileSync(pkgFile, 'utf8')) as {
+    dependencies?: Record<string, string>;
+    dsh?: unknown;
+  };
+  assert.equal(after.dependencies, undefined);
+  assert.equal(after.dsh, undefined);
+  assert.equal(fs.existsSync(path.join(home, '.dsh', 'proposal-guard', 'plugin')), false);
+});
