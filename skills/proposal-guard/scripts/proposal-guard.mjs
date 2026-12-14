@@ -126,17 +126,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path9) {
-      const ctrl = callVisitor(key, node, visitor, path9);
+    function visit_(key, node, visitor, path10) {
+      const ctrl = callVisitor(key, node, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path9, ctrl);
-        return visit_(key, ctrl, visitor, path9);
+        replaceNode(key, path10, ctrl);
+        return visit_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path9 = Object.freeze(path9.concat(node));
+          path10 = Object.freeze(path10.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci2 = visit_(i2, node.items[i2], visitor, path9);
+            const ci2 = visit_(i2, node.items[i2], visitor, path10);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -147,13 +147,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path9 = Object.freeze(path9.concat(node));
-          const ck = visit_("key", node.key, visitor, path9);
+          path10 = Object.freeze(path10.concat(node));
+          const ck = visit_("key", node.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path9);
+          const cv = visit_("value", node.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -174,17 +174,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path9) {
-      const ctrl = await callVisitor(key, node, visitor, path9);
+    async function visitAsync_(key, node, visitor, path10) {
+      const ctrl = await callVisitor(key, node, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path9, ctrl);
-        return visitAsync_(key, ctrl, visitor, path9);
+        replaceNode(key, path10, ctrl);
+        return visitAsync_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path9 = Object.freeze(path9.concat(node));
+          path10 = Object.freeze(path10.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci2 = await visitAsync_(i2, node.items[i2], visitor, path9);
+            const ci2 = await visitAsync_(i2, node.items[i2], visitor, path10);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -195,13 +195,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path9 = Object.freeze(path9.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path9);
+          path10 = Object.freeze(path10.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path9);
+          const cv = await visitAsync_("value", node.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -228,23 +228,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path9) {
+    function callVisitor(key, node, visitor, path10) {
       if (typeof visitor === "function")
-        return visitor(key, node, path9);
+        return visitor(key, node, path10);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path9);
+        return visitor.Map?.(key, node, path10);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path9);
+        return visitor.Seq?.(key, node, path10);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path9);
+        return visitor.Pair?.(key, node, path10);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path9);
+        return visitor.Scalar?.(key, node, path10);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path9);
+        return visitor.Alias?.(key, node, path10);
       return void 0;
     }
-    function replaceNode(key, path9, node) {
-      const parent = path9[path9.length - 1];
+    function replaceNode(key, path10, node) {
+      const parent = path10[path10.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -856,10 +856,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path9, value) {
+    function collectionFromPath(schema, path10, value) {
       let v2 = value;
-      for (let i2 = path9.length - 1; i2 >= 0; --i2) {
-        const k2 = path9[i2];
+      for (let i2 = path10.length - 1; i2 >= 0; --i2) {
+        const k2 = path10[i2];
         if (typeof k2 === "number" && Number.isInteger(k2) && k2 >= 0) {
           const a2 = [];
           a2[k2] = v2;
@@ -878,7 +878,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path9) => path9 == null || typeof path9 === "object" && !!path9[Symbol.iterator]().next().done;
+    var isEmptyPath = (path10) => path10 == null || typeof path10 === "object" && !!path10[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -908,11 +908,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path9, value) {
-        if (isEmptyPath(path9))
+      addIn(path10, value) {
+        if (isEmptyPath(path10))
           this.add(value);
         else {
-          const [key, ...rest] = path9;
+          const [key, ...rest] = path10;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -926,8 +926,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path9) {
-        const [key, ...rest] = path9;
+      deleteIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -941,8 +941,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path9, keepScalar) {
-        const [key, ...rest] = path9;
+      getIn(path10, keepScalar) {
+        const [key, ...rest] = path10;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -960,8 +960,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path9) {
-        const [key, ...rest] = path9;
+      hasIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -971,8 +971,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path9, value) {
-        const [key, ...rest] = path9;
+      setIn(path10, value) {
+        const [key, ...rest] = path10;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3487,9 +3487,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path9, value) {
+      addIn(path10, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path9, value);
+          this.contents.addIn(path10, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3564,14 +3564,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path9) {
-        if (Collection.isEmptyPath(path9)) {
+      deleteIn(path10) {
+        if (Collection.isEmptyPath(path10)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path9) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path10) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3586,10 +3586,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path9, keepScalar) {
-        if (Collection.isEmptyPath(path9))
+      getIn(path10, keepScalar) {
+        if (Collection.isEmptyPath(path10))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path9, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path10, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3600,10 +3600,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path9) {
-        if (Collection.isEmptyPath(path9))
+      hasIn(path10) {
+        if (Collection.isEmptyPath(path10))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path9) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path10) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3620,13 +3620,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path9, value) {
-        if (Collection.isEmptyPath(path9)) {
+      setIn(path10, value) {
+        if (Collection.isEmptyPath(path10)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path9), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path9, value);
+          this.contents.setIn(path10, value);
         }
       }
       /**
@@ -5587,9 +5587,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path9) => {
+    visit.itemAtPath = (cst, path10) => {
       let item = cst;
-      for (const [field, index] of path9) {
+      for (const [field, index] of path10) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5598,23 +5598,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path9) => {
-      const parent = visit.itemAtPath(cst, path9.slice(0, -1));
-      const field = path9[path9.length - 1][0];
+    visit.parentCollection = (cst, path10) => {
+      const parent = visit.itemAtPath(cst, path10.slice(0, -1));
+      const field = path10[path10.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path9, item, visitor) {
-      let ctrl = visitor(item, path9);
+    function _visit(path10, item, visitor) {
+      let ctrl = visitor(item, path10);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i2 = 0; i2 < token.items.length; ++i2) {
-            const ci2 = _visit(Object.freeze(path9.concat([[field, i2]])), token.items[i2], visitor);
+            const ci2 = _visit(Object.freeze(path10.concat([[field, i2]])), token.items[i2], visitor);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -5625,10 +5625,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path9);
+            ctrl = ctrl(item, path10);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path9) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path10) : ctrl;
     }
     exports.visit = visit;
   }
@@ -48813,7 +48813,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 
 // src/commands.ts
 import fs10 from "node:fs";
-import path8 from "node:path";
+import path9 from "node:path";
 import { parseArgs } from "node:util";
 
 // src/core/approval.ts
@@ -49501,6 +49501,7 @@ function researchEvidenceIds(input) {
   ];
   return [...new Set([
     ...rows(innovation.readings).map((item) => item.fetch_event_id),
+    ...rows(innovation.candidates).flatMap((item) => Array.isArray(item.source_refs) ? item.source_refs : []),
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
     ...rows(research.uncertainties).flatMap((item) => Array.isArray(item.fetch_event_ids) ? item.fetch_event_ids : []),
     ...references.flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
@@ -50884,11 +50885,84 @@ function completeDelivery(paths, state) {
 
 // src/core/brief.ts
 import fs7 from "node:fs";
+
+// src/core/assessment.ts
+import path6 from "node:path";
+var weights = { structure: 25, technique: 25, mapping: 20, feasibility: 15, evidence: 5 };
+function emptyTransfer() {
+  return {
+    variables: "",
+    boundary: "",
+    ratings: { structure: null, technique: null, mapping: null, feasibility: null, evidence: null }
+  };
+}
+var defined = (s2) => !!s2?.trim();
+var rated = (n2) => typeof n2 === "number" && Number.isInteger(n2) && n2 >= 0 && n2 <= 5;
+function assess(paths, id, research = readJson(paths.research), sources = snapshotsById(evidenceRecords(paths.root, id))) {
+  const draft = research.innovation;
+  const papers = (draft?.readings ?? []).map((note) => {
+    const source = object(sources.get(note.fetch_event_id)?.payload);
+    const ref = { title: note.title, id: note.fetch_event_id };
+    const check = note.assessment;
+    if (source.material_kind !== "full_text" || !check || ![
+      note.locator,
+      note.mechanism,
+      note.assumptions,
+      note.limit,
+      note.result,
+      note.transfer,
+      check.variables,
+      check.boundary
+    ].every(defined)) {
+      return { ...ref, transfer: null, status: "待核对全文和映射" };
+    }
+    let transfer = 0;
+    for (const key of Object.keys(weights)) {
+      const rating = check.ratings?.[key];
+      if (!rated(rating)) return { ...ref, transfer: null, status: "待完成分项判断" };
+      transfer += rating * weights[key] / 5;
+    }
+    const incompatible = check.ratings.feasibility === 0 || check.ratings.mapping === 0;
+    return { ...ref, transfer, ratings: check.ratings, status: incompatible ? "仅作对照" : "已评估" };
+  });
+  const complete = new Set(papers.filter((p) => p.transfer !== null).map((p) => p.id));
+  const transferable = new Set(papers.filter((p) => p.status === "已评估").map((p) => p.id));
+  const history = /* @__PURE__ */ new Map();
+  const candidates = (draft?.candidates ?? []).filter((c2) => defined(c2.name)).map((c2) => {
+    const pending = (status) => ({ name: c2.name, innovation: null, status });
+    if (!c2.source_refs?.length || !c2.source_refs.every((ref) => transferable.has(ref))) {
+      return pending("待确认融合来源的可迁移性");
+    }
+    const rows2 = [...new Map((c2.recheck ?? []).filter((row) => defined(row.query)).map((row) => [row.query, row])).values()];
+    if (!rows2.length) return pending("待检索融合后的机制");
+    const runs = /* @__PURE__ */ new Set();
+    let hasComparison = false;
+    for (const row of rows2) {
+      if (!row.run_id || !/^[0-9a-f-]{36}$/i.test(row.run_id) || !defined(row.finding)) return pending("待二次检索或判读");
+      if (!history.has(row.run_id)) {
+        const record = readJsonIfExists(path6.join(paths.directory, "literature", row.run_id + ".json"));
+        history.set(row.run_id, record && { candidate: record.candidate, change: record.change, searches: record.searches });
+      }
+      const run = history.get(row.run_id);
+      const result = run?.searches.find((search) => search.query === row.query);
+      if (run?.candidate !== c2.name || run.change !== c2.change || !result || result.error) return pending("待补查当前方案");
+      if (result.hits > 0 && row.evidence_refs?.length) hasComparison = true;
+      runs.add(row.run_id);
+    }
+    const references = rows2.flatMap((row) => row.evidence_refs ?? []);
+    const revision = c2.revision;
+    if (!hasComparison || !references.every((ref) => complete.has(ref)) || !revision || ![revision.closest, revision.overlap, revision.delta, revision.decision, c2.experiment].every(defined) || !rated(revision.increment)) return pending("待精读近邻、说明差异及对照实验");
+    return { name: c2.name, innovation: 2 * revision.increment, status: "本轮差异评估", runs: [...runs] };
+  });
+  return { papers, candidates };
+}
+
+// src/core/brief.ts
 function eligible(candidate) {
   return (candidate.option === "recommended" || candidate.option === "alternative") && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every((value) => value?.trim()) && !(candidate.recheck ?? []).some((row) => row.query?.trim() && !row.finding?.trim());
 }
-function choices(draft) {
-  const options = (draft.candidates ?? []).filter(eligible).sort((a2, b2) => Number(b2.option === "recommended") - Number(a2.option === "recommended"));
+function choices(draft, ready) {
+  const options = (draft.candidates ?? []).filter(eligible).filter((c2) => ready.has(c2.name)).sort((a2, b2) => Number(b2.option === "recommended") - Number(a2.option === "recommended"));
   const lines = [];
   if (draft.recommendation || !options.length) lines.push("", "## 建议", "", draft.recommendation || "尚未选定方案。");
   if (!options.length) return lines;
@@ -50913,12 +50987,17 @@ function designBrief(paths, id) {
   const research = JSON.parse(fs7.readFileSync(paths.research, "utf8"));
   const draft = research.innovation;
   const sources = snapshotsById(evidenceRecords(paths.root, id));
+  const evaluation = assess(paths, id, research, sources);
+  const ready = new Set(evaluation.candidates.filter((c2) => c2.innovation !== null).map((c2) => c2.name));
+  for (const item of draft?.candidates ?? []) {
+    if (!item.source_refs?.length && item.revision?.increment == null) ready.add(item.name);
+  }
   const cite = (refs2 = []) => refs2.map((ref) => {
     const source = object(sources.get(ref)?.payload);
     return source.url ?? source.local_path ?? ref;
   }).join("、");
   const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || ""];
-  if (draft) lines.push(...choices(draft));
+  if (draft) lines.push(...choices(draft, ready));
   lines.push("", "## 已有方案与可改进之处");
   for (const work of research.prior_work ?? []) {
     lines.push(
@@ -50943,7 +51022,7 @@ function designBrief(paths, id) {
   }
   if (draft) {
     if (draft.readings?.length) lines.push("", "## 论文精读笔记");
-    for (const item of draft.readings ?? []) {
+    for (const [index, item] of (draft.readings ?? []).entries()) {
       lines.push("", "### " + item.title, cite([item.fetch_event_id]));
       if (!item.locator || !item.mechanism) {
         lines.push("已获取正文，待精读。");
@@ -50957,6 +51036,13 @@ function designBrief(paths, id) {
         "- 局限　" + item.limit,
         "- 可迁移思路　" + item.transfer
       );
+      if (item.assessment) {
+        const result = evaluation.papers[index];
+        const r2 = result.transfer !== null ? result.ratings : void 0;
+        if (item.assessment.variables) lines.push("- 变量映射　" + item.assessment.variables);
+        if (item.assessment.boundary) lines.push("- 失效条件　" + item.assessment.boundary);
+        lines.push("- 迁移评估　" + result.status + (r2 ? "　" + result.transfer + "/90（各项满分 5，结构 " + r2.structure + "，技术 " + r2.technique + "，映射 " + r2.mapping + "，可行性 " + r2.feasibility + "，证据 " + r2.evidence + "）" : ""));
+      }
     }
     const model = draft.model;
     if (model && Object.values(model).some(Boolean)) {
@@ -50985,8 +51071,8 @@ function designBrief(paths, id) {
     }
     lines.push("", "## 候选方案与二次检索");
     for (const candidate of draft.candidates ?? []) {
-      if (!candidate.name) continue;
-      const status = !candidate.option || eligible(candidate) ? "" : candidate.option === "excluded" ? "（已排除）" : "（待判定）";
+      if (!candidate.name?.trim()) continue;
+      const status = !candidate.option || eligible(candidate) && ready.has(candidate.name) ? "" : candidate.option === "excluded" ? "（已排除）" : "（待判定）";
       lines.push(
         "",
         "### " + candidate.name + status,
@@ -50998,16 +51084,106 @@ function designBrief(paths, id) {
         if (row.query) lines.push("- 补查「" + row.query + "」　" + (row.finding || (row.run_id ? "已检索，待判读" : "待查")) + " " + cite(row.evidence_refs));
       }
       const revision = candidate.revision;
+      if (candidate.source_refs?.length) lines.push("- 融合来源　" + cite(candidate.source_refs));
       if (revision?.closest) lines.push(
         "- 最接近的先例　" + revision.closest,
         "- 已有部分　" + revision.overlap,
         "- 剩余改进　" + revision.delta
       );
       if (revision?.decision) lines.push("- 取舍　" + revision.decision);
+      if (candidate.source_refs?.length || revision?.increment != null) {
+        const score = evaluation.candidates.find((row) => row.name === candidate.name);
+        lines.push("- 创新增量　" + (score.innovation === null ? score.status : score.innovation + "/10（限本轮对照，未证明首创）"));
+      }
       lines.push("- 对照实验　" + (candidate.experiment || "待设计"));
     }
   }
   return lines.join("\n").replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+}
+
+// src/core/screen.ts
+var methods = [
+  "policy gradient|policy gradients|reinforce algorithm|score function estimator|self critical sequence training|SCST|策略梯度|自批评序列训练",
+  "Rao Blackwellization|Rao Blackwell|Rao Blackwellized|marginalization|marginalisation|marginalizing|marginalize|marginalise|边缘化|条件期望",
+  "variance reduction|reduce variance|reduce the variance|control variate|control variates|方差缩减|降低方差|控制变量",
+  "counterfactual baseline|counterfactual critic|counterfactual advantage|credit assignment|反事实基线|信用分配",
+  "relationship proposal|relation proposal|relationship proposals|relation proposals|relation pruning|关系提议|关系筛选|关系候选",
+  "message passing|graph convolution|graph convolutional|graph neural network|消息传递|图卷积|图神经网络",
+  "greedy algorithm|greedy algorithms|greedy optimization|greedy selection|lazy greedy|贪心算法|贪心选择",
+  "stratified sampling|stratified random sampling|分层抽样",
+  "dynamic programming|Bellman recursion|动态规划",
+  "Bayesian inference|Bayesian updating|Bayesian estimation|贝叶斯推断|贝叶斯估计",
+  "parameter estimation|parameter identification|system identification|参数估计|参数辨识",
+  "finite element|finite elements|有限元",
+  "change point detection|change point analysis|change detection|变点检测",
+  "discrete event simulation|离散事件仿真",
+  "finite size scaling|有限尺寸标度",
+  "experimental design|design of experiments|实验设计",
+  "memory invalidation|cache invalidation|记忆失效|缓存失效"
+];
+var structures = [
+  "sampling without replacement|without replacement|Plackett Luce|Gumbel top k|无放回|不放回",
+  "conditional expectation|conditional independence|conditionally independent|law of total variance|条件期望|条件独立|全方差",
+  "discrete distribution|discrete distributions|discrete random variable|discrete random variables|categorical distribution|离散分布|离散随机变量",
+  "submodularity|submodular|diminishing returns|次模|边际递减",
+  "maximum coverage|max coverage|probabilistic coverage|coverage function|set cover|最大覆盖|概率覆盖|集合覆盖|重复覆盖",
+  "directed graph|directed graphs|directed edges|ordered pairs|subject object pairs|有向图|有向边|有序对",
+  "Markov decision process|Markov decision processes|MDP|POMDP|马尔可夫决策",
+  "value of information|information gain|expected utility|信息价值|信息增益|期望效用",
+  "knapsack|cardinality constraint|cardinality constrained|背包问题|基数约束",
+  "queueing model|queuing model|queueing theory|queueing network|排队论|排队模型",
+  "transitive closure|graph reachability|传递闭包|可达性",
+  "diffusion equation|heat equation|heat conduction|扩散方程|热传导",
+  "percolation|critical threshold|phase transition|渗流|临界阈值|相变",
+  "inverse problem|inverse problems|identifiability|反问题|参数反演|可辨识",
+  "energy release rate|fracture toughness|stress intensity factor|能量释放率|断裂韧度|应力强度因子"
+];
+function normalized(text) {
+  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function contains(text, alias) {
+  return new RegExp("\\p{Script=Han}", "u").test(alias) ? text.includes(alias) : (" " + text + " ").includes(" " + alias + " ");
+}
+function groups(hints, available, explicit = []) {
+  const group = (entry) => [...new Set(entry.split("|").map(normalized).filter(Boolean))];
+  const inferred = available.map(group).filter((aliases) => aliases.some((term) => hints.some((hint) => contains(hint, term))));
+  return [...inferred, ...explicit.map(group).filter((row) => row.length)];
+}
+var active = /\b(we (?:use|propose|derive|apply|develop|introduce|present|design|formulate|model|adapt|estimate|leverage)|our (?:approach|framework|method|model)|based on|using|via|by applying|we show|we prove)\b|提出|采用|引入|利用|推导|构建|证明/;
+var contrast = /\b(compared (?:with|to)|unlike|instead of|without using|rather than|prior work|existing methods|previous work|we do not use)\b|不同于|不采用|未使用|已有工作|此前工作/;
+function makeScreen(hints, profile = {}) {
+  const text = hints.map(normalized);
+  const technical = groups(text, methods, profile.methods);
+  const mathematical = groups(text, structures, profile.structures);
+  const profileUsed = { methods: technical, structures: mathematical };
+  function evaluate(abstract) {
+    const sentences = (abstract ?? "").split(/(?<=[.!?。！？;；])\s*|\n+/u).map((sentence) => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter((row) => row.lower);
+    function matches(concepts) {
+      const signals = [];
+      for (const aliases of concepts) {
+        let match;
+        for (const { sentence, lower } of sentences) {
+          const phrase = aliases.find((word) => contains(lower, word));
+          if (!phrase) continue;
+          const points = contrast.test(lower) ? 0 : active.test(lower) ? 25 : 12.5;
+          if (!match || points > match.points) match = { concept: aliases[0], phrase, sentence, points };
+        }
+        if (match) signals.push(match);
+      }
+      return signals;
+    }
+    const method = matches(technical);
+    const structure = matches(mathematical);
+    const strongest = (signals) => Math.max(0, ...signals.map((s2) => s2.points));
+    const score = strongest(method) + strongest(structure);
+    return {
+      method,
+      structure,
+      score: score || null,
+      status: score ? "abstract_signal" : abstract ? "needs_review" : "missing_abstract"
+    };
+  }
+  return { profile: profileUsed, evaluate };
 }
 
 // src/core/search.ts
@@ -51079,7 +51255,7 @@ async function collect(batch, limit, request) {
   }
 }
 function longTitleKey(title) {
-  const key = normalized(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
+  const key = normalized2(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
   const letters = key.match(/[\p{L}\p{N}]/gu) ?? [];
   const han = key.match(new RegExp("\\p{Script=Han}", "gu")) ?? [];
   if (han.length >= 14 || letters.length >= 28 && key.split(" ").length >= 4) return key;
@@ -51089,14 +51265,14 @@ function groupWorks(hits) {
   for (const { work } of hits) {
     if (work.doi) doiById.set(work.url, work.doi.toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, ""));
   }
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const hit of hits) {
     const key = doiById.get(hit.work.url) ?? hit.work.url;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(hit);
+    if (!groups2.has(key)) groups2.set(key, []);
+    groups2.get(key).push(hit);
   }
   const titles = /* @__PURE__ */ new Map();
-  for (const [id, group] of groups) {
+  for (const [id, group] of groups2) {
     const title = longTitleKey(group[0].work.title);
     const key = title ? "title:" + title : id;
     const previous = titles.get(key);
@@ -51105,72 +51281,62 @@ function groupWorks(hits) {
   }
   return [...titles.values()];
 }
-function normalized(text) {
+function normalized2(text) {
   return text.normalize("NFKC").toLowerCase();
 }
 function terms(query) {
-  const words = normalized(query).match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = normalized2(query).match(/[\p{L}\p{N}]+/gu) ?? [];
   return [...new Set(words.filter((term) => !/^(?:the|a|an|in|of|to|for|on|and|or|not|with)$/.test(term)))];
 }
 function containsTerm(text) {
-  const lower = normalized(text);
+  const lower = normalized2(text);
   const words = new Set(lower.match(/[\p{L}\p{N}]+/gu));
   return (term) => new RegExp("\\p{Script=Han}", "u").test(term) ? lower.includes(term) : words.has(term);
 }
-function rankWork(group, termsByQuery) {
-  const representative = group.find((hit) => hit.abstract) ?? group[0];
-  const { work, abstract } = representative;
-  const doi = work.doi ?? group.find((hit) => hit.work.url === work.url && hit.work.doi)?.work.doi;
-  const inTitle = containsTerm(work.title);
-  const inAbstract = containsTerm(abstract ?? "");
-  const scores = group.map((hit) => {
-    const words = termsByQuery.get(hit.query);
-    const title_terms = words.filter(inTitle);
-    const matched_terms = words.filter((word) => inTitle(word) || inAbstract(word));
-    const score = (60 * title_terms.length + 30 * matched_terms.length) / (words.length || 1) + 10 / hit.rank;
-    return { score, best_query: hit.query, best_rank: hit.rank, query_terms: words, title_terms, matched_terms };
-  });
-  scores.sort((a2, b2) => b2.score - a2.score);
-  const best = scores.find((item) => item.matched_terms.length) ?? scores[0];
-  const urls = [...new Set(group.flatMap((hit) => hit.fulltext_urls))];
-  const arxiv = (url) => Number(url.startsWith("https://arxiv.org/"));
-  const ranked = {
-    ...work,
-    ...doi ? { doi } : {},
-    ...abstract ? { abstract } : {},
-    fulltext_urls: urls.sort((a2, b2) => arxiv(b2) - arxiv(a2)),
-    queries: [...new Set(group.map((hit) => hit.query))],
-    ...best,
-    score: Math.round(best.score * 100) / 100
-  };
-  return { ranked, scores };
-}
-function shortlistWorks(groups, batches, top) {
+function shortlistWorks(groups2, batches, top, screen) {
   const termsByQuery = new Map(batches.map(({ query }) => [query, terms(query)]));
-  const directions = /* @__PURE__ */ new Map();
-  const unmatched = [];
-  for (const group of groups) {
-    const { ranked: work, scores } = rankWork(group, termsByQuery);
-    if (!work.matched_terms.length) unmatched.push(work);
-    for (const { best_query: query, score, matched_terms } of scores) {
-      if (!matched_terms.length) continue;
-      if (!directions.has(query)) directions.set(query, []);
-      directions.get(query).push({ score, work });
-    }
+  const queues = new Map(batches.map(({ query }) => [query, []]));
+  const unverified = [];
+  for (const group of groups2) {
+    const { work, abstract } = group.find((hit) => hit.abstract) ?? group[0];
+    const signals = screen.evaluate(abstract);
+    const best = group.reduce((a2, b2) => a2.rank <= b2.rank ? a2 : b2);
+    const words = termsByQuery.get(best.query);
+    const inTitle = containsTerm(work.title);
+    const inAbstract = containsTerm(abstract ?? "");
+    const urls = [...new Set(group.flatMap((hit) => hit.fulltext_urls))];
+    const arxiv = (url) => Number(url.startsWith("https://arxiv.org/"));
+    const ranked = {
+      ...work,
+      doi: work.doi ?? group.find((h2) => h2.work.url === work.url && h2.work.doi)?.work.doi,
+      ...abstract ? { abstract } : {},
+      fulltext_urls: urls.sort((a2, b2) => arxiv(b2) - arxiv(a2)),
+      queries: [...new Set(group.map((hit) => hit.query))],
+      score: signals.score,
+      signals,
+      best_query: best.query,
+      best_rank: best.rank,
+      query_terms: words,
+      title_terms: words.filter(inTitle),
+      matched_terms: words.filter((word) => inTitle(word) || inAbstract(word))
+    };
+    if (ranked.score === null) unverified.push(ranked);
+    else for (const hit of group) queues.get(hit.query).push({ work: ranked, rank: hit.rank });
   }
-  const queues = [...directions.values()].map((rows2) => rows2.sort((a2, b2) => b2.score - a2.score).values());
+  const order = (a2, b2) => (b2.work.score ?? 0) - (a2.work.score ?? 0) || a2.rank - b2.rank;
+  const cursors = [...queues.values()].map((queue) => queue.sort(order).values());
   const selected = /* @__PURE__ */ new Set();
   while (selected.size < top) {
-    const round = queues.flatMap((queue) => {
+    const round = cursors.flatMap((queue) => {
       for (let next = queue.next(); !next.done; next = queue.next()) {
         if (!selected.has(next.value.work)) return [next.value];
       }
       return [];
     });
     if (!round.length) break;
-    for (const { work } of round.sort((a2, b2) => b2.score - a2.score)) selected.add(work);
+    for (const { work } of round.sort(order)) selected.add(work);
   }
-  return [...selected, ...unmatched.sort((a2, b2) => a2.best_rank - b2.best_rank)].slice(0, top);
+  return [...selected, ...unverified.sort((a2, b2) => a2.best_rank - b2.best_rank)].slice(0, top);
 }
 async function searchWorks(queries, request = fetch, options = {}) {
   const { limit = 50, top = 8 } = options;
@@ -51180,7 +51346,7 @@ async function searchWorks(queries, request = fetch, options = {}) {
   const batches = [];
   for (const raw of queries) {
     const query = raw.trim().replace(/\s+/g, " ");
-    const key = normalized(query);
+    const key = normalized2(query);
     if (!query || seen.has(key)) continue;
     seen.add(key);
     batches.push({ query, hits: [] });
@@ -51198,20 +51364,24 @@ async function searchWorks(queries, request = fetch, options = {}) {
   }
   await Promise.all(Array.from({ length: Math.min(3, batches.length) }, worker));
   const hits = batches.flatMap((batch) => batch.hits);
-  const groups = groupWorks(hits);
-  const shortlist = shortlistWorks(groups, batches, top);
-  const results = batches.map(({ hits: rows2, ...batch }) => ({ ...batch, works: rows2.map((hit) => hit.work) }));
+  const groups2 = groupWorks(hits);
+  const screen = makeScreen([options.idea ?? "", ...batches.map((row) => row.query)], options);
+  const shortlist = shortlistWorks(groups2, batches, top, screen);
+  const results = batches.map(({ hits: rows2, ...batch }) => ({
+    ...batch,
+    works: rows2.map((hit) => hit.abstract ? { ...hit.work, abstract: hit.abstract } : hit.work)
+  }));
   const failed = results.filter((row) => row.error !== void 0).length;
   const stats = {
     queries: results.length,
     successful_queries: results.length - failed,
     failed_queries: failed,
     retrieved: hits.length,
-    unique: groups.length,
-    duplicates: hits.length - groups.length,
+    unique: groups2.length,
+    duplicates: hits.length - groups2.length,
     shortlisted: shortlist.length
   };
-  return { provider: "OpenAlex", results, shortlist, stats };
+  return { provider: "OpenAlex", screening: screen.profile, results, shortlist, stats };
 }
 
 // src/core/directions.ts
@@ -51232,6 +51402,22 @@ function suggestDirections(idea) {
   const network = connected || /网络|\bnetworks?\b/.test(text);
   const precursor = /前兆|预警|变点|突变检测|\b(precursors?|early warning|change ?points?)\b/.test(text);
   const directions = [];
+  if (/无放回|不放回|without replacement|plackett luce|gumbel top/.test(text)) directions.push({
+    domain: "组合概率与排序学习",
+    reason: "每次选取都会改变后续动作的可行集合。",
+    model: "按剩余总权重归一化，累加每步对数概率。若同组互斥，先按组总质量抽样。",
+    mapping: "把候选项、互斥组与有序名额分别对应到动作、屏蔽规则和排序长度。区分训练抽样与部署排序。",
+    limits: "若已选标签会改变后续组权重，不能固定组质量后独立处理标签。",
+    queries: ["Plackett Luce ranking policy gradient", "Gumbel top k sampling without replacement"]
+  });
+  if (/策略梯度|离散采样|方差缩减|降低方差|scst|policy gradient|discrete sampling|variance reduction/.test(text)) directions.push({
+    domain: "统计估计与条件期望",
+    reason: "离散动作使得同一输入下的梯度随抽样而波动。",
+    model: "将动作分解为可采样部分与可精确求和部分，按全方差公式比较条件化前后的梯度。",
+    mapping: "固定可观察状态，检查能否对剩余随机变量求期望并保留期望本身的导数。",
+    limits: "条件分布与损失必须一致。方差减少不保证部署性能改善。",
+    queries: ["Rao Blackwellized stochastic gradients discrete distributions", "conditional expectation policy gradient variance reduction"]
+  });
   if (/扩散|传热|热传导|输运|质量守恒|浓度场|\b(diffusion process|heat (transfer|flow|conduction)|mass transport|transport equation)\b/.test(text) && !/扩散模型|diffusion model/.test(text)) directions.push({
     domain: "物理学与连续介质建模",
     reason: "可测量的场量随时间和空间演化，先区分边界通量、内部源项和耗散。",
@@ -51329,7 +51515,7 @@ function suggestDirections(idea) {
 }
 
 // src/core/study.ts
-import path7 from "node:path";
+import path8 from "node:path";
 
 // src/core/paper.ts
 var maxBytes = 32 * 1024 * 1024;
@@ -51420,7 +51606,7 @@ async function fetchPaper(url) {
 // src/core/proposal.ts
 var import_yaml4 = __toESM(require_dist(), 1);
 import fs9 from "node:fs";
-import path6 from "node:path";
+import path7 from "node:path";
 
 // src/core/state.ts
 var LEGACY_STAGES = /* @__PURE__ */ new Set(["audit", "commit", "approved", "limited"]);
@@ -51459,9 +51645,9 @@ function listProposals(project) {
 }
 function getProposal(project, id) {
   if (!id) {
-    const active = listProposals(project).filter(isActive);
-    if (active.length !== 1) throw new Error("请用 --proposal <id> 选择提案，或先运行 start 创建提案");
-    id = active[0].proposal_id;
+    const active2 = listProposals(project).filter(isActive);
+    if (active2.length !== 1) throw new Error("请用 --proposal <id> 选择提案，或先运行 start 创建提案");
+    id = active2[0].proposal_id;
   }
   const paths = proposalPaths(project.root, id);
   const state = loadState(paths.state);
@@ -51502,6 +51688,7 @@ function createProposal(project, kind, idea) {
     ...idea && { innovation: {
       idea,
       goal: "",
+      screening: { methods: [], structures: [] },
       readings: [],
       model: { feasibility: "", variables: "", objective: "", constraints: "", assumptions: "", calibration: "", validation: "" },
       transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
@@ -51509,11 +51696,12 @@ function createProposal(project, kind, idea) {
         name: "",
         option: "pending",
         best_for: "",
+        source_refs: [],
         baseline: "",
         change: "",
         tradeoff: "",
         recheck: [{ query: "", finding: "", evidence_refs: [] }],
-        revision: { closest: "", overlap: "", delta: "", decision: "" },
+        revision: { closest: "", overlap: "", delta: "", decision: "", increment: null },
         experiment: ""
       }],
       recommendation: "",
@@ -51541,7 +51729,7 @@ function createProposal(project, kind, idea) {
     artifacts: [],
     review_contract: { core_only: true, required_reviews: 2 }
   };
-  fs9.writeFileSync(path6.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
+  fs9.writeFileSync(path7.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
   transition(paths, state, "gate.start", { kind });
   return { paths, state };
 }
@@ -51549,7 +51737,7 @@ function sessionKey(host, session) {
   return JSON.stringify([host, session]);
 }
 function setBinding(project, host, session, binding) {
-  withLock(path6.join(project.guard, "sessions.lock"), () => {
+  withLock(path7.join(project.guard, "sessions.lock"), () => {
     const sessions = readJsonIfExists(project.sessions) ?? {};
     const key = sessionKey(host, session);
     if (binding) sessions[key] = binding;
@@ -51558,7 +51746,7 @@ function setBinding(project, host, session, binding) {
   });
 }
 function clearBindings(project, id) {
-  withLock(path6.join(project.guard, "sessions.lock"), () => {
+  withLock(path7.join(project.guard, "sessions.lock"), () => {
     const sessions = readJsonIfExists(project.sessions);
     if (!sessions) return;
     for (const [key, binding] of Object.entries(sessions)) {
@@ -51606,17 +51794,22 @@ async function study(project, proposal, options) {
     }
     return draftFor(paths, options.candidate);
   };
-  const { design } = editable();
+  const { design, draft: initial } = editable();
   const { papers, urls } = options;
   if (!Number.isInteger(papers) || papers < 1 || papers > 20 || urls.length > papers) {
     throw new Error("--papers 为 1–20 的整数，且不能少于指定的 URL 数");
   }
   const queries = options.queries.length || urls.length ? options.queries : design?.recheck.map((row) => row.query).filter(Boolean) ?? [];
   if (!queries.length && !urls.length) throw new Error("请提供 --query、--url 或候选方案已填写的 recheck 检索式");
-  const report = queries.length ? await searchWorks(queries, fetch, options) : void 0;
+  const report = queries.length ? await searchWorks(queries, fetch, {
+    ...options,
+    idea: [initial.idea, initial.goal, design?.change].join(" "),
+    methods: [...initial.screening?.methods ?? [], ...options.methods ?? []],
+    structures: [...initial.screening?.structures ?? [], ...options.structures ?? []]
+  }) : void 0;
   const queue = [
     ...urls.map((url) => ({ title: "", url, fulltext_urls: paperUrls(url) })),
-    ...(report?.shortlist ?? []).filter((work) => work.matched_terms.length > 0)
+    ...(report?.shortlist ?? []).filter((work) => work.score !== null)
   ];
   const failures = [];
   const acquired = [];
@@ -51645,8 +51838,8 @@ async function study(project, proposal, options) {
     }
   }
   const runId = uuid();
-  const record = path7.join(paths.directory, "literature", runId + ".json");
-  return withLock(path7.join(paths.directory, "state.lock"), () => {
+  const record = path8.join(paths.directory, "literature", runId + ".json");
+  return withLock(path8.join(paths.directory, "state.lock"), () => {
     const { research, draft, design: candidate } = editable();
     const readings = draft.readings ??= [];
     const articles = acquired.map(({ paper, title }) => {
@@ -51659,7 +51852,8 @@ async function study(project, proposal, options) {
         assumptions: "",
         result: "",
         limit: "",
-        transfer: ""
+        transfer: "",
+        assessment: emptyTransfer()
       };
       const previous = readings.find((row) => row.original_sha256 === source.original_sha256);
       if (!previous) readings.push({ ...note, original_sha256: source.original_sha256 });
@@ -51667,7 +51861,7 @@ async function study(project, proposal, options) {
         title,
         source,
         note_id: previous?.fetch_event_id ?? source.fetch_event_id,
-        file: path7.join(project.root, source.snapshot_path),
+        file: path8.join(project.root, source.snapshot_path),
         pages: paper.pages,
         sections: paper.sections
       };
@@ -51679,11 +51873,15 @@ async function study(project, proposal, options) {
       if (pending) pending.run_id = runId;
       else candidate.recheck.push({ query, run_id: runId, finding: "", evidence_refs: [] });
     }
+    const screened = report?.shortlist.filter((work) => work.score !== null).length;
     const summary = {
       proposal_id: id,
       run_id: runId,
       candidate: options.candidate,
+      change: design?.change,
       created_at: now(),
+      screened,
+      ...screened === 0 && { guidance: "摘要未匹配技术或数学结构。检查 record 里的原始摘要，补充 --method、--structure 同义词或用 --url 指定原文。" },
       searches,
       stats: report?.stats,
       articles,
@@ -51765,9 +51963,9 @@ function researchIssues(paths, state) {
 }
 function review(paths, state) {
   if (state.stage !== "design" && state.stage !== "review") throw new Error("review 需要 design 或 review 阶段");
-  const file = fs10.realpathSync.native(path8.resolve(process.cwd(), flag("--design") ?? path8.join(paths.designs, "design.yaml")));
-  const relative = path8.relative(fs10.realpathSync.native(paths.designs), file);
-  if (!relative || relative.split(path8.sep)[0] === ".." || path8.isAbsolute(relative)) throw new Error("设计包必须位于当前提案的 designs 目录内");
+  const file = fs10.realpathSync.native(path9.resolve(process.cwd(), flag("--design") ?? path9.join(paths.designs, "design.yaml")));
+  const relative = path9.relative(fs10.realpathSync.native(paths.designs), file);
+  if (!relative || relative.split(path9.sep)[0] === ".." || path9.isAbsolute(relative)) throw new Error("设计包必须位于当前提案的 designs 目录内");
   const issues = researchIssues(paths, state);
   if (issues.length) throw new Error(issues.join("；"));
   const result = validateDesign(file, { root: paths.root, proposalId: state.proposal_id });
@@ -51865,8 +52063,9 @@ async function runProposalCommand() {
       commands: [
         "start [--idea <problem>] [--kind design|implementation]",
         "directions --idea <problem>",
-        "search --query <text> [--query <text> ...] [--limit 50] [--top 8]",
-        "study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]",
+        "search --query <text> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8]",
+        "study --proposal <id> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]",
+        "assess",
         "brief",
         "status",
         "evidence import|fetch|read|excerpt",
@@ -51900,9 +52099,16 @@ async function runProposalCommand() {
       proposal: { type: "string" },
       candidate: { type: "string" },
       papers: { type: "string" },
-      url: { type: "string", multiple: true }
+      url: { type: "string", multiple: true },
+      method: { type: "string", multiple: true },
+      structure: { type: "string", multiple: true }
     } });
-    const options = { limit: Number(values.limit ?? 50), top: Number(values.top ?? 8) };
+    const options = {
+      limit: Number(values.limit ?? 50),
+      top: Number(values.top ?? 8),
+      methods: values.method,
+      structures: values.structure
+    };
     if (command === "study") {
       const result = await study(projectPaths(process.cwd()), values.proposal, {
         ...options,
@@ -51931,18 +52137,18 @@ async function runProposalCommand() {
   if (command === "status" && !selected) {
     const project2 = projectPaths(process.cwd());
     const list = () => print({ proposals: listProposals(project2), ledger: new Ledger(project2.ledger).verify(), health: loadHealth(project2.health) });
-    if (fs10.existsSync(project2.guard)) withLock(path8.join(project2.guard, "project.lock"), list);
+    if (fs10.existsSync(project2.guard)) withLock(path9.join(project2.guard, "project.lock"), list);
     else list();
     return;
   }
   const project = command === "start" ? ensureProjectDirs(process.cwd()) : projectPaths(process.cwd());
-  const lock = path8.join(project.guard, "project.lock");
+  const lock = path9.join(project.guard, "project.lock");
   if (command === "evidence" && evidenceArgs[0] === "fetch") {
     const { state, paths } = getProposal(project, selected);
     const url = flag("--url");
     if (!url) throw new Error("evidence fetch 需要 --url");
     const source = { ...await fetchEvidenceSource(url), ...evidenceMetadata(parseEvidenceOptions(evidenceArgs.slice(1))) };
-    withLock(path8.join(paths.directory, "state.lock"), () => {
+    withLock(path9.join(paths.directory, "state.lock"), () => {
       const current = getProposal(project, state.proposal_id).state;
       if (!isActive(current) || current.blocked_reason === "paused") throw new Error("当前提案不可写入证据");
       print(saveEvidence(project.root, state.proposal_id, source));
@@ -51952,11 +52158,11 @@ async function runProposalCommand() {
   if (command === "recover") {
     if (!selected) throw new Error("recover 需要 --proposal <id>");
     const paths = proposalPaths(project.root, selected);
-    print({ state: withLock(path8.join(paths.directory, "state.lock"), () => recoverProposal(paths, selected)) });
+    print({ state: withLock(path9.join(paths.directory, "state.lock"), () => recoverProposal(paths, selected)) });
     return;
   }
   const target = command === "start" ? void 0 : getProposal(project, selected);
-  withLock(target ? path8.join(target.paths.directory, "state.lock") : lock, () => {
+  withLock(target ? path9.join(target.paths.directory, "state.lock") : lock, () => {
     if (command === "start") {
       const kind = flag("--kind") ?? "design";
       if (kind !== "design" && kind !== "implementation") throw new Error("--kind 必须是 design 或 implementation");
@@ -51968,7 +52174,7 @@ async function runProposalCommand() {
         state: state2,
         research: paths2.research,
         designs: paths2.designs,
-        design: path8.join(paths2.designs, "design.yaml"),
+        design: path9.join(paths2.designs, "design.yaml"),
         ...idea && { guidance: suggestDirections(idea) }
       });
       return;
@@ -51976,6 +52182,9 @@ async function runProposalCommand() {
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);
     if (state.blocked_reason === "paused" && !["status", "resume", "cancel", "review-report"].includes(command)) throw new Error("提案已暂停，请先运行 resume");
     switch (command) {
+      case "assess":
+        print(assess(paths, state.proposal_id));
+        break;
       case "brief":
         process.stdout.write(designBrief(paths, state.proposal_id));
         break;
@@ -51996,7 +52205,7 @@ async function runProposalCommand() {
           design_approval: state.verdict ? { current, reason, stale } : null,
           research: paths.research,
           designs: paths.designs,
-          design: state.design_path ?? path8.join(paths.designs, "design.yaml")
+          design: state.design_path ?? path9.join(paths.designs, "design.yaml")
         });
         break;
       }

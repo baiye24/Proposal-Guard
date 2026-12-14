@@ -121,7 +121,7 @@ node "<skill>/scripts/run.mjs" brief --proposal <id>
 
 **Search depth.** Each query requests up to 50 records by default, configurable up to 500. The shortlist balances fields and ranks titles and abstracts. Study tries to fetch up to three accessible full texts by default, preserving sections or PDF page numbers. Unavailable texts and pending readings remain visible. Queries go to [OpenAlex](https://help.openalex.org/api/searching/) and documents come from their public hosts. For offline work use `start` with local sources. Data is kept under `.proposal-guard/`.
 
-**Paper ranking.** For each query, the score is 60 × title term coverage + 30 × title or abstract term coverage + 10 ÷ original rank. Each round takes one paper per query and sorts the round by score. Duplicate papers occupy one slot. Design recommendations depend on goals, constraints, evidence and the cost of testing.
+**How papers are assessed.** Initial screening looks for methods and mathematical structures in the abstract and preserves the matching sentences. Titles carry no points. Add local aliases with `--method "policy gradient|SCST"` and `--structure "without replacement|Plackett Luce"`. The agent reads the full text, maps variables and tests assumptions. Each combined design is searched again before assessing the remaining contribution. [Scene graph example](docs/sgg-design.md) · [Executable gradient check](docs/sgg-estimator.mjs).
 
 ## Workflow
 
@@ -154,6 +154,7 @@ These proposal commands work with both `node "<absolute-skill-path>/scripts/run.
 | `directions --idea <problem>` | Suggest relevant fields, assumptions and search terms offline |
 | `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | Find, deduplicate and rank papers without writing a proposal |
 | `study --proposal <id> [--query <text>] [--url <paper>] [--papers 3] [--candidate <name>]` | Fetch open full texts, start reading notes or recheck an existing candidate |
+| `assess --proposal <id>` | Show transfer assessments and differences supported by a candidate-specific recheck |
 | `brief --proposal <id>` | Print a Markdown brief from the current research |
 | `status [--proposal <id>]` | List proposals or inspect one proposal's approval validity and affected dependencies |
 | `evidence import --file <file> [--url <url>]` | Resolve the file from the calling directory. For project files omit the URL or supply a matching local `file:` URL. Both store a project-relative path and snapshot hash |

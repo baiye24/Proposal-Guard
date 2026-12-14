@@ -27,6 +27,23 @@ export function suggestDirections(idea: string) {
   const precursor = /前兆|预警|变点|突变检测|\b(precursors?|early warning|change ?points?)\b/.test(text);
   const directions: Direction[] = [];
 
+  if (/无放回|不放回|without replacement|plackett luce|gumbel top/.test(text)) directions.push({
+    domain: '组合概率与排序学习',
+    reason: '每次选取都会改变后续动作的可行集合。',
+    model: '按剩余总权重归一化，累加每步对数概率。若同组互斥，先按组总质量抽样。',
+    mapping: '把候选项、互斥组与有序名额分别对应到动作、屏蔽规则和排序长度。区分训练抽样与部署排序。',
+    limits: '若已选标签会改变后续组权重，不能固定组质量后独立处理标签。',
+    queries: ['Plackett Luce ranking policy gradient', 'Gumbel top k sampling without replacement'],
+  });
+  if (/策略梯度|离散采样|方差缩减|降低方差|scst|policy gradient|discrete sampling|variance reduction/.test(text)) directions.push({
+    domain: '统计估计与条件期望',
+    reason: '离散动作使得同一输入下的梯度随抽样而波动。',
+    model: '将动作分解为可采样部分与可精确求和部分，按全方差公式比较条件化前后的梯度。',
+    mapping: '固定可观察状态，检查能否对剩余随机变量求期望并保留期望本身的导数。',
+    limits: '条件分布与损失必须一致。方差减少不保证部署性能改善。',
+    queries: ['Rao Blackwellized stochastic gradients discrete distributions', 'conditional expectation policy gradient variance reduction'],
+  });
+
   if (/扩散|传热|热传导|输运|质量守恒|浓度场|\b(diffusion process|heat (transfer|flow|conduction)|mass transport|transport equation)\b/.test(text)
       && !/扩散模型|diffusion model/.test(text)) directions.push({
     domain: '物理学与连续介质建模',

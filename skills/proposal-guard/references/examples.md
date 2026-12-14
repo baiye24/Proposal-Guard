@@ -2,6 +2,33 @@
 
 以下示例用 `pg` 表示 Skill 的 `node "<Skill 目录>/scripts/run.mjs"`。将下文 `<id>` 换成 `start` 返回的提案 ID。
 
+## 场景图生成与无放回选边
+
+~~~sh
+pg start --idea "按有向边无放回排序，如何降低谓词策略梯度方差并避免重复覆盖？"
+pg study --proposal <id> --query "scene graph generation policy gradient" --query "Plackett Luce ranking gradients" --query "Rao Blackwellized stochastic gradients" --method "policy gradient|SCST" --structure "without replacement|Plackett Luce" --top 15 --papers 4
+~~~
+
+先检查 `record` 中标出的摘要原句与完整摘要。跨领域来源可以直接用 `--url` 补读。例如 [Liu 等 §2–3](https://proceedings.mlr.press/v97/liu19c/liu19c.pdf#page=2) 的条件期望思路能用于固定选边后的谓词分布。连续流形上的去噪分数即使也用条件期望，仍缺少这里需要的离散变量映射。
+
+在 `readings[]` 记录原文位置、方法、假设、结果、限制和迁移方式，再填下例所示的 `assessment`。评分依据见[工作流](workflow.md)。
+
+~~~json
+{
+  "variables": "边序列对应保留抽样的变量，谓词对应可求和的条件变量，真值命中并集对应图奖励。",
+  "boundary": "若选择谓词会改变下一条边的分布，不能直接按独立概率相乘。",
+  "ratings": { "structure": 5, "technique": 5, "mapping": 5, "feasibility": 4, "evidence": 4 }
+}
+~~~
+
+运行 `pg assess --proposal <id>`。将可用笔记的 `fetch_event_id` 记入候选 `source_refs`，填写名称、适用条件、改动、代价和对照实验。融合后复查。
+
+~~~sh
+pg study --proposal <id> --candidate "条件化谓词奖励" --query "scene graph generation counterfactual marginalization" --query "sampling without replacement discrete gradient estimator"
+~~~
+
+[Kool 等式 19](https://arxiv.org/pdf/2002.06043#page=6) 已有概率项和直接梯度项。对比时要区分整张图这个动作和动作内的多条边。完成近邻精读，将原文 ID 放入 `recheck[].evidence_refs` 并填写发现。可测差异收窄到“在图约束下按真值去重求全部谓词的条件期望”。填写 `revision` 和 `increment` 后再次运行 `assess` 与 `brief`。不把降方差推导直接解释为准确率提高。
+
 ## 从 ERRAND 出发改设计
 
 ```sh

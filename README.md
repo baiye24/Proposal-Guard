@@ -120,7 +120,9 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 
 **检索深度**　每个检索式默认取 50 条，可调到 500 条。默认尝试获取 3 篇开放全文，保留 HTML 章节或 PDF 页码，未获取或待精读的材料单独标出。检索词发送至 [OpenAlex](https://help.openalex.org/api/searching/)，正文从公开来源获取。离线可用 `start` 和本地材料，数据保存在 `.proposal-guard/`。
 
-**论文如何排序**　每式得分为 60 × 标题命中比例 + 30 × 标题或摘要命中比例 + 10 ÷ 原始名次。每轮每式取一篇，去重后同轮按分数降序。可按[字段和算例](docs/workflow.md)复算。这个分数只用于论文初筛。方案推荐取决于目标、约束、证据和验证成本。
+**怎样判断一篇论文能否迁移？** 标题不计分。初筛在摘要里定位关键技术和数学结构，保留命中原句。Agent 阅读原文、核对变量与失效条件后评估迁移价值。候选融合后重新查找先例，再单独判断剩余差异。参见[评分规则](docs/workflow.md)。
+
+[场景图生成案例](docs/sgg-design.md)从无放回排序和条件期望提取训练方法，也解释了为什么一篇摘要得满分的论文会被排除。可执行 `node docs/sgg-estimator.mjs` 比较两种梯度估计。
 
 ## 工作流
 
@@ -153,6 +155,7 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 | `directions --idea <问题>` | 离线匹配跨领域模型，列出适用条件和检索词 |
 | `search --query <检索式> [--query <检索式> ...] [--limit 50] [--top 8]` | 并行检索、去重和筛选，不写提案 |
 | `study --proposal <id> [--query <检索式>] [--url <论文>] [--papers 3] [--candidate <方案名>]` | 选取开放全文，登记正文快照和精读笔记，也可从候选方案启动二次检索 |
+| `assess --proposal <id>` | 分别查看全文迁移评估与候选二次检索后的创新增量 |
 | `brief --proposal <id>` | 将当前调研输出为 Markdown 简报 |
 | `status [--proposal <id>]` | 列出提案，或检查单个提案的裁决有效性与受影响的依赖 |
 | `evidence import --file <file> [--url <url>]` | 从调用目录导入文件。项目内文件可省略 URL，或提供匹配的本机 `file:` 地址，记录项目相对路径和快照哈希 |

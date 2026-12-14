@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { designBrief, type Research } from '../core/brief.js';
+import { assess, emptyTransfer } from '../core/assessment.js';
 import { evidenceRecords, snapshotBytes, snapshotsById } from '../core/evidence.js';
 import { extractPaper } from '../core/paper.js';
 import { createProposal } from '../core/proposal.js';
@@ -64,6 +65,7 @@ test('检索命中摘要页后尝试同一论文的另一地址，仅登记可�
     const url = new URL(String(input));
     if (url.hostname === 'api.openalex.org') return Response.json({ results: [{
       id: 'https://openalex.org/W1', title: 'Graph selection', doi: '10.1234/graph',
+      abstract_inverted_index: { 'We use a greedy algorithm.': [0] },
       best_oa_location: { is_oa: true, pdf_url: preview, landing_page_url: full },
     }, {
       id: 'https://openalex.org/W9', title: 'Unrelated work',
@@ -72,7 +74,7 @@ test('检索命中摘要页后尝试同一论文的另一地址，仅登记可�
     requested.push(url.href);
     return new Response(url.href === preview ? abstract : paper);
   });
-  const run = await study(project, id, { queries: ['graph selection'], urls: [], papers: 2 });
+  const run = await study(project, id, { queries: ['graph selection'], methods: ['greedy algorithm'], urls: [], papers: 2 });
   assert.equal(run.stats?.shortlisted, 2);
   assert.deepEqual(requested, [preview, full]);
   assert.deepEqual(run.failures, []);
@@ -93,7 +95,7 @@ test('检索命中摘要页后尝试同一论文的另一地址，仅登记可�
   assert.deepEqual(research().innovation!.readings, [{
     title: 'Graph selection', fetch_event_id: source.fetch_event_id, original_sha256: source.original_sha256,
     locator: '', mechanism: '',
-    assumptions: '', result: '', limit: '', transfer: '',
+    assumptions: '', result: '', limit: '', transfer: '', assessment: emptyTransfer(),
   }]);
   const brief = designBrief(paths, id);
   assert.ok(brief.includes(full));
@@ -121,12 +123,14 @@ test('二次检索只回填指定候选的成功检索式，保留首轮笔记�
     if (url.searchParams.get('search') === failed) return new Response(null, { status: 503 });
     return Response.json({ results: [{
       id: 'https://openalex.org/W2', title: 'Weighted graph sampling', open_access: { is_oa: true, oa_url: next },
+      abstract_inverted_index: { 'We use weighted graph sampling.': [0] },
     }] });
   });
   const first = await study(project, id, { queries: [], urls: [full], papers: 1 });
   const original = fs.readFileSync(first.record, 'utf8');
   const initial = research();
   const draft = initial.innovation!;
+  draft.screening = { methods: [query] };
   const note = draft.readings![0]!;
   Object.assign(note, { locator: 'Methods', mechanism: '核查前置依赖', assumptions: '固定额度',
     result: '保留组间差异', limit: '缺少误差估计', transfer: '保留独立对照组' });

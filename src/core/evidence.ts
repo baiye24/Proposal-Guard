@@ -497,6 +497,7 @@ export function researchEvidenceIds(input: unknown): string[] {
     ...rows(innovation.candidates).flatMap(candidate => rows(candidate.recheck)) ];
   return [...new Set([
     ...rows(innovation.readings).map((item) => item.fetch_event_id),
+    ...rows(innovation.candidates).flatMap(item => Array.isArray(item.source_refs) ? item.source_refs : []),
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
     ...rows(research.uncertainties).flatMap((item) => Array.isArray(item.fetch_event_ids) ? item.fetch_event_ids : []),
     ...references.flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),

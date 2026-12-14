@@ -1,15 +1,18 @@
+import { makeScreen, type Profile } from './screen.js';
+
 interface Work {
   title: string;
   year: number | null;
   url: string;
   doi?: string;
+  abstract?: string;
 }
 
 export interface RankedWork extends Work {
-  abstract?: string;
   fulltext_urls: string[];
   queries: string[];
-  score: number;
+  score: number | null;
+  signals: ReturnType<ReturnType<typeof makeScreen>['evaluate']>;
   best_query: string;
   best_rank: number;
   query_terms: string[];
@@ -159,62 +162,48 @@ function containsTerm(text: string) {
   return (term: string) => /\p{Script=Han}/u.test(term) ? lower.includes(term) : words.has(term);
 }
 
-function rankWork(group: Hit[], termsByQuery: Map<string, string[]>) {
-  const representative = group.find(hit => hit.abstract) ?? group[0]!;
-  const { work, abstract } = representative;
-  const doi = work.doi ?? group.find(hit => hit.work.url === work.url && hit.work.doi)?.work.doi;
-  const inTitle = containsTerm(work.title);
-  const inAbstract = containsTerm(abstract ?? '');
-  const scores = group.map(hit => {
-    const words = termsByQuery.get(hit.query)!;
-    const title_terms = words.filter(inTitle);
-    const matched_terms = words.filter(word => inTitle(word) || inAbstract(word));
-    // A retrieval heuristic only. Neither access nor citation counts affect the score.
-    const score = (60 * title_terms.length + 30 * matched_terms.length) / (words.length || 1) + 10 / hit.rank;
-    return { score, best_query: hit.query, best_rank: hit.rank, query_terms: words, title_terms, matched_terms };
-  });
-  scores.sort((a, b) => b.score - a.score);
-  const best = scores.find(item => item.matched_terms.length) ?? scores[0]!;
-  const urls = [...new Set(group.flatMap(hit => hit.fulltext_urls))];
-  const arxiv = (url: string) => Number(url.startsWith('https://arxiv.org/'));
-  const ranked: RankedWork = { ...work, ...(doi ? { doi } : {}), ...(abstract ? { abstract } : {}),
-    fulltext_urls: urls.sort((a, b) => arxiv(b) - arxiv(a)), queries: [...new Set(group.map(hit => hit.query))],
-    ...best, score: Math.round(best.score * 100) / 100 };
-  return { ranked, scores };
-}
-
-function shortlistWorks(groups: Hit[][], batches: Batch[], top: number) {
+function shortlistWorks(groups: Hit[][], batches: Batch[], top: number, screen: ReturnType<typeof makeScreen>) {
   const termsByQuery = new Map(batches.map(({ query }) => [query, terms(query)]));
-  const directions = new Map<string, { score: number; work: RankedWork }[]>();
-  const unmatched: RankedWork[] = [];
+  const queues = new Map(batches.map(({ query }) => [query, [] as { work: RankedWork; rank: number }[]]));
+  const unverified: RankedWork[] = [];
   for (const group of groups) {
-    const { ranked: work, scores } = rankWork(group, termsByQuery);
-    if (!work.matched_terms.length) unmatched.push(work);
-    for (const { best_query: query, score, matched_terms } of scores) {
-      if (!matched_terms.length) continue;
-      if (!directions.has(query)) directions.set(query, []);
-      directions.get(query)!.push({ score, work });
-    }
+    const { work, abstract } = group.find(hit => hit.abstract) ?? group[0]!;
+    const signals = screen.evaluate(abstract);
+    const best = group.reduce((a, b) => a.rank <= b.rank ? a : b);
+    const words = termsByQuery.get(best.query)!;
+    const inTitle = containsTerm(work.title);
+    const inAbstract = containsTerm(abstract ?? '');
+    const urls = [...new Set(group.flatMap(hit => hit.fulltext_urls))];
+    const arxiv = (url: string) => Number(url.startsWith('https://arxiv.org/'));
+    const ranked: RankedWork = { ...work, doi: work.doi ?? group.find(h => h.work.url === work.url && h.work.doi)?.work.doi,
+      ...(abstract ? { abstract } : {}), fulltext_urls: urls.sort((a, b) => arxiv(b) - arxiv(a)),
+      queries: [...new Set(group.map(hit => hit.query))], score: signals.score, signals,
+      best_query: best.query, best_rank: best.rank, query_terms: words,
+      title_terms: words.filter(inTitle), matched_terms: words.filter(word => inTitle(word) || inAbstract(word)) };
+    // Title matches remain visible for auditing. Only abstract signals qualify for automatic reading.
+    if (ranked.score === null) unverified.push(ranked);
+    else for (const hit of group) queues.get(hit.query)!.push({ work: ranked, rank: hit.rank });
   }
-  // Rank within each query, then interleave by rounds. A shared paper gets only one slot.
-  const queues = [...directions.values()].map(rows => rows.sort((a, b) => b.score - a.score).values());
+  const order = (a: { work: RankedWork; rank: number }, b: { work: RankedWork; rank: number }) =>
+    (b.work.score ?? 0) - (a.work.score ?? 0) || a.rank - b.rank;
+  const cursors = [...queues.values()].map(queue => queue.sort(order).values());
   const selected = new Set<RankedWork>();
   while (selected.size < top) {
-    const round = queues.flatMap(queue => {
+    const round = cursors.flatMap(queue => {
       for (let next = queue.next(); !next.done; next = queue.next()) {
         if (!selected.has(next.value.work)) return [next.value];
       }
       return [];
     });
     if (!round.length) break;
-    for (const { work } of round.sort((a, b) => b.score - a.score)) selected.add(work);
+    for (const { work } of round.sort(order)) selected.add(work);
   }
-  return [...selected, ...unmatched.sort((a, b) => a.best_rank - b.best_rank)].slice(0, top);
+  return [...selected, ...unverified.sort((a, b) => a.best_rank - b.best_rank)].slice(0, top);
 }
 
 // Search results are leads only. No evidence, read or review event is recorded.
 export async function searchWorks(queries: string[], request: typeof fetch = fetch,
-  options: { limit?: number; top?: number } = {}) {
+  options: Profile & { limit?: number; top?: number; idea?: string } = {}) {
   const { limit = 50, top = 8 } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('--limit 需要 1–500 的整数');
   if (!Number.isInteger(top) || top < 1 || top > 50) throw new Error('--top 需要 1–50 的整数');
@@ -239,12 +228,14 @@ export async function searchWorks(queries: string[], request: typeof fetch = fet
   await Promise.all(Array.from({ length: Math.min(3, batches.length) }, worker));
   const hits = batches.flatMap(batch => batch.hits);
   const groups = groupWorks(hits);
-  const shortlist = shortlistWorks(groups, batches, top);
-  const results = batches.map(({ hits: rows, ...batch }) => ({ ...batch, works: rows.map(hit => hit.work) }));
+  const screen = makeScreen([options.idea ?? '', ...batches.map(row => row.query)], options);
+  const shortlist = shortlistWorks(groups, batches, top, screen);
+  const results = batches.map(({ hits: rows, ...batch }) => ({ ...batch,
+    works: rows.map(hit => hit.abstract ? { ...hit.work, abstract: hit.abstract } : hit.work) }));
   const failed = results.filter(row => row.error !== undefined).length;
   const stats = {
     queries: results.length, successful_queries: results.length - failed, failed_queries: failed,
     retrieved: hits.length, unique: groups.length, duplicates: hits.length - groups.length, shortlisted: shortlist.length,
   };
-  return { provider: 'OpenAlex' as const, results, shortlist, stats };
+  return { provider: 'OpenAlex' as const, screening: screen.profile, results, shortlist, stats };
 }

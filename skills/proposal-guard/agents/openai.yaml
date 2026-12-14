@@ -1,6 +1,6 @@
 interface:
   display_name: "Proposal Guard"
   short_description: "跨领域检索与精读论文，判断建模可行性，融合方案后再次检索"
-  default_prompt: "请用 $proposal-guard 优化我的方案。判断能否建模，跨领域精读论文，融合后再次检索。给出首选理由、其他可选方向的适用条件和代价，以及最小对照实验。"
+  default_prompt: "请用 $proposal-guard 按技术和数学结构找跨领域论文，精读后评估迁移条件，融合后再查先例，列出可选方向、推荐理由和对照实验。"
 policy:
   allow_implicit_invocation: false

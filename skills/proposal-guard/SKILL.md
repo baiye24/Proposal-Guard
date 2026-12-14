@@ -1,6 +1,6 @@
 ---
 name: proposal-guard
-description: 按需优化方案设计。跨领域筛选和精读论文，判断能否数学建模，提取可迁移的方法，融合候选后再次检索并对照已有方案。Use Proposal Guard for prior work searches, modeling, cross-domain ideation, design proposals, independent reviews and optional Git delivery. Skip routine edits.
+description: 按需优化方案设计。按关键技术与数学结构筛选跨领域论文，精读原文评估迁移条件，融合后补查最相似工作，区分可复用机制与待验证创新。Use for proposal design, prior work, modeling, independent reviews and optional Git delivery. Skip routine edits.
 ---
 
 # Proposal Guard
@@ -21,13 +21,13 @@ description: 按需优化方案设计。跨领域筛选和精读论文，判断�
    - 演化、流量、临界转变看动力系统、守恒律与统计物理。先对齐量纲、相互作用和边界，不能只凭名词类比。
    - 噪声、反演与有限观测看统计决策、参数辨识和最优实验设计。写清楚能实际观测什么。
 2. **分方向检索并筛选。** 每个方向用机制名、同义词、约束分别组词。按[检索命令](references/workflow.md)用 `pg search --query "<本领域>" --query "<方法领域>"` 预筛或用 `pg study --proposal <id> --query ...` 直接获取全文。只发送公开关键词。用宿主搜索补充项目、产品和原文。若仅限本地或禁止联网，改用已有材料并说明检索范围。
-   - 先看摘要和原始问题，核对目标、假设和数据是否兼容。排除同名异义和重复发表。保留最强基线、真正可迁移的方法以及反例。优先确认先例，避免仅挑能下载的论文。词面分数不代表论文质量。
+   - 写出要找的算法、随机变量、约束和数学等价形式。将同义组写入 `innovation.screening.methods` 与 `structures`，或用 `--method` 和 `--structure` 补充。检查 `signals` 的原句和原始摘要，分辨作者实际采用、仅作背景和相反假设。保留最强基线及反例。标题相近或分数高都不能证明可迁移。
    - 用 `pg study --proposal <id> --url <论文链接>` 精确补读关键来源。材料不足时换词、查引用和后续工作，必要时提高 `--limit` 和 `--top`。开放全文不可得则记录待核实，切勿拿摘要充当全文。
 3. **逐篇精读。** 取 `articles[].file` 实际阅读完整正文，长文按章节或页连续读。核对模型与公式、数据范围、基线、关键实验、消融、负结果、局限和相关附录。图表或公式提取不清时回原始 PDF。按 `note_id` 对应 `innovation.readings[].fetch_event_id` 填定位、原理、假设、实测结果、局限和可迁移部分。分开作者结论与自己的推断。未读完的注明所读范围与缺口，下载不等于精读。按[字段说明](references/workflow.md)补齐 `prior_work` 和 `gaps`。
-4. **迁移与融合。** 在 `innovation.transfers` 说明原领域机制、变量映射和不能照搬的条件。在 `innovation.model` 写可建模性、变量、目标、约束、假设、参数估计和验证。数据不足就说明缺什么，先用简化模型或反例区分候选。能直接复用就推荐复用。有空间再比较原理不同的改进，标出新增机制和代价。
+4. **精读后评估迁移，再融合。** 按[分项标准](references/workflow.md)填写每篇的 `assessment`。将原文变量、目标、约束映射到项目，写明反例或失效边界。原文未读完保持空分。运行 `pg assess --proposal <id>`，保留不兼容论文作对照。将能组合的来源 ID 填进候选 `source_refs`，在 `transfers` 解释组合理由，在 `model` 写变量、目标、约束、参数估计与验证。用最小算例核对假设。
 5. **融合后重新检索。** 给每个有希望的候选起不同的名字，把组合后的机制、数学等价形式和可能的反例写进 `candidates[].recheck[].query`，实际运行 `pg study --proposal <id> --candidate "<名称>"`。打开新一轮最接近的原文，读方法与基线，写回 `finding`、`evidence_refs`。检索失败就标出未查项。
-   - 找到相似工作时，先将它升级为基线，删除重合的创新主张。在 `revision` 写清已有部分、剩余差异、直接复用或继续改进的理由。若剩余机制变了，对新差异做针对性补查，已有工作满足目标就结束。未搜到不能证明首创。
-6. **推荐并列出可选方向。** 按用户目标、硬约束、已有依据和验证成本比较候选。把满足约束、有明确改动或复用价值、能做最小验证的方向全部列出。每项填写 `best_for`、`change`、`tradeoff` 和 `experiment`。用 `option` 标记首选 `recommended`、备选 `alternative`、待判定 `pending` 或排除 `excluded`。在 `recommendation` 解释首选理由。论文的关键词分数不参与方案选择。
+   - 把已有方法升级为基线，删除重复主张。精读二次检索的近邻并记录映射，在 `revision` 写最近先例、重合点、剩余可测差异及取舍，再评 `increment`。给出能区分候选的实验，重跑 `assess`。方法变化则只补查新差异。无命中保留不确定性。已有方案满足目标就推荐复用。
+6. **推荐并列出可选方向。** 按目标、硬约束、证据和实际代价比较所有可行方向。每项填 `best_for`、`change`、`tradeoff` 和 `experiment`。用 `option` 标记首选 `recommended`、备选 `alternative`、待判定 `pending` 或排除 `excluded`。在 `recommendation` 解释首选理由。不要把论文迁移分与方案创新分相加。
    - 运行 `pg brief --proposal <id>`。回复先给建议和带编号的方向对比，再说明原文依据、建模假设、同等预算下的最强对照和放弃条件。只有一项可行就给一项。保留待判定与排除原因供查阅。见[案例](references/examples.md)。
    - 用户可按编号或名称选择。按上次展示的表格将明确选择对应的原名写入 `innovation.selected_candidate`，保留原推荐，沿所选方向继续。未选择时不代填，也不增加确认步骤。
 

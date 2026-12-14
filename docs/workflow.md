@@ -22,6 +22,7 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | `directions --idea <problem>` | 按结构推荐跨领域模型和查询 / Suggest models and queries offline |
 | `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | 并行检索、去重、分方向筛选 / Search, deduplicate and rank papers |
 | `study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]` | 获取公开全文和准备精读笔记，候选方案可二次检索 / Fetch papers for initial research or a candidate recheck |
+| `assess --proposal <id>` | 复算论文迁移分和候选的检索后增量 / Assess transfer and candidate differences |
 | `brief --proposal <id>` | 将本地调研整理为 Markdown 方案简报 / Render the current research as Markdown |
 | `attach --proposal <id> --host <host> --session-id <session>` | 从 CLI 绑定已知的宿主会话 / Bind a known host session |
 | `evidence fetch --url <url>` | 保存有取得记录的响应 / Capture a retrieved source |
@@ -49,16 +50,33 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 1. `directions --idea "<约束与目标>"` 离线返回模型、对应关系、失效条件和英文检索词。`start --idea` 也会返回同样的 `guidance`。按可观测量、可控变量和约束选择方向，最多列出三组建议，智能体可补充更适合的领域。
 2. `search` 只把给出的公开检索词发给 [OpenAlex](https://help.openalex.org/api/searching/)，与提案无关。每式默认取 50 条，`--limit` 可选 1–500，自动翻页，最多三个并发查询。`--top` 控制所有方向合计的候选数，默认 8，范围 1–50。查看 `stats`、`shortlist` 和每个方向的 `results`。局部失败仍保留已经拿到的结果。
-3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并可能的重复版本。每条检索式分别排序，每轮每式取一篇，同轮按分数降序排列，重复论文只占一个名额。结果显示有命中时得分最高的检索式 `best_query`。无命中的条目只在名额有余时补列。
-   - 设 N 为检索词去重、去除常见英文停用词后的数量（`query_terms`），T 为标题命中数（`title_terms`），M 为标题或摘要合计命中数（`matched_terms`），r 为该式的 OpenAlex 名次（`best_rank`）。`score = 60 × T/N + 30 × M/N + 10/r`。N 为 0 时仅保留名次分。英文按完整单词匹配，中文按连续字符串匹配，可用空格分隔概念。
-   - 例如 `cost agent memory checks` 的第 2 篇标题有 agent、memory，摘要另有 cost，得分为 30 + 22.5 + 5 = 57.5。论文多次出现同一词也只算一次。关键词初筛可能漏掉术语不同的同类机制，需按方法、假设和数据进一步判读。论文得分不参与方案推荐。
-4. `study` 用于 `start --idea` 的活动调研或设计阶段，接受同样的查询选项，可重复加 `--url` 指定优先精读的论文。默认最多取三篇，`--papers` 可选 1–20。支持公开 PDF、包含主要章节的 HTML 与 arXiv 摘要链接。会先试指定的论文，再从有匹配词的候选中按顺序尝试开放全文。每份原始文件上限 32 MiB，正文快照上限 5 MiB。只有摘要、扫描件、付费限制或无法解析时查看 `failures`，可用合法取得的 UTF-8 原文执行 `evidence import`。
+3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并重复版本。用 `--method "policy gradient|SCST"` 和 `--structure "without replacement|Plackett Luce"` 补充本地同义组，可重复。检索词与提案提示也会激活内置方法组。仅公开检索词传给 OpenAlex。标题、引用量、下载地址不计分。每式内按分数排序，同分按检索名次排，跨式轮流取文献。
+   - 查看 `screening`、`shortlist[].signals` 与 `results[].works[].abstract`。摘要的技术、数学结构各取最强的一处匹配。命中使用或推导措辞的句子每项 25 分，仅提及为 12.5 分，识别出否定或对比措辞的句子为 0。最高 50。没有正向信号时 `score` 为 null，只补列线索。自动匹配使用中英文短语与句内线索，可能漏掉同义表达，也会误判语境。看原句，另用 `--url` 补齐先例。
+   - `best_query` 是原始名次最靠前的查询。旧的 `query_terms`、`title_terms`、`matched_terms` 只帮助排查召回。
+4. `study` 用于调研或设计阶段，可重复加 `--url` 优先获取指定来源，再从有正向摘要信号的候选中获取公开全文。默认最多三篇，`--papers` 可选 1–20。支持公开 PDF、包含主要章节的 HTML 与 arXiv 摘要链接。原始文件上限 32 MiB，正文快照上限 5 MiB。只有摘要、扫描件、付费限制或解析失败时查看 `failures`，可用合法取得的 UTF-8 正文执行 `evidence import`。
 5. 每轮在提案的 `literature/<run_id>.json` 保存检索记录，`record` 返回其路径。`articles[].file` 指向正文，HTML 有章节和可识别的公式，PDF 按页标注。涉及图表、双栏或复杂公式时应核对原件。下载只登记证据与空白精读笔记，不生成独立标注者的阅读记录。重复获得相同字节时用 `note_id` 定位原笔记。
 6. 将候选组合的检索词分别填入该方案的 `recheck`，运行 `study --proposal <id> --candidate "<名称>"`。缺省使用该候选保存的检索词。显式传入 `--query` 或 `--url` 时只使用本次提供的输入。成功检索会关联批次；确认原文后填写发现和修订。每次调用保留历史记录。
+
+### 从全文判断可迁移性，再评估候选增量
+
+用 `assess --proposal <id>` 查看结果。智能体或研究者根据原文填写分项，CLI 汇总并指明缺口。初筛分不带入后续阶段。评分是有依据的工程判断，未经统计标定。
+
+1. **迁移分按论文计算，上限 90。** 精读后按下表在 `readings[].assessment.ratings` 填 0–5 整数，各项乘以权重再除以 5。0 表示明确不符，1–2 表示仅能借部分思路，3 表示需改写后可检验，4–5 表示对应关系清楚、可在相近条件下复用。未知写 null，保持待评。注明原文定位、机制、假设、结果、局限、迁移方式，以及 `assessment.variables` 变量对应与 `assessment.boundary` 失效条件。映射或可行性为 0 的论文只作对照。
+
+| 分项 | 权重 | 判读问题 |
+| --- | ---: | --- |
+| `structure` | 25 | 目标和约束是否相似，哪些依赖关系必须保留？ |
+| `technique` | 25 | 论文实际使用的算法能否解决目标瓶颈？ |
+| `mapping` | 20 | 变量、动作、损失和量纲能否对应？ |
+| `feasibility` | 15 | 数据、假设和计算预算能否满足？ |
+| `evidence` | 5 | 推导、实验与反例支持哪些结论？ |
+
+2. **创新增量按候选计算，上限 10。** 用 `source_refs` 指向可迁移的精读记录。融合后运行针对该候选的 `study`，将真实检索发现及近邻论文 ID 写回各条 `recheck`。填写最相似先例、重合、剩余差异、取舍和对照实验。最后填写 `revision.increment`，0 为直接复用，1–2 为场景适配，3 为能隔离检验的机制差异，4–5 还需明确的理论区分或实证支持。乘 2 输出。未完成精读、没有成功命中的对照、方案改动后未补查等情况返回待评。无命中不能证明新颖，分数也不能证明首创。直接复用或仅本地讨论无需产生创新评分。
 
 | `research.json` 中的字段 | 写入内容 |
 | --- | --- |
 | `innovation.idea`、`goal` | 原始想法和可比较的目标、资源约束 |
+| `innovation.screening` | `methods`、`structures` 各为本地同义组字符串数组，组内用竖线分隔 |
 | `innovation.readings[]` | `title`、`fetch_event_id`、`original_sha256` 由 study 写入。阅读后填 `locator` 页码或章节、`mechanism` 原理、`assumptions` 假设、`result` 结果、`limit` 局限、`transfer` 可迁移部分 |
 | `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |
 | `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |

@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.7.0
+
+- 论文初筛使用摘要中的技术和数学结构，展示命中原句。支持本地同义组。标题、来源排名不再加分，缺证据时 `score` 为 null。
+- `assess` 分开汇总精读迁移判断和候选二次检索后的差异。加入选边概率模型、条件期望、[场景图案例](docs/sgg-design.md)及可运行的梯度枚举。
+- 保留独立 Skill、CLI 和可选 Hook。原始检索记录增加可用摘要，正文仍只保存在本地提案。
+
+Screen methods and mathematical structure in abstracts, assess transfer from full texts, then check each combined design against its closest prior work.
+
 ## 0.6.1
 
 - `brief` 在简报开头列出首选与其他可行方向，对比适用条件、改动和代价。用户可以按编号或名称选择，保留原推荐理由。

@@ -7,6 +7,7 @@ import {
 } from './core/approval.js';
 import { Ledger } from './core/ledger.js';
 import { designBrief } from './core/brief.js';
+import { assess } from './core/assessment.js';
 import { searchWorks } from './core/search.js';
 import { suggestDirections } from './core/directions.js';
 import { study } from './core/study.js';
@@ -116,9 +117,9 @@ export async function runProposalCommand(): Promise<void> {
   }
   if (command === '--help' || command === 'help') {
     print({ commands: ['start [--idea <problem>] [--kind design|implementation]', 'directions --idea <problem>',
-      'search --query <text> [--query <text> ...] [--limit 50] [--top 8]',
-      'study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]',
-      'brief', 'status', 'evidence import|fetch|read|excerpt',
+      'search --query <text> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8]',
+      'study --proposal <id> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]',
+      'assess', 'brief', 'status', 'evidence import|fetch|read|excerpt',
       'advance --to design', 'review', 'review-report [--summary]', 'verdict --status approved|limited|revise|blocked [--limitation <text>]',
       'verify --final', 'complete', 'reset --confirm --reason <text>', 'pause', 'resume', 'cancel', 'archive', 'recover', 'attach'],
       selector: '--proposal <id>' });
@@ -133,8 +134,10 @@ export async function runProposalCommand(): Promise<void> {
       query: { type: 'string', multiple: true }, limit: { type: 'string' }, top: { type: 'string' },
       proposal: { type: 'string' }, candidate: { type: 'string' }, papers: { type: 'string' },
       url: { type: 'string', multiple: true },
+      method: { type: 'string', multiple: true }, structure: { type: 'string', multiple: true },
     } });
-    const options = { limit: Number(values.limit ?? 50), top: Number(values.top ?? 8) };
+    const options = { limit: Number(values.limit ?? 50), top: Number(values.top ?? 8),
+      methods: values.method, structures: values.structure };
     if (command === 'study') {
       const result = await study(projectPaths(process.cwd()), values.proposal, {
         ...options, queries: values.query ?? [], urls: values.url ?? [],
@@ -202,6 +205,9 @@ export async function runProposalCommand(): Promise<void> {
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);
     if (state.blocked_reason === 'paused' && !['status', 'resume', 'cancel', 'review-report'].includes(command)) throw new Error('提案已暂停，请先运行 resume');
     switch (command) {
+      case 'assess':
+        print(assess(paths, state.proposal_id!));
+        break;
       case 'brief':
         process.stdout.write(designBrief(paths, state.proposal_id!));
         break;

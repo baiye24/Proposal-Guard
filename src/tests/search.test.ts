@@ -90,7 +90,7 @@ test('聚合 DOI 与 OpenAlex ID，按词序还原摘要并将 arXiv 正文排�
     ];
     return Response.json({ results: rows });
   };
-  const report = await searchWorks(['graph closure', 'networks'], request);
+  const report = await searchWorks(['graph closure', 'networks'], request, { structures: ['graph closure'] });
   assert.equal(report.stats.duplicates, 2);
   assert.equal(report.shortlist.length, 1);
   const work = report.shortlist[0]!;
@@ -99,62 +99,65 @@ test('聚合 DOI 与 OpenAlex ID，按词序还原摘要并将 arXiv 正文排�
   assert.deepEqual(work.query_terms, ['graph', 'closure']);
   assert.deepEqual(work.title_terms, ['graph']);
   assert.deepEqual(work.matched_terms, ['graph', 'closure']);
-  assert.equal(work.score, 70);
+  assert.equal(work.score, 12.5);
+  assert.equal(work.signals.structure[0]?.phrase, 'graph closure');
   assert.equal(work.best_rank, 1);
   assert.equal(work.best_query, 'graph closure');
   assert.deepEqual(work.fulltext_urls, [
     'https://arxiv.org/html/2401.12345', 'https://arxiv.org/pdf/2401.12345', 'https://journal.example/file.pdf',
   ]);
-  assert.ok(report.results.every(result => result.works.every(row => !('abstract' in row))));
+  assert.equal(report.results[1]!.works[1]!.abstract, work.abstract);
 });
 
-test('可从去重后的查询词、命中词和原始名次复算相关度', async () => {
-  const { shortlist } = await searchWorks(['The cost of agent memory checks and MEMORY'], async () =>
-    Response.json({ results: [
-      { id: 'W1', title: 'Unrelated' },
-      { id: 'W2', title: 'Agent memory', abstract_inverted_index: { memory: [0], cost: [1, 2] } },
-    ] }));
-  const work = shortlist[0]!;
-  assert.deepEqual(work.query_terms, ['cost', 'agent', 'memory', 'checks']);
-  assert.deepEqual(work.title_terms, ['agent', 'memory']);
-  assert.deepEqual(work.matched_terms, ['cost', 'agent', 'memory']);
-  assert.equal(work.best_rank, 2);
-  assert.equal(work.score, 60 * 2 / 4 + 30 * 3 / 4 + 10 / 2);
+const abstract = (text: string) => ({ [text]: [0] });
+
+test('跨领域方法与结构由摘要原句触发，标题、排名、重复词、下载和被引量不贡献分数', async () => {
+  const sentence = 'We derive a Rao-Blackwellized estimator for discrete random variables.';
+  const report = await searchWorks(['scene graph generation'], async () => Response.json({ results: [
+    { id: 'W1', title: 'Scene graph generation', cited_by_count: 1000000, doi: '10.48550/arXiv.2401.12345' },
+    { id: 'W2', title: 'Signal processing', abstract_inverted_index: abstract(sentence + ' ' + sentence) },
+    { id: 'W3', title: 'Scene graph generation with Rao-Blackwellization',
+      abstract_inverted_index: abstract('Unlike Rao-Blackwellization we use a different approach.') },
+    { id: 'W4', title: 'An alternative', abstract_inverted_index: abstract('We derive a policy gradient estimator.') },
+  ] }), { idea: '离散随机变量的条件期望，降低策略梯度方差', methods: ['Rao Blackwellization|Rao Blackwellized'] });
+  const [first, second, title, contrast] = report.shortlist;
+  assert.equal(first?.title, 'Signal processing');
+  assert.deepEqual(first?.matched_terms, []);
+  assert.equal(first?.score, 50);
+  assert.equal(first?.signals.method[0]?.sentence, sentence);
+  assert.equal(first?.signals.structure[0]?.phrase, 'discrete random variables');
+  assert.equal(second?.score, 25);
+  assert.equal(title?.score, null);
+  assert.equal(title?.signals.status, 'missing_abstract');
+  assert.equal(contrast?.signals.method[0]?.points, 0);
+  assert.equal(contrast?.score, null);
 });
 
-test('名额有限时按每式自身的词项命中保留不同方向，不因被引量或可下载性加分', async () => {
-  const shared = { id: 'https://openalex.org/W1', title: 'Fracture mechanics' };
-  const second = { id: 'https://openalex.org/W2', title: 'Fracture mechanics in steel' };
-  const request: typeof fetch = async input => Response.json({
-    results: new URL(String(input)).searchParams.get('search') === 'fracture mechanics'
-      ? [shared, second]
-      : [shared, { id: 'https://openalex.org/W3', title: '岩体渗流建模' },
-        { id: 'https://openalex.org/W4', title: '岩体渗流', cited_by_count: 1000000,
-          doi: 'https://doi.org/10.48550/arXiv.2401.12345' }],
-  });
-  const report = await searchWorks(['fracture mechanics', '渗流 阈值'], request, { top: 2 });
-  assert.deepEqual(report.shortlist.map(row => row.title), ['Fracture mechanics', '岩体渗流建模']);
-  assert.deepEqual(report.shortlist[1]?.matched_terms, ['渗流']);
-  const all = await searchWorks(['fracture mechanics', '渗流 阈值'], request, { top: 4 });
-  assert.deepEqual(all.shortlist.slice(0, 2), report.shortlist);
-  assert.equal(all.shortlist[2]?.title, second.title);
-  assert.equal(all.shortlist[3]?.fulltext_urls[0], 'https://arxiv.org/html/2401.12345');
+test('自定义技术别名和数学结构仅在本地匹配，输入不泄露为公开检索词', async () => {
+  const { shortlist } = await searchWorks(['sensor allocation'], async input => {
+    assert.doesNotMatch(String(input), /private|cholesky|PSD/i);
+    return Response.json({ results: [{ id: 'W1', title: 'Diversification',
+      abstract_inverted_index: abstract('We use pivoted Cholesky with a PSD kernel.') }] });
+  }, { idea: 'private model', methods: ['带主元的分解|pivoted Cholesky'], structures: ['半正定核|PSD kernel'] });
+  assert.equal(shortlist[0]?.score, 50);
+  assert.equal(shortlist[0]?.signals.method[0]?.concept, '带主元的分解');
 });
 
-test('首轮优先覆盖各式，随后按式轮转，零命中条目不占优先名额', async () => {
+test('跨检索式按轮排序，缺少摘要证据的线索只补足空位', async () => {
   const queries = ['maximum coverage', 'graph transitive closure', 'stratified audit sampling', 'no overlap'];
   const request: typeof fetch = async input => {
     const direction = queries.indexOf(new URL(String(input)).searchParams.get('search')!);
-    const topic = ['Maximum coverage', 'Graph closure', 'Sampling', 'Unrelated'][direction]!;
+    const topic = ['Maximum coverage', 'Transitive closure', 'Stratified sampling', 'Unrelated'][direction]!;
     return Response.json({ results: Array.from({ length: 15 }, (_, i) => ({
       id: 'https://openalex.org/W' + (100 * direction + i), title: topic + ' ' + i,
+      abstract_inverted_index: abstract('We use ' + topic),
     })) });
   };
-  const { shortlist } = await searchWorks(queries, request, { top: 12 });
+  const { shortlist } = await searchWorks(queries, request, { top: 12, methods: ['stratified sampling'] });
   assert.deepEqual(shortlist.map(row => row.best_query), Array(4).fill(queries.slice(0, 3)).flat());
   assert.deepEqual(shortlist.map(row => row.best_rank), [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4]);
-  assert.ok(shortlist.every(row => row.matched_terms.length > 0));
-  const small = await searchWorks(queries, request, { top: 3 });
+  assert.ok(shortlist.every(row => row.score === 25));
+  const small = await searchWorks(queries, request, { top: 3, methods: ['stratified sampling'] });
   assert.deepEqual(small.shortlist, shortlist.slice(0, 3));
 });
 
