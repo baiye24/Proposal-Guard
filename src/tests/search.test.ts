@@ -96,6 +96,7 @@ test('聚合 DOI 与 OpenAlex ID，按词序还原摘要并将 arXiv 正文排�
   const work = report.shortlist[0]!;
   assert.equal(work.abstract, 'Graph closure and closure');
   assert.deepEqual(work.queries, ['graph closure', 'networks']);
+  assert.deepEqual(work.query_terms, ['graph', 'closure']);
   assert.deepEqual(work.title_terms, ['graph']);
   assert.deepEqual(work.matched_terms, ['graph', 'closure']);
   assert.equal(work.score, 70);
@@ -105,6 +106,20 @@ test('聚合 DOI 与 OpenAlex ID，按词序还原摘要并将 arXiv 正文排�
     'https://arxiv.org/html/2401.12345', 'https://arxiv.org/pdf/2401.12345', 'https://journal.example/file.pdf',
   ]);
   assert.ok(report.results.every(result => result.works.every(row => !('abstract' in row))));
+});
+
+test('可从去重后的查询词、命中词和原始名次复算相关度', async () => {
+  const { shortlist } = await searchWorks(['The cost of agent memory checks and MEMORY'], async () =>
+    Response.json({ results: [
+      { id: 'W1', title: 'Unrelated' },
+      { id: 'W2', title: 'Agent memory', abstract_inverted_index: { memory: [0], cost: [1, 2] } },
+    ] }));
+  const work = shortlist[0]!;
+  assert.deepEqual(work.query_terms, ['cost', 'agent', 'memory', 'checks']);
+  assert.deepEqual(work.title_terms, ['agent', 'memory']);
+  assert.deepEqual(work.matched_terms, ['cost', 'agent', 'memory']);
+  assert.equal(work.best_rank, 2);
+  assert.equal(work.score, 60 * 2 / 4 + 30 * 3 / 4 + 10 / 2);
 });
 
 test('名额有限时按每式自身的词项命中保留不同方向，不因被引量或可下载性加分', async () => {

@@ -12,6 +12,7 @@ export interface RankedWork extends Work {
   score: number;
   best_query: string;
   best_rank: number;
+  query_terms: string[];
   matched_terms: string[];
   title_terms: string[];
 }
@@ -170,7 +171,7 @@ function rankWork(group: Hit[], termsByQuery: Map<string, string[]>) {
     const matched_terms = words.filter(word => inTitle(word) || inAbstract(word));
     // A retrieval heuristic only. Neither access nor citation counts affect the score.
     const score = (60 * title_terms.length + 30 * matched_terms.length) / (words.length || 1) + 10 / hit.rank;
-    return { score, best_query: hit.query, best_rank: hit.rank, title_terms, matched_terms };
+    return { score, best_query: hit.query, best_rank: hit.rank, query_terms: words, title_terms, matched_terms };
   });
   scores.sort((a, b) => b.score - a.score);
   const best = scores.find(item => item.matched_terms.length) ?? scores[0]!;

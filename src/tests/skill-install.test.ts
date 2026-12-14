@@ -61,6 +61,47 @@ test('跨领域设计可在独立 Skill 中起草并用 CLI 导出带出处的�
   assert.equal(ok(entry, 'status', '--proposal', id).state.stage, 'research');
 });
 
+test('简报先列推荐和合格备选，按名保留用户选择与原推荐，未判读和排除的方案仅留明细', t => {
+  const { run, ok } = sandbox(t);
+  const entry = path.join(skill, 'scripts', 'run.mjs');
+  const start = ok(entry, 'start', '--idea', '共享证据如何减少重复核查？');
+  const id = start.state.proposal_id;
+  const research = JSON.parse(fs.readFileSync(start.research, 'utf8'));
+  const draft = research.innovation;
+  const base = { ...draft.candidates[0], name: '共享去重', option: 'alternative', best_for: '依赖已知',
+    change: '合并 A | B 的重复项', tradeoff: '需要维护\n依赖表', recheck: [{ query: 'coverage', finding: '存在先例' }] };
+  draft.candidates = [
+    base,
+    { ...base, name: '超预算', option: 'excluded', revision: { decision: '需要三次核查' } },
+    { ...base, name: '条件核查', option: 'recommended', best_for: '条件互补', change: '按首次结果再查', tradeoff: '调度成本' },
+    { ...base, name: '缺少条件', best_for: '' },
+    { ...base, name: '待补查', recheck: [{ query: 'scheduling', finding: '' }] },
+    { ...base, name: '未决定', option: 'pending' },
+  ];
+  draft.recommendation = '优先验证条件核查的收益';
+  const render = () => {
+    fs.writeFileSync(start.research, JSON.stringify(research));
+    const result = run(entry, 'brief', '--proposal', id);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, run(cli, 'brief', '--proposal', id).stdout);
+    assert.deepEqual(JSON.parse(fs.readFileSync(start.research, 'utf8')), research);
+    return result.stdout;
+  };
+  const brief = render();
+  const [summary, details] = brief.split('## 已有方案与可改进之处');
+  assert.deepEqual(summary!.split('\n').filter(line => /^\| \d/.test(line)), [
+    '| 1 | **推荐** 条件核查 | 条件互补 | 按首次结果再查 | 调度成本 |',
+    '| 2 | 共享去重 | 依赖已知 | 合并 A \\| B 的重复项 | 需要维护 依赖表 |',
+  ]);
+  assert.ok(summary!.includes('可回复编号'));
+  assert.ok(!summary!.includes('你的选择'));
+  for (const value of ['超预算', '需要三次核查', '待补查', '缺少条件', '未决定']) assert.ok(details!.includes(value));
+  draft.selected_candidate = base.name;
+  const selected = render();
+  assert.ok(selected.includes(draft.recommendation));
+  assert.ok(selected.includes('**你的选择**　共享去重'));
+});
+
 test('默认只在 CODEX_HOME 下安装，重复安装和卸载均幂等', t => {
   const { project, home, codex, ok } = sandbox(t);
   const target = path.join(codex, 'skills', 'proposal-guard');

@@ -28,7 +28,7 @@
 
 **Proposal Guard helps turn an idea into a design you can compare with existing work.** The Skill finds the closest projects and papers, looks for useful methods in other fields, then searches again for each proposed combination. The resulting brief separates prior work, borrowed methods and improvements that still need testing.
 
-If an existing solution meets the goal, the Skill recommends reusing it. When there is a gap, it proposes alternatives, explains their costs and suggests a small experiment against the strongest baseline.
+If an existing solution meets the goal, the Skill recommends reusing it. When several directions are viable, the brief explains the recommendation and compares each option’s fit, changes and costs. Reply with a number or name to continue with your choice.
 
 **Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
 
@@ -120,6 +120,8 @@ node "<skill>/scripts/run.mjs" brief --proposal <id>
 ```
 
 **Search depth.** Each query requests up to 50 records by default, configurable up to 500. The shortlist balances fields and ranks titles and abstracts. Study tries to fetch up to three accessible full texts by default, preserving sections or PDF page numbers. Unavailable texts and pending readings remain visible. Queries go to [OpenAlex](https://help.openalex.org/api/searching/) and documents come from their public hosts. For offline work use `start` with local sources. Data is kept under `.proposal-guard/`.
+
+**Paper ranking.** For each query, the score is 60 × title term coverage + 30 × title or abstract term coverage + 10 ÷ original rank. Each round takes one paper per query and sorts the round by score. Duplicate papers occupy one slot. Design recommendations depend on goals, constraints, evidence and the cost of testing.
 
 ## Workflow
 

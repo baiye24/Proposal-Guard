@@ -50317,8 +50317,8 @@ function verifyLiveReviewInputs(paths, state, currentDesignBytes) {
 function nonempty(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
-function oneOf(value, choices) {
-  return typeof value === "string" && choices.includes(value);
+function oneOf(value, choices2) {
+  return typeof value === "string" && choices2.includes(value);
 }
 function normalize(value) {
   return value.trim().toLowerCase();
@@ -50884,6 +50884,31 @@ function completeDelivery(paths, state) {
 
 // src/core/brief.ts
 import fs7 from "node:fs";
+function eligible(candidate) {
+  return (candidate.option === "recommended" || candidate.option === "alternative") && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every((value) => value?.trim()) && !(candidate.recheck ?? []).some((row) => row.query?.trim() && !row.finding?.trim());
+}
+function choices(draft) {
+  const options = (draft.candidates ?? []).filter(eligible).sort((a2, b2) => Number(b2.option === "recommended") - Number(a2.option === "recommended"));
+  const lines = [];
+  if (draft.recommendation || !options.length) lines.push("", "## 建议", "", draft.recommendation || "尚未选定方案。");
+  if (!options.length) return lines;
+  const cell = (value) => value.trim().replace(/\s*\r?\n\s*/g, " ").replaceAll("|", "\\|");
+  lines.push(
+    "",
+    "## 可选方向",
+    "",
+    "| 编号 | 方向 | 适用条件 | 主要改动 | 代价或限制 |",
+    "| --- | --- | --- | --- | --- |"
+  );
+  for (const [index, item] of options.entries()) {
+    const label = (item.option === "recommended" ? "**推荐** " : "") + item.name;
+    lines.push("| " + [String(index + 1), label, item.best_for, item.change, item.tradeoff].map(cell).join(" | ") + " |");
+  }
+  const selected = options.find((item) => item.name === draft.selected_candidate);
+  if (selected) lines.push("", "**你的选择**　" + selected.name);
+  else if (options.length > 1) lines.push("", "可回复编号或方向名称，继续细化对应方案。");
+  return lines;
+}
 function designBrief(paths, id) {
   const research = JSON.parse(fs7.readFileSync(paths.research, "utf8"));
   const draft = research.innovation;
@@ -50892,7 +50917,9 @@ function designBrief(paths, id) {
     const source = object(sources.get(ref)?.payload);
     return source.url ?? source.local_path ?? ref;
   }).join("、");
-  const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || "", "", "## 已有方案与可改进之处"];
+  const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || ""];
+  if (draft) lines.push(...choices(draft));
+  lines.push("", "## 已有方案与可改进之处");
   for (const work of research.prior_work ?? []) {
     lines.push(
       "",
@@ -50959,9 +50986,10 @@ function designBrief(paths, id) {
     lines.push("", "## 候选方案与二次检索");
     for (const candidate of draft.candidates ?? []) {
       if (!candidate.name) continue;
+      const status = !candidate.option || eligible(candidate) ? "" : candidate.option === "excluded" ? "（已排除）" : "（待判定）";
       lines.push(
         "",
-        "### " + candidate.name,
+        "### " + candidate.name + status,
         "- 对照方案　" + candidate.baseline,
         "- 改动　" + candidate.change,
         "- 代价　" + candidate.tradeoff
@@ -50973,12 +51001,11 @@ function designBrief(paths, id) {
       if (revision?.closest) lines.push(
         "- 最接近的先例　" + revision.closest,
         "- 已有部分　" + revision.overlap,
-        "- 剩余改进　" + revision.delta,
-        "- 取舍　" + revision.decision
+        "- 剩余改进　" + revision.delta
       );
+      if (revision?.decision) lines.push("- 取舍　" + revision.decision);
       lines.push("- 对照实验　" + (candidate.experiment || "待设计"));
     }
-    lines.push("", "## 建议", "", draft.recommendation || "尚未选定方案。");
   }
   return lines.join("\n").replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
@@ -51101,7 +51128,7 @@ function rankWork(group, termsByQuery) {
     const title_terms = words.filter(inTitle);
     const matched_terms = words.filter((word) => inTitle(word) || inAbstract(word));
     const score = (60 * title_terms.length + 30 * matched_terms.length) / (words.length || 1) + 10 / hit.rank;
-    return { score, best_query: hit.query, best_rank: hit.rank, title_terms, matched_terms };
+    return { score, best_query: hit.query, best_rank: hit.rank, query_terms: words, title_terms, matched_terms };
   });
   scores.sort((a2, b2) => b2.score - a2.score);
   const best = scores.find((item) => item.matched_terms.length) ?? scores[0];
@@ -51480,6 +51507,8 @@ function createProposal(project, kind, idea) {
       transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
       candidates: [{
         name: "",
+        option: "pending",
+        best_for: "",
         baseline: "",
         change: "",
         tradeoff: "",
@@ -51487,7 +51516,8 @@ function createProposal(project, kind, idea) {
         revision: { closest: "", overlap: "", delta: "", decision: "" },
         experiment: ""
       }],
-      recommendation: ""
+      recommendation: "",
+      selected_candidate: ""
     } }
   });
   const draft = {
@@ -51787,9 +51817,9 @@ function verdict(paths, state) {
     checks.push({ id: "scope", passed: false, detail: "限用裁决需要 --limitation 明确适用范围。" });
   }
   const status = requested === "blocked" ? "blocked" : checks.some((check) => !check.passed) ? "revise" : proposedApproval && limited ? "limited" : requested;
-  const eligible = status === "approved" || status === "limited";
-  const manifestBefore = eligible ? captureDesignManifest(paths, state, reviews.audit_digest) : void 0;
-  if (eligible && captureDesignManifest(paths, state) !== manifestBefore) {
+  const eligible2 = status === "approved" || status === "limited";
+  const manifestBefore = eligible2 ? captureDesignManifest(paths, state, reviews.audit_digest) : void 0;
+  if (eligible2 && captureDesignManifest(paths, state) !== manifestBefore) {
     throw new Error("裁决期间审批材料变更，请重新核对");
   }
   const result = {
@@ -51805,15 +51835,15 @@ function verdict(paths, state) {
     limitations,
     limitation_reasons: reviews.limitation_reasons,
     created_at: now(),
-    ...eligible ? { manifest_hash: manifestBefore } : {}
+    ...eligible2 ? { manifest_hash: manifestBefore } : {}
   };
   const output = { ...result, reviews_digest: reviews.reviews_digest, review_warnings: reviews.warnings };
-  if (!eligible && proposedApproval) {
+  if (!eligible2 && proposedApproval) {
     print({ ...output, recorded: false, stage: state.stage });
     process.exitCode = 1;
     return;
   }
-  const next = eligible ? { ...state, verdict: result, stage: state.kind === "design" ? "completed" : "implementation" } : { ...failToDesign(state, "评审未通过"), verdict: void 0, delivery: void 0, review_batch: uuid() };
+  const next = eligible2 ? { ...state, verdict: result, stage: state.kind === "design" ? "completed" : "implementation" } : { ...failToDesign(state, "评审未通过"), verdict: void 0, delivery: void 0, review_batch: uuid() };
   if (status === "blocked") next.stage = "blocked";
   transition(paths, next, "gate.verdict", { verdict: result, review_audit_digest: reviews.audit_digest });
   if (next.stage === "completed") clearBindings(paths, state.proposal_id);

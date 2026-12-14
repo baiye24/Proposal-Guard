@@ -1,6 +1,6 @@
 {
   "name": "proposal-guard",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Research prior work, adapt ideas across fields and compare design alternatives before independent review.",
   "type": "module",
   "bin": {

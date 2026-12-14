@@ -49,7 +49,9 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 1. `directions --idea "<约束与目标>"` 离线返回模型、对应关系、失效条件和英文检索词。`start --idea` 也会返回同样的 `guidance`。按可观测量、可控变量和约束选择方向，最多列出三组建议，智能体可补充更适合的领域。
 2. `search` 只把给出的公开检索词发给 [OpenAlex](https://help.openalex.org/api/searching/)，与提案无关。每式默认取 50 条，`--limit` 可选 1–500，自动翻页，最多三个并发查询。`--top` 控制所有方向合计的候选数，默认 8，范围 1–50。查看 `stats`、`shortlist` 和每个方向的 `results`。局部失败仍保留已经拿到的结果。
-3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并可能的重复版本。分数为 60 × 标题词覆盖率 + 30 × 标题或摘要词覆盖率 + 10 ÷ 原始名次。每个方向先选一项，同轮按分数排序。可检视 `matched_terms`、`best_query`、`abstract` 和 `fulltext_urls`。词面得分只用于初筛，注意同名异义、同题不同版本以及数学上等价但名称不同的方法。
+3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并可能的重复版本。每条检索式分别排序，每轮每式取一篇，同轮按分数降序排列，重复论文只占一个名额。结果显示有命中时得分最高的检索式 `best_query`。无命中的条目只在名额有余时补列。
+   - 设 N 为检索词去重、去除常见英文停用词后的数量（`query_terms`），T 为标题命中数（`title_terms`），M 为标题或摘要合计命中数（`matched_terms`），r 为该式的 OpenAlex 名次（`best_rank`）。`score = 60 × T/N + 30 × M/N + 10/r`。N 为 0 时仅保留名次分。英文按完整单词匹配，中文按连续字符串匹配，可用空格分隔概念。
+   - 例如 `cost agent memory checks` 的第 2 篇标题有 agent、memory，摘要另有 cost，得分为 30 + 22.5 + 5 = 57.5。论文多次出现同一词也只算一次。关键词初筛可能漏掉术语不同的同类机制，需按方法、假设和数据进一步判读。论文得分不参与方案推荐。
 4. `study` 用于 `start --idea` 的活动调研或设计阶段，接受同样的查询选项，可重复加 `--url` 指定优先精读的论文。默认最多取三篇，`--papers` 可选 1–20。支持公开 PDF、包含主要章节的 HTML 与 arXiv 摘要链接。会先试指定的论文，再从有匹配词的候选中按顺序尝试开放全文。每份原始文件上限 32 MiB，正文快照上限 5 MiB。只有摘要、扫描件、付费限制或无法解析时查看 `failures`，可用合法取得的 UTF-8 原文执行 `evidence import`。
 5. 每轮在提案的 `literature/<run_id>.json` 保存检索记录，`record` 返回其路径。`articles[].file` 指向正文，HTML 有章节和可识别的公式，PDF 按页标注。涉及图表、双栏或复杂公式时应核对原件。下载只登记证据与空白精读笔记，不生成独立标注者的阅读记录。重复获得相同字节时用 `note_id` 定位原笔记。
 6. 将候选组合的检索词分别填入该方案的 `recheck`，运行 `study --proposal <id> --candidate "<名称>"`。缺省使用该候选保存的检索词。显式传入 `--query` 或 `--url` 时只使用本次提供的输入。成功检索会关联批次；确认原文后填写发现和修订。每次调用保留历史记录。
@@ -61,13 +63,17 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |
 | `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |
 | `innovation.candidates[]` | `name` 方案名、`baseline` 现有方案、`change` 具体差异、`tradeoff` 代价、`experiment` 最小对照实验与放弃条件 |
+| `candidates[].option`、`best_for` | 标明首选 `recommended`、备选 `alternative`、待定 `pending` 或排除 `excluded`，说明什么条件下值得选它 |
 | `candidates[].recheck[]` | `query` 检索式、`run_id` 检索批次、`finding` 发现、`evidence_refs` 相关原文 |
 | `candidates[].revision` | `closest` 最相似工作、`overlap` 已有部分、`delta` 剩余可测差异、`decision` 复用、调整或放弃的理由 |
 | `innovation.recommendation` | 选哪个方案、理由和下一步，也可建议直接采用已有工作 |
+| `innovation.selected_candidate` | 仅在用户明确选择后填写对应的原始方案名，保留原推荐理由 |
+
+`brief` 在开头按首选、备选列出所有符合条件的方向。候选需要有名称、适用条件、主要改动、代价，已列出的补查检索式要有判读结果。其他候选留在明细中。旧格式的推荐和调研记录仍可阅读。回复编号时以展示过的表格为准，继续检索用 `--candidate` 和原始名称。
 
 `evidence_refs` 保存本提案的 `fetch_event_id` 数组。简报显示关联地址，正式评审一并冻结精读及引用的原文。若正式选择 `literature`，仍需把用于比较的工作写入 `prior_work`，包括质量判断及其局限。
 
-Use `directions` to map a problem to possible models without sending it online. Run `search` for ranked leads or `study` to also retrieve open full texts. Each query returns up to 50 records by default (1–500). The shared shortlist defaults to 8 (1–50). Each study targets 3 full texts by default (1–20). Queries go to OpenAlex and selected documents are fetched from their public hosts. Read the returned files and record methods, assumptions, results, limitations and transferable mechanisms with page or section references. Once a candidate has a name and recheck queries, run `study --proposal <id> --candidate "<name>"`. Compare the closest paper with the revised design. Use `brief --proposal <id>` to export Markdown. The agent interprets the papers and writes the proposal. Downloading a file alone leaves the reading notes pending.
+Use `directions` to map a problem to possible models without sending it online. Run `search` for ranked leads or `study` to also retrieve open full texts. Each query returns up to 50 records by default (1–500). The shared shortlist defaults to 8 (1–50). Each study targets 3 full texts by default (1–20). Queries go to OpenAlex and selected documents are fetched from their public hosts. Read the returned files and record methods, assumptions, results, limitations and transferable mechanisms with page or section references. Once a candidate has a name and recheck queries, run `study --proposal <id> --candidate "<name>"`. Compare the closest paper with the revised design. Use `brief --proposal <id>` to export Markdown. Set `option` to `recommended` or `alternative` for viable designs. Include `best_for`, `change`, `tradeoff` and findings for each follow-up query. Keep the user's explicit choice in `selected_candidate` separately from your recommendation.
 
 ## 研究与材料 / Research and evidence
 

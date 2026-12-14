@@ -19,11 +19,43 @@ export type Research = {
       assumptions: string; calibration: string; validation: string };
     transfers: (Citation & { domain: string; mechanism: string; adaptation: string; limit: string })[];
     candidates: { name: string; baseline: string; change: string; tradeoff: string;
+      option?: 'pending' | 'recommended' | 'alternative' | 'excluded'; best_for?: string;
       recheck: (Citation & { query: string; finding: string; run_id?: string })[];
       revision?: { closest: string; overlap: string; delta: string; decision: string }; experiment: string }[];
     recommendation: string;
+    selected_candidate?: string;
   };
 };
+
+type Draft = NonNullable<Research['innovation']>;
+type Candidate = Draft['candidates'][number];
+
+// Eligibility is a design judgment, independent of the paper retrieval score.
+function eligible(candidate: Candidate): candidate is Candidate & { best_for: string } {
+  return (candidate.option === 'recommended' || candidate.option === 'alternative')
+    && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every(value => value?.trim())
+    && !(candidate.recheck ?? []).some(row => row.query?.trim() && !row.finding?.trim());
+}
+
+function choices(draft: Draft) {
+  const options = (draft.candidates ?? []).filter(eligible)
+    .sort((a, b) => Number(b.option === 'recommended') - Number(a.option === 'recommended'));
+  const lines: string[] = [];
+  if (draft.recommendation || !options.length) lines.push('', '## 建议', '', draft.recommendation || '尚未选定方案。');
+  if (!options.length) return lines;
+
+  const cell = (value: string) => value.trim().replace(/\s*\r?\n\s*/g, ' ').replaceAll('|', '\\|');
+  lines.push('', '## 可选方向', '', '| 编号 | 方向 | 适用条件 | 主要改动 | 代价或限制 |',
+    '| --- | --- | --- | --- | --- |');
+  for (const [index, item] of options.entries()) {
+    const label = (item.option === 'recommended' ? '**推荐** ' : '') + item.name;
+    lines.push('| ' + [String(index + 1), label, item.best_for, item.change, item.tradeoff].map(cell).join(' | ') + ' |');
+  }
+  const selected = options.find(item => item.name === draft.selected_candidate);
+  if (selected) lines.push('', '**你的选择**　' + selected.name);
+  else if (options.length > 1) lines.push('', '可回复编号或方向名称，继续细化对应方案。');
+  return lines;
+}
 
 // A working design brief can be read before formal review or even before all sources are available.
 export function designBrief(paths: ReturnType<typeof projectPaths>, id: string): string {
@@ -35,7 +67,9 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
     return source.url ?? source.local_path ?? ref;
   }).join('、');
 
-  const lines = ['# ' + (draft?.idea || '设计调研'), '', draft?.goal || '', '', '## 已有方案与可改进之处'];
+  const lines = ['# ' + (draft?.idea || '设计调研'), '', draft?.goal || ''];
+  if (draft) lines.push(...choices(draft));
+  lines.push('', '## 已有方案与可改进之处');
   for (const work of research.prior_work ?? []) {
     lines.push('', '### ' + (work.name || work.fetch_event_id), work.comparison, work.relevance, work.limitations,
       '来源　' + cite([work.fetch_event_id]));
@@ -71,17 +105,18 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
     lines.push('', '## 候选方案与二次检索');
     for (const candidate of draft.candidates ?? []) {
       if (!candidate.name) continue;
-      lines.push('', '### ' + candidate.name, '- 对照方案　' + candidate.baseline, '- 改动　' + candidate.change,
+      const status = !candidate.option || eligible(candidate) ? '' : candidate.option === 'excluded' ? '（已排除）' : '（待判定）';
+      lines.push('', '### ' + candidate.name + status, '- 对照方案　' + candidate.baseline, '- 改动　' + candidate.change,
         '- 代价　' + candidate.tradeoff);
       for (const row of candidate.recheck ?? []) {
         if (row.query) lines.push('- 补查「' + row.query + '」　' + (row.finding || (row.run_id ? '已检索，待判读' : '待查')) + ' ' + cite(row.evidence_refs));
       }
       const revision = candidate.revision;
       if (revision?.closest) lines.push('- 最接近的先例　' + revision.closest, '- 已有部分　' + revision.overlap,
-        '- 剩余改进　' + revision.delta, '- 取舍　' + revision.decision);
+        '- 剩余改进　' + revision.delta);
+      if (revision?.decision) lines.push('- 取舍　' + revision.decision);
       lines.push('- 对照实验　' + (candidate.experiment || '待设计'));
     }
-    lines.push('', '## 建议', '', draft.recommendation || '尚未选定方案。');
   }
   return lines.join('\n').replace(/ +$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

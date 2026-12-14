@@ -1,5 +1,12 @@
 # 更新记录 / Changelog
 
+## 0.6.1
+
+- `brief` 在简报开头列出首选与其他可行方向，对比适用条件、改动和代价。用户可以按编号或名称选择，保留原推荐理由。
+- 检索结果新增 `query_terms`，可结合命中词与名次复算初筛分数。排序权重保持不变。
+
+Briefs compare viable options and keep the user's choice separate from the recommendation. Search results expose the query terms used in scoring.
+
 ## 0.6.0
 
 - `directions` 从任务约束推荐数学建模、物理学、组合数学等方向，说明变量映射和失效条件。

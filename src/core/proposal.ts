@@ -69,10 +69,10 @@ export function createProposal(project: Paths, kind: ProposalKind, idea?: string
       idea, goal: '', readings: [],
       model: { feasibility: '', variables: '', objective: '', constraints: '', assumptions: '', calibration: '', validation: '' },
       transfers: [{ domain: '', mechanism: '', adaptation: '', limit: '', evidence_refs: [] }],
-      candidates: [{ name: '', baseline: '', change: '', tradeoff: '',
+      candidates: [{ name: '', option: 'pending', best_for: '', baseline: '', change: '', tradeoff: '',
         recheck: [{ query: '', finding: '', evidence_refs: [] }],
         revision: { closest: '', overlap: '', delta: '', decision: '' }, experiment: '' }],
-      recommendation: '',
+      recommendation: '', selected_candidate: '',
     } }),
   });
   const draft = {

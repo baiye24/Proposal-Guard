@@ -25,9 +25,11 @@ description: 按需优化方案设计。跨领域筛选和精读论文，判断�
    - 用 `pg study --proposal <id> --url <论文链接>` 精确补读关键来源。材料不足时换词、查引用和后续工作，必要时提高 `--limit` 和 `--top`。开放全文不可得则记录待核实，切勿拿摘要充当全文。
 3. **逐篇精读。** 取 `articles[].file` 实际阅读完整正文，长文按章节或页连续读。核对模型与公式、数据范围、基线、关键实验、消融、负结果、局限和相关附录。图表或公式提取不清时回原始 PDF。按 `note_id` 对应 `innovation.readings[].fetch_event_id` 填定位、原理、假设、实测结果、局限和可迁移部分。分开作者结论与自己的推断。未读完的注明所读范围与缺口，下载不等于精读。按[字段说明](references/workflow.md)补齐 `prior_work` 和 `gaps`。
 4. **迁移与融合。** 在 `innovation.transfers` 说明原领域机制、变量映射和不能照搬的条件。在 `innovation.model` 写可建模性、变量、目标、约束、假设、参数估计和验证。数据不足就说明缺什么，先用简化模型或反例区分候选。能直接复用就推荐复用。有空间再比较原理不同的改进，标出新增机制和代价。
-5. **融合后重新检索。** 给每个值得推荐的候选起名，把组合后的机制、数学等价形式和可能的反例写进 `candidates[].recheck[].query`，实际运行 `pg study --proposal <id> --candidate "<名称>"`。打开新一轮最接近的原文，读方法与基线，写回 `finding`、`evidence_refs`。检索失败就标出未查项。
+5. **融合后重新检索。** 给每个有希望的候选起不同的名字，把组合后的机制、数学等价形式和可能的反例写进 `candidates[].recheck[].query`，实际运行 `pg study --proposal <id> --candidate "<名称>"`。打开新一轮最接近的原文，读方法与基线，写回 `finding`、`evidence_refs`。检索失败就标出未查项。
    - 找到相似工作时，先将它升级为基线，删除重合的创新主张。在 `revision` 写清已有部分、剩余差异、直接复用或继续改进的理由。若剩余机制变了，对新差异做针对性补查，已有工作满足目标就结束。未搜到不能证明首创。
-6. **交付方案。** 给出同等预算下的最强对照、指标、最小实验和放弃条件。在 `recommendation` 写选择，运行 `pg brief --proposal <id>` 输出 Markdown。先讲推荐与理由，再列原文出处、建模假设和未验证的收益。见[案例](references/examples.md)。
+6. **推荐并列出可选方向。** 按用户目标、硬约束、已有依据和验证成本比较候选。把满足约束、有明确改动或复用价值、能做最小验证的方向全部列出。每项填写 `best_for`、`change`、`tradeoff` 和 `experiment`。用 `option` 标记首选 `recommended`、备选 `alternative`、待判定 `pending` 或排除 `excluded`。在 `recommendation` 解释首选理由。论文的关键词分数不参与方案选择。
+   - 运行 `pg brief --proposal <id>`。回复先给建议和带编号的方向对比，再说明原文依据、建模假设、同等预算下的最强对照和放弃条件。只有一项可行就给一项。保留待判定与排除原因供查阅。见[案例](references/examples.md)。
+   - 用户可按编号或名称选择。按上次展示的表格将明确选择对应的原名写入 `innovation.selected_candidate`，保留原推荐，沿所选方向继续。未选择时不代填，也不增加确认步骤。
 
 ## 需要正式评审时
 
