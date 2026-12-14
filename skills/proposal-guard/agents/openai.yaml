@@ -1,6 +1,6 @@
 interface:
   display_name: "Proposal Guard"
-  short_description: "整理设计主张与证据，组织独立评审，核对裁决和 Git 交付"
-  default_prompt: "请用 $proposal-guard 评审本项目的设计提案，说明证据、分歧和待核实事项。"
+  short_description: "查找已有方案，跨领域借鉴方法，对比候选设计并验证改进思路"
+  default_prompt: "请用 $proposal-guard 优化我的方案。先找最接近的已有工作，跨领域寻找可借鉴的方法，复查候选组合，推荐值得验证的改进。"
 policy:
   allow_implicit_invocation: false

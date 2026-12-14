@@ -1,4 +1,35 @@
-# 用本地证据填写提案
+# 从想法到方案
+
+以下示例用 `pg` 表示 Skill 的 `node "<Skill 目录>/scripts/run.mjs"`。设计题目是「一万条记忆只能复查 50 条，怎样发现过期内容？」。
+
+```sh
+pg start --idea "每次限查 50 条，减少编程助手使用过期记忆的次数"
+pg search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
+```
+
+先找同类方法。比如 [EA-Graph](https://arxiv.org/abs/2608.04278) 已经研究上游变动对旧结论的影响，不能笼统地把追踪依赖当作新意。再借鉴[增量构建](https://bazel.build/reference/skyframe)与[分层抽样](https://www150.statcan.gc.ca/n1/edu/power-pouvoir/ch13/prob/5214899-eng.htm)。对比两个方向：把预算全给最可能过期的记忆，或留部分名额检查依赖图遗漏的记忆。
+
+在已有的 `research.json` 中填写 `prior_work`、`gaps` 和 `innovation`。下面只示范一条候选，数字是待验证的分配假设。实际补查后把结果写进 `finding`，将选用原文的快照事件填入 `evidence_refs`。
+
+```json
+{
+  "name": "抽查依赖图之外的记忆",
+  "baseline": "按风险顺序复查前 50 条",
+  "change": "先查前 40 条，另从未标为受影响的记忆中按模块分层抽 10 条",
+  "tradeoff": "可能漏掉风险排名第 41 到 50 的过期记忆",
+  "recheck": [
+    { "query": "agent memory invalidation verification budgets", "finding": "", "evidence_refs": [] }
+  ],
+  "experiment": "对同一批历史变更回放，对照全量核验结果。在各查 50 条的预算下，若漏掉的过期记忆没有减少，保留原方案。"
+}
+```
+
+```sh
+pg search --query "agent memory invalidation verification budgets" --query "regression test selection random sampling dependency"
+pg brief --proposal <id>
+```
+
+## 用本地证据填写提案
 
 从目标项目运行。下方 `pg` 是入口命令的简写。尖括号内容由实际输入替换，JSON 中的示意文本不能充当真实记录。
 

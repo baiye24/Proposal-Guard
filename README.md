@@ -2,7 +2,7 @@
   <p>
     <picture>
       <source media="(max-width: 640px)" srcset="assets/proposal-guard-banner-mobile.jpg">
-      <img src="assets/proposal-guard-banner.png" alt="Proposal Guard 逐条核对设计提案的证据。可按需调用 $proposal-guard，也可独立使用 CLI 或启用可选 Hook。" width="100%">
+      <img src="assets/proposal-guard-banner.png" alt="Proposal Guard 先查已有方案，跨领域寻找创新思路。支持按需调用 Skill、独立 CLI 和可选 Hook。" width="100%">
     </picture>
   </p>
   <p>
@@ -26,7 +26,9 @@
 
 # Proposal Guard
 
-Proposal Guard 0.4.0 是一个按需调用的设计提案 Skill。它把关键主张与原文、标注和证伪条件关联起来，让评审者检查同一份冻结材料，并保留裁决依据。需要交付代码时，再核对 Git 暂存树和实际提交。
+**Proposal Guard 帮你在已有成果上设计更好的方案。** 给它一个想法，Skill 会先查相近的项目和论文，再跨领域寻找能借用的方法。组合出候选方案后，它会换一组关键词再查一次，把已有工作、借鉴之处和待验证的改进分开写清楚。
+
+如果现有方案就能解决问题，直接建议复用。有改进空间时，给出候选方案、取舍和最小对照实验。你可以先拿到一份设计简报，再决定是否需要独立评审。
 
 **日常使用只需 Node.js 22+ 和完整的 [Skill 目录](skills/proposal-guard)。** 内含已打包的提案命令及 YAML 解析器，无需全局 CLI。可以独立运行命令，也可以另行启用 Claude Code、Codex、DeepSeek Harness 或 Antigravity 的 [宿主 Hook](#可选宿主-hook)。
 
@@ -92,41 +94,50 @@ node dist/cli.js install-skill
 
 ## 快速开始
 
-在目标项目中打开新的 Codex 会话，显式调用 Skill。以下示例只要求设计。
+在目标项目里新开 Codex 会话，说清目标和最难解决的约束。
 
 ```text
-$proposal-guard 请根据本项目源码和测试，为空输入处理写一份设计提案。
-先列出关键不确定性。缺少独立标注或评审时保留草稿，说明下一步需要什么。
+$proposal-guard 编程助手存了 1 万条记忆，每次更新只能复查 50 条。
+依赖关系有遗漏时，怎样减少过期记忆被继续使用的次数？
+先查同类方案，再从增量构建、推荐系统和抽样调查里找办法。
+比较候选方案，补查组合是否已有先例，推荐一个值得做的实验。
 ```
 
-也可直接运行独立入口。以下命令在**目标项目**中执行，用实际绝对路径和返回的 ID 替换占位符。
+例如，可以比较“按风险查前 50 条”和“先查前 40 条，再从名单外分层抽 10 条”。在同一批历史变更上回放，看各自漏掉多少条过期记忆。这里的分配比例是待验证的设想。[查看完整示例](skills/proposal-guard/references/examples.md)
+
+**直接使用 CLI** 时，在目标项目运行下面两条命令。
 
 ```sh
-node "<Skill 绝对路径>/scripts/run.mjs" status
-node "<Skill 绝对路径>/scripts/run.mjs" start --kind design
-node "<Skill 绝对路径>/scripts/run.mjs" status --proposal "<id>"
+node "<Skill 绝对路径>/scripts/run.mjs" start --idea "有限预算下发现过期记忆"
+node "<Skill 绝对路径>/scripts/run.mjs" search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
 ```
 
-`start` 写入 `research.json` 和 `designs/design.yaml` 两份模板，返回 `state.proposal_id`、`research`、`designs` 和 `design`。请保存 ID，后续命令带上 `--proposal <id>`，尤其是有多个活动提案或查询已结束提案时。项目数据保存在 `.proposal-guard/`，建议将其排除在版本控制之外。Git 工作树内使用工作树根目录，纯设计也可在普通目录进行。
+`start` 返回 `state.proposal_id`、`research.json` 和 `designs/design.yaml` 的路径。使用 Skill 时由智能体查阅资料、比较方案并填写调研记录。单用 CLI 时，按[字段说明](docs/workflow.md)填写 `research.json`，再导出 Markdown 简报。
+
+```sh
+node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal "<id>"
+```
+
+`search` 只把指定检索词发给 [OpenAlex](https://help.openalex.org/api/)，请使用公开关键词并打开来源核对原文。离线任务可用不带参数的 `start` 并导入本地材料。提案保存在工作树根目录下的 `.proposal-guard/`，非 Git 项目使用当前目录。
 
 ## 工作流
 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="assets/proposal-guard-overview-mobile.jpg">
-    <img src="assets/proposal-guard-overview.jpg" alt="调研取证、设计提案、至少两位评审者独立评审、记录裁决。提案获批且用户授权后，可核对 Git 交付。" width="100%">
+    <img src="assets/proposal-guard-overview.jpg" alt="检索已有方案，跨领域借鉴，设计候选方案，再检索与验证。需要时进入独立评审。" width="100%">
   </picture>
 </p>
 
 | 阶段 | 操作 | 产物 |
 | --- | --- | --- |
-| 1. 调研 | 选择 `local`、`comparative` 或 `literature`。记录不确定性、已有工作与空白，运行 `advance --to design`。 | `research.json`、来源快照 |
-| 2. 设计 | 填写 `sources`、`evidence`、`claims`、`artifacts` 和 `review_contract`。逐轴给出引句、支持理由、适用条件与反例，关键主张还需可执行的证伪实验。 | `designs/design.yaml` |
-| 3. 独立评审 | `review` 校验设计并冻结设计包、研究记录与引用证据。至少两位非作者评审者在不同会话中，依据 `review-instructions.md` 各自检查全部关键主张并填写十维评审矩阵。 | `review_dir` 下的材料与评审 JSON |
+| 1. 对比调研 | 找出最相似的工作，记录与原方案重合和不同的地方。跨领域寻找可迁移的方法，说明适用条件。 | `research.json`、来源快照 |
+| 2. 方案设计 | 比较候选改进和代价，换词检索组合是否已有先例，写出最小实验。随时运行 `brief`。 | Markdown 设计简报 |
+| 3. 独立评审 | 需要正式评审时，运行 `advance --to design` 并写好 `designs/design.yaml`。`review` 校验设计并冻结设计包、研究记录与引用证据。至少两位非作者评审者在不同会话中，依据 `review-instructions.md` 各自检查全部关键主张并填写十维评审矩阵。 | `review_dir` 下的材料与评审 JSON |
 | 4. 裁决 | 用 `review-report --summary` 检查 `report.validation` 和未结问题。需要汇总处置时填写 `chair.json`，再用 `verdict` 明确记录决定。 | 裁决和完整评审报告 |
 | 5. 可选交付 | 仅实施提案需要 Git。获得有效批准和用户授权后实施，核对暂存区，运行 `verify --final`。提交后通过宿主回执或 `complete` 对账。 | 提交与暂存树的核对结果 |
 
-每条证据都需要两位标注者在不同会话中分别运行 `evidence read`，记录全文交付范围。每条主张也需两位非作者标注，其读取记录要覆盖引用的证据。评审者只能引用相应主张列出的证据。**参与者不足时，保留草稿或待评审批次，列出尚缺的材料和人员。** 不要用虚构 ID 补足人数。
+**正式评审前**，每条证据都需要两位标注者在不同会话中分别运行 `evidence read`，记录全文交付范围。每条主张也需两位非作者标注，其读取记录要覆盖引用的证据。评审者只能引用相应主张列出的证据。**参与者不足时，保留草稿或待评审批次，列出尚缺的材料和人员。** 不要用虚构 ID 补足人数。
 
 [工作流与字段说明](docs/workflow.md)和[本地证据示例](skills/proposal-guard/references/examples.md)介绍如何从一段源码生成摘录、填写标注并送审。
 
@@ -136,7 +147,9 @@ node "<Skill 绝对路径>/scripts/run.mjs" status --proposal "<id>"
 
 | 命令 | 作用 |
 | --- | --- |
-| `start [--kind design\|implementation]` | 创建提案和模板，默认 `design` |
+| `start [--idea <问题>] [--kind design\|implementation]` | 带想法时初始化对比调研，省略时使用原有本地模板 |
+| `search --query <检索式> [--query <检索式> ...]` | 并行检索 OpenAlex，独立于提案 |
+| `brief --proposal <id>` | 将当前调研输出为 Markdown 简报 |
 | `status [--proposal <id>]` | 列出提案，或检查单个提案的裁决有效性与受影响的依赖 |
 | `evidence import --file <file> [--url <url>]` | 从调用目录导入文件。项目内文件可省略 URL，或提供匹配的本机 `file:` 地址，记录项目相对路径和快照哈希 |
 | `evidence fetch --url <url>` | 抓取来源响应，记录取得过程 |

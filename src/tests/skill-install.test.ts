@@ -32,6 +32,35 @@ function sandbox(t: TestContext) {
   return { root, home, codex, project, cwd, run, ok };
 }
 
+test('跨领域设计可在独立 Skill 中起草并用 CLI 导出带出处的简报，无需送审', t => {
+  const { cwd, run, ok } = sandbox(t);
+  const entry = path.join(skill, 'scripts', 'run.mjs');
+  const idea = '有限预算下如何发现遗漏？';
+  const start = ok(entry, 'start', '--idea', idea);
+  const id = start.state.proposal_id;
+  const research = JSON.parse(fs.readFileSync(start.research, 'utf8'));
+  assert.equal(research.depth, 'comparative');
+  assert.equal(research.innovation.idea, idea);
+  fs.writeFileSync(path.join(cwd, '抽样笔记.txt'), '按模块分层抽查');
+  const source = ok(entry, 'evidence', 'import', '--file', '抽样笔记.txt', '--proposal', id).source;
+  Object.assign(research.innovation.transfers[0], {
+    domain: '抽样调查', mechanism: '分层抽查', evidence_refs: [source.fetch_event_id],
+  });
+  Object.assign(research.innovation.candidates[0], {
+    name: '保留探索配额', change: '按模块抽样', recheck: [{ query: 'stratified sampling', finding: '有类似机制' }],
+    experiment: '固定复查总数比较遗漏量',
+  });
+  research.innovation.recommendation = '先回放一周变更';
+  fs.writeFileSync(start.research, JSON.stringify(research));
+  const brief = run(entry, 'brief', '--proposal', id);
+  assert.equal(brief.status, 0, brief.stderr);
+  assert.equal(brief.stdout, run(cli, 'brief', '--proposal', id).stdout);
+  for (const part of [idea, '抽样调查', '抽样笔记.txt', '保留探索配额', '有类似机制', '固定复查总数', '先回放一周变更']) {
+    assert.ok(brief.stdout.includes(part), part);
+  }
+  assert.equal(ok(entry, 'status', '--proposal', id).state.stage, 'research');
+});
+
 test('默认只在 CODEX_HOME 下安装，重复安装和卸载均幂等', t => {
   const { project, home, codex, ok } = sandbox(t);
   const target = path.join(codex, 'skills', 'proposal-guard');

@@ -54,7 +54,7 @@ export function recoverProposal(paths: Paths, id: string): ProjectState {
   return state;
 }
 
-export function createProposal(project: Paths, kind: ProposalKind) {
+export function createProposal(project: Paths, kind: ProposalKind, idea?: string) {
   const id = uuid();
   const paths = proposalPaths(project.root, id);
   const state: ProjectState = {
@@ -62,11 +62,19 @@ export function createProposal(project: Paths, kind: ProposalKind) {
   };
   fs.mkdirSync(paths.designs, { recursive: true, mode: 0o700 });
   writeJson(paths.research, {
-    proposal_id: id, depth: 'local', rationale: '',
-    uncertainties: [{ question: '', fetch_event_ids: [], resolution: '' }], prior_work: [], gaps: [],
+    proposal_id: id, depth: idea ? 'comparative' : 'local', rationale: '',
+    uncertainties: [{ question: idea ? '最接近的现有方案能否直接满足目标？' : '', fetch_event_ids: [], resolution: '' }],
+    prior_work: [], gaps: [],
+    ...(idea && { innovation: {
+      idea, goal: '',
+      transfers: [{ domain: '', mechanism: '', adaptation: '', limit: '', evidence_refs: [] }],
+      candidates: [{ name: '', baseline: '', change: '', tradeoff: '',
+        recheck: [{ query: '', finding: '', evidence_refs: [] }], experiment: '' }],
+      recommendation: '',
+    } }),
   });
   const draft = {
-    design: { title: '', version: '1', problem: '', method: '', scope: '', non_goals: [] },
+    design: { title: '', version: '1', problem: idea ?? '', method: '', scope: '', non_goals: [] },
     sources: [], evidence: [],
     claims: [{
       id: 'C1', text: '', author: '', load_bearing: true, depends_on: [],

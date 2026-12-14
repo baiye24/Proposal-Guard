@@ -123,7 +123,10 @@ export function freezeReviewInputs(paths: Paths, state: ReviewState, designBytes
     const id = object(record.payload).fetch_event_id;
     return record.kind === 'evidence.read' && typeof id === 'string' && references.has(id);
   }) };
-  const files = [designBytes, researchBytes, jsonBytes(manifest), Buffer.from(instructions)];
+  const guidance = research.innovation
+    ? instructions + '\n在 novelty、alternatives 和 falsification 中对照 research.json 的 innovation 逐项说明：哪些已有先例，跨领域方法的适用条件是否成立，候选组合补查发现了什么，和直接复用相比可测的改进是什么。把未查到、未验证与已有证据分开。\n'
+    : instructions;
+  const files = [designBytes, researchBytes, jsonBytes(manifest), Buffer.from(guidance)];
   const inputDigest = materialDigest(files);
   if (fs.existsSync(directory)) {
     const frozen = readFrozenReviewInputs(paths, state);

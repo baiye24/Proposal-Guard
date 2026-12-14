@@ -1,22 +1,30 @@
 ---
 name: proposal-guard
-description: 按需创建、继续或复核循证设计提案，组织证据标注与独立评审，生成裁决并核对可选 Git 交付。Use when the user requests Proposal Guard, an evidence-backed design proposal with structured review, or work on a registered proposal. Skip routine edits and ordinary questions.
+description: 按需优化方案设计。查找已有项目与论文，跨领域寻找可迁移的方法，组合候选方案并二次检索，指出具体改进和最小实验。Use Proposal Guard for prior work searches, cross-domain ideation, design proposals, independent reviews and optional Git delivery. Skip routine edits.
 ---
 
 # Proposal Guard
 
 从用户的目标项目目录运行 Node.js 22+。使用本文件所在目录中的 `scripts/run.mjs` 的绝对路径，保留调用方工作目录。以下以 `pg` 表示 `node "<本 Skill 目录>/scripts/run.mjs"`。无需全局 CLI、联网安装或宿主 Hook。普通讨论和只读复核不创建提案，不自动安装插件。
 
-## 选择任务
+## 先交付可用的设计
 
-- 先用 `pg status` 查已有记录。若宿主已绑定，沿用其提案 ID。多项匹配且无法确定时让用户选择。后续每条命令均附 `--proposal <id>`，包括结案后查询。
+- 新想法或改进方案默认用 `pg start --idea "<问题与约束>"`，从返回结果保存 `state.proposal_id`、`research` 和 `design` 路径。仅要求本地分析时用 `pg start`。用户还要求实现和 Git 交付时才加 `--kind implementation`。
+- 继续已有提案时先用 `pg status` 找到对应记录。宿主已绑定时沿用其 ID。除独立检索 `search` 外，后续提案命令附 `--proposal <id>`。
 - 只复核已有提案时运行 `pg status --proposal <id>`。分别说明历史裁决、`design_approval.current`、过期依据和交付结果。按需读取 `review-report --summary`，不为查看结果更改状态。
-- 新建时默认 `pg start --kind design`。仅当用户要求实现和 Git 交付时用 `implementation`。保存返回的 `state.proposal_id`、`research` 和 `design`。按已有状态继续，保留已有材料。
-- 只要草稿或暂时没有独立参与者时，交付已完成内容、未解决问题、实际文件位置和继续所需条件。不要编造评审者、会话、阅读行为、证据地址或裁决。
+- 目标是给出能采用的方案。只要思路或设计时，完成下面的方案简报即可。无需等待正式标注、审批或安装 Hook。已有方法满足目标时，直接给复用方案和适用边界。
 
-## 研究和设计
+## 设计与创新
 
-1. 依据关键不确定性选择 local、comparative 或 literature。按 [工作流](references/workflow.md) 填写研究模板。导入本地文件用 `pg evidence import --file <路径>`，可附真实来源 URL。保存返回的 source 和 fetch_event_id。研究准备好后运行 `pg advance --to design`。
+1. **查已有方案。** 先拆出目标指标、限制条件和现有做法。换用同义词、中英文名称与机制描述找最接近的论文、开源项目或产品。用宿主搜索查看项目和原始资料，用 `pg search --query "<领域一的检索式>" --query "<领域二的检索式>"` 并行搜 OpenAlex。只向外部服务发送公开关键词。仅本地或禁止联网时改用本地材料。
+2. **找出差距。** 打开候选原文，选择最接近的工作做对照，用 `pg evidence fetch --url <url>` 或 `pg evidence import --file <路径>` 留下来源。按[工作流](references/workflow.md)填写 `prior_work` 与 `gaps`，标明重合点、已有能力、限制和原文位置。分清原作者指出的局限与本次推断。搜索结果标题只是线索。
+3. **跨领域找办法。** 把问题概括为「在什么约束下，优化什么指标」，同时搜索几个解决类似矛盾的不同领域，优先包含一个行业外的方向。给每个方向单独写检索词。把机制、可借用的部分和条件不成立时的失败原因记入 `innovation.transfers`。领域由问题决定，避免生搬硬套。
+4. **形成候选并复查。** 以最强的现有方案为基线，优先提出两条原理不同的改进路径。逐条写明沿用了什么、改了什么、代价与验证方法。把组合后的机制换个说法再实际检索，将查询和发现记入 `candidates[].recheck`。找到先例就更新基线、缩小改进范围或改为复用。无法检索的内容标为待查，未找到不代表首创。
+5. **给出推荐。** 将取舍写入 `innovation.recommendation`，用 `pg brief --proposal <id>` 输出 Markdown。向用户先讲建议与理由，再展示已有工作、跨领域来源、候选差异和最小对照实验。给出同等预算下的基线、指标和放弃条件。未实测的收益写作假设。参考[设计示例](references/examples.md)。
+
+## 需要正式评审时
+
+1. 依据关键不确定性选择 local、comparative 或 literature。研究准备好后运行 `pg advance --to design`。将所选方案写入设计包，未证实的改进标为假设。缺少独立参与者时保留草稿，说明现有结论和缺口，不编造身份或评审。
 2. 用 `pg evidence excerpt` 定位原文和引句，按 [填表示例](references/examples.md) 组织五轴力度、论据、反例、依赖和可证伪条件。每条证据恰好两人标注，不同会话的标注者各自执行 `pg evidence read` 并核对全文。每条主张也须恰好两位非作者标注者，各自的读记录覆盖所有引用证据。摘录不代替阅读。
 3. 在返回的设计路径完成设计包。运行 `pg review` 冻结输入，保存 `review_dir`、`review_batch`、`design_hash` 和 `input_digest`。若不满足校验，先说明证据或标注缺口，保留原始判断。
 

@@ -5,6 +5,8 @@ import {
   captureDesignManifest, completeDelivery, currentDesignVerdict, hasLimitationScope, reconcileDelivery, staleDependencies,
 } from './core/approval.js';
 import { Ledger } from './core/ledger.js';
+import { designBrief } from './core/brief.js';
+import { searchWorks } from './core/search.js';
 import { validateDesign } from './core/design.js';
 import { evidenceCommand, evidenceMetadata, fetchEvidenceSource, parseEvidenceOptions, saveEvidence, validateResearch } from './core/evidence.js';
 import { loadHealth } from './core/health.js';
@@ -110,10 +112,23 @@ export async function runProposalCommand(): Promise<void> {
     throw new Error('独立 Skill 不管理宿主或安装配置，请使用完整版 proposal-guard CLI。');
   }
   if (command === '--help' || command === 'help') {
-    print({ commands: ['start --kind design|implementation', 'status', 'evidence import|fetch|read|excerpt',
+    print({ commands: ['start [--idea <problem>] [--kind design|implementation]', 'search --query <text> [--query <text> ...]', 'brief', 'status', 'evidence import|fetch|read|excerpt',
       'advance --to design', 'review', 'review-report [--summary]', 'verdict --status approved|limited|revise|blocked [--limitation <text>]',
       'verify --final', 'complete', 'reset --confirm --reason <text>', 'pause', 'resume', 'cancel', 'archive', 'recover', 'attach'],
       selector: '--proposal <id>' });
+    return;
+  }
+  if (command === 'search') {
+    const queries: string[] = [];
+    for (let i = 1; i < argv.length; i += 2) {
+      if (argv[i] !== '--query' || !argv[i + 1] || argv[i + 1]!.startsWith('--')) {
+        throw new Error('用法：search --query <检索式> [--query <检索式> ...]');
+      }
+      queries.push(argv[i + 1]!);
+    }
+    const result = await searchWorks(queries);
+    print(result);
+    if (result.results.every(row => row.error)) process.exitCode = 1;
     return;
   }
   // Excerpt values can be verbatim CLI documentation, including "--proposal".
@@ -158,7 +173,7 @@ export async function runProposalCommand(): Promise<void> {
       const kind = flag('--kind') ?? 'design';
       if (kind !== 'design' && kind !== 'implementation') throw new Error('--kind 必须是 design 或 implementation');
       if (flag('--session-id') && hostArg() === 'all') throw new Error('绑定需要 --host <宿主>');
-      const { paths, state } = createProposal(project, kind);
+      const { paths, state } = createProposal(project, kind, flag('--idea')?.trim());
       if (flag('--session-id')) bind(project, state);
       print({ state, research: paths.research, designs: paths.designs, design: path.join(paths.designs, 'design.yaml') });
       return;
@@ -166,6 +181,9 @@ export async function runProposalCommand(): Promise<void> {
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);
     if (state.blocked_reason === 'paused' && !['status', 'resume', 'cancel', 'review-report'].includes(command)) throw new Error('提案已暂停，请先运行 resume');
     switch (command) {
+      case 'brief':
+        process.stdout.write(designBrief(paths, state.proposal_id!));
+        break;
       case 'status': {
         let current = false;
         let reason: string | undefined;

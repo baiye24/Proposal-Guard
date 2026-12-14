@@ -1,5 +1,13 @@
 # 更新记录 / Changelog
 
+## 0.5.0
+
+- Skill 默认从已有工作出发，跨领域借鉴、比较候选、补查组合并设计最小实验。设计草稿可直接交付，独立评审与 Git 交付按需进行。
+- `start --idea` 初始化对比调研，`search` 并行查询 OpenAlex，`brief` 输出带来源的 Markdown。跨领域来源和二次检索引用随正式评审冻结。
+- 中英文 README、独立 Skill 示例、桌面和移动版配图同步更新。保留原有本地流程、CLI 和可选 Hook。
+
+Start from prior work, borrow mechanisms across fields, recheck candidate designs and export a Markdown brief. The portable Skill and CLI now support `start --idea`, parallel OpenAlex `search` and `brief`.
+
 ## 0.4.0
 
 - 独立 Skill 内含可移动的 Node.js 22+ 运行时脚本、YAML 依赖、填表示例与工作流。新增 `install-skill` 和 `uninstall-skill`，默认不配置宿主 Hook。完整版 CLI 和四个可选宿主适配器继续提供。

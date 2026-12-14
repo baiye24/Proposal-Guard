@@ -2,7 +2,7 @@
   <p>
     <picture>
       <source media="(max-width: 640px)" srcset="assets/proposal-guard-banner-en-mobile.jpg">
-      <img src="assets/proposal-guard-banner-en.png" alt="Proposal Guard reviews design proposals against their sources. Invoke $proposal-guard on demand, run the standalone CLI or enable optional hooks." width="100%">
+      <img src="assets/proposal-guard-banner-en.png" alt="Proposal Guard. Study prior work and adapt ideas across fields with an on-demand Skill, standalone CLI and optional hooks." width="100%">
     </picture>
   </p>
   <p>
@@ -26,7 +26,9 @@
 
 # Proposal Guard
 
-Proposal Guard 0.4.0 is an on-demand Skill for design proposals. It links key claims to source text, annotations and conditions that would disprove them. Reviewers work from the same frozen material, and the verdict preserves the basis for the decision. If the work includes a code delivery, a separate check compares the staged Git tree with the actual commit.
+**Proposal Guard helps turn an idea into a design you can compare with existing work.** The Skill finds the closest projects and papers, looks for useful methods in other fields, then searches again for each proposed combination. The resulting brief separates prior work, borrowed methods and improvements that still need testing.
+
+If an existing solution meets the goal, the Skill recommends reusing it. When there is a gap, it proposes alternatives, explains their costs and suggests a small experiment against the strongest baseline.
 
 **Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
 
@@ -92,41 +94,50 @@ The installer returns `target` and `status`. Choose one of the following scopes.
 
 ## Quick start
 
-Open a new Codex session in the target project and invoke the Skill explicitly. This example requests a design only.
+Open Codex in your project. Describe the goal and the constraint that makes the problem difficult.
 
 ```text
-$proposal-guard Use this project's code and tests to propose how to handle empty input.
-List the key uncertainties first. If independent annotations or reviews are missing, keep a draft and explain what is needed next.
+$proposal-guard My coding agent stores 10,000 memories. I can recheck only 50 per update.
+How can I catch stale memories when dependency tracking misses a change?
+Compare existing approaches and borrow ideas from incremental builds and survey sampling.
+Recheck the proposed combinations and recommend a design with a small experiment.
 ```
 
-You can also run the standalone entry point. Run these commands in **the target project**, replacing the placeholders with the actual absolute path and returned proposal ID.
+For example, compare checking the 50 highest-risk items with checking the top 40 plus a stratified sample of 10 from outside the dependency graph's affected set. Replay the same changes and count stale items missed. This is a hypothesis to test. [Worked example](skills/proposal-guard/references/examples.md)
+
+**Using the CLI directly** from the target project
 
 ```sh
-node "<absolute-skill-path>/scripts/run.mjs" status
-node "<absolute-skill-path>/scripts/run.mjs" start --kind design
-node "<absolute-skill-path>/scripts/run.mjs" status --proposal "<id>"
+node "<absolute-skill-path>/scripts/run.mjs" start --idea "Find stale memories under a fixed budget"
+node "<absolute-skill-path>/scripts/run.mjs" search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
 ```
 
-`start` writes templates for `research.json` and `designs/design.yaml` and returns `state.proposal_id`, `research`, `designs` and `design`. Save the ID and pass `--proposal <id>` to subsequent commands, especially when multiple proposals are active or a proposal has ended. Keep the project's `.proposal-guard/` data out of version control. Inside a Git worktree the root is used. Design-only work also runs in an ordinary directory.
+`start` returns the proposal ID in `state.proposal_id` and paths to `research.json` and `designs/design.yaml`. The agent fills out the research when you use the Skill. In the CLI, edit the [research fields](docs/workflow.md) yourself, then export the Markdown brief.
+
+```sh
+node "<absolute-skill-path>/scripts/run.mjs" brief --proposal "<id>"
+```
+
+Only explicit search terms go to [OpenAlex](https://help.openalex.org/api/). Use public terms and follow the links to read the sources. For offline work use `start` without an idea and import local material. Data stays in `.proposal-guard/` at the worktree root or in the current directory outside Git.
 
 ## Workflow
 
 <p>
   <picture>
     <source media="(max-width: 640px)" srcset="assets/proposal-guard-overview-en-mobile.jpg">
-    <img src="assets/proposal-guard-overview-en.jpg" alt="Research, design, independent review by at least two reviewers, then a verdict. Optional Git verification follows approval and user authorization." width="100%">
+    <img src="assets/proposal-guard-overview-en.jpg" alt="Find prior work, look across fields, draft alternatives, then recheck and test them. Independent review can follow." width="100%">
   </picture>
 </p>
 
 | Stage | Action | Output |
 | --- | --- | --- |
-| 1. Research | Choose `local`, `comparative` or `literature`. Record uncertainties, prior work and gaps, then run `advance --to design`. | `research.json` and source snapshots |
-| 2. Design | Fill in `sources`, `evidence`, `claims`, `artifacts` and `review_contract`. Include quotes, warrants, scope and counter-evidence for each relevant axis. Each key claim needs an executable falsification test. | `designs/design.yaml` |
-| 3. Independent review | `review` validates and freezes the design pack, research record and cited evidence. At least two reviewers other than the author work in separate sessions. Each follows `review-instructions.md`, assesses every key claim and fills in a ten-dimension matrix. | Frozen inputs and review JSON in `review_dir` |
+| 1. Research | Compare the closest existing work and record overlaps, differences and transferable mechanisms. | `research.json` and source snapshots |
+| 2. Design | Propose alternatives, search for similar combinations, compare costs and design a test. Run `brief` at any point. | Markdown design brief |
+| 3. Independent review | For formal review, run `advance --to design` and complete `designs/design.yaml`. `review` validates and freezes the design pack, research record and cited evidence. At least two reviewers other than the author work in separate sessions. Each follows `review-instructions.md`, assesses every key claim and fills in a ten-dimension matrix. | Frozen inputs and review JSON in `review_dir` |
 | 4. Verdict | Inspect `report.validation` and open findings with `review-report --summary`. Record any joint dispositions in `chair.json`, then use `verdict` to make an explicit decision. | Verdict and complete review report |
 | 5. Optional delivery | Only implementation proposals require Git. With valid approval and user authorization, implement the change, inspect the index and run `verify --final`. After committing, reconcile via a host receipt or `complete`. | A comparison of the commit with the staged tree |
 
-Each evidence item requires two annotators to run `evidence read` in separate sessions, recording the byte range delivered. Each claim also needs two non-author annotations whose read records cover the cited evidence. Reviewers may cite only evidence listed for the relevant claim. **If there are too few participants, keep the draft or pending review batch and list the missing materials and roles.** Never invent IDs to meet the required count.
+**For formal review**, each evidence item requires two annotators to run `evidence read` in separate sessions, recording the byte range delivered. Each claim also needs two non-author annotations whose read records cover the cited evidence. Reviewers may cite only evidence listed for the relevant claim. **If there are too few participants, keep the draft or pending review batch and list the missing materials and roles.** Never invent IDs to meet the required count.
 
 The [workflow and field reference](docs/workflow.md) and [local evidence example](skills/proposal-guard/references/examples.md) show how to extract a passage of code, annotate it and submit it for review.
 
@@ -136,7 +147,9 @@ These proposal commands work with both `node "<absolute-skill-path>/scripts/run.
 
 | Command | Effect |
 | --- | --- |
-| `start [--kind design\|implementation]` | Create a proposal and templates. Defaults to `design` |
+| `start [--idea <problem>] [--kind design\|implementation]` | Start comparative research with an idea or local work without one |
+| `search --query <text> [--query <text> ...]` | Query OpenAlex in parallel, independently of any proposal |
+| `brief --proposal <id>` | Print a Markdown brief from the current research |
 | `status [--proposal <id>]` | List proposals or inspect one proposal's approval validity and affected dependencies |
 | `evidence import --file <file> [--url <url>]` | Resolve the file from the calling directory. For project files omit the URL or supply a matching local `file:` URL. Both store a project-relative path and snapshot hash |
 | `evidence fetch --url <url>` | Capture a source response and its retrieval record |

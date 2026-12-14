@@ -6918,14 +6918,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs9 = this.flowScalar(this.type);
+              const fs10 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs9, sep: [] });
+                map.items.push({ start, key: fs10, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs9);
+                this.stack.push(fs10);
               } else {
-                Object.assign(it, { key: fs9, sep: [] });
+                Object.assign(it, { key: fs10, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7053,13 +7053,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs9 = this.flowScalar(this.type);
+              const fs10 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs9, sep: [] });
+                fc.items.push({ start: [], key: fs10, sep: [] });
               else if (it.sep)
-                this.stack.push(fs9);
+                this.stack.push(fs10);
               else
-                Object.assign(it, { key: fs9, sep: [] });
+                Object.assign(it, { key: fs10, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7368,7 +7368,7 @@ var require_dist = __commonJS({
 });
 
 // src/commands.ts
-import fs8 from "node:fs";
+import fs9 from "node:fs";
 import path7 from "node:path";
 
 // src/core/approval.ts
@@ -8046,10 +8046,16 @@ function rows(value) {
 }
 function researchEvidenceIds(input) {
   const research = object(input);
+  const innovation = object(research.innovation);
+  const references = [
+    ...rows(research.gaps),
+    ...rows(innovation.transfers),
+    ...rows(innovation.candidates).flatMap((candidate) => rows(candidate.recheck))
+  ];
   return [...new Set([
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
     ...rows(research.uncertainties).flatMap((item) => Array.isArray(item.fetch_event_ids) ? item.fetch_event_ids : []),
-    ...rows(research.gaps).flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
+    ...references.flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
     ...rows(research.upstream_artifacts).map((item) => item.fetch_event_id),
     object(research.search).fetch_event_id,
     object(research.skill).fetch_event_id
@@ -8787,7 +8793,8 @@ function freezeReviewInputs(paths, state, designBytes) {
     const id = object(record.payload).fetch_event_id;
     return record.kind === "evidence.read" && typeof id === "string" && references.has(id);
   }) };
-  const files = [designBytes, researchBytes, jsonBytes(manifest), Buffer.from(instructions)];
+  const guidance = research.innovation ? instructions + "\n在 novelty、alternatives 和 falsification 中对照 research.json 的 innovation 逐项说明：哪些已有先例，跨领域方法的适用条件是否成立，候选组合补查发现了什么，和直接复用相比可测的改进是什么。把未查到、未验证与已有证据分开。\n" : instructions;
+  const files = [designBytes, researchBytes, jsonBytes(manifest), Buffer.from(guidance)];
   const inputDigest = materialDigest(files);
   if (fs5.existsSync(directory)) {
     const frozen2 = readFrozenReviewInputs(paths, state);
@@ -9427,6 +9434,114 @@ function completeDelivery(paths, state) {
   };
 }
 
+// src/core/brief.ts
+import fs7 from "node:fs";
+function designBrief(paths, id) {
+  const research = JSON.parse(fs7.readFileSync(paths.research, "utf8"));
+  const draft = research.innovation;
+  const sources = snapshotsById(evidenceRecords(paths.root, id));
+  const cite = (refs2 = []) => refs2.map((ref) => {
+    const source = object(sources.get(ref)?.payload);
+    return source.url ?? source.local_path ?? ref;
+  }).join("、");
+  const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || "", "", "## 已有方案与可改进之处"];
+  for (const work of research.prior_work ?? []) {
+    lines.push(
+      "",
+      "### " + (work.name || work.fetch_event_id),
+      work.comparison,
+      work.relevance,
+      work.limitations,
+      "来源　" + cite([work.fetch_event_id])
+    );
+  }
+  for (const gap of research.gaps ?? []) {
+    lines.push(
+      "",
+      "**" + (gap.source === "authors_admit" ? "原作者指出" : "本次推断") + "**　" + gap.description,
+      gap.why_it_matters,
+      cite(gap.evidence_refs)
+    );
+    for (const near of gap.closest_work ?? []) {
+      lines.push("- " + near.work_id + "（" + near.locator + "）　重合点　" + near.overlap + "　差异　" + near.difference);
+    }
+  }
+  if (draft) {
+    lines.push("", "## 跨领域借鉴");
+    for (const item of draft.transfers ?? []) {
+      if (item.domain) lines.push(
+        "",
+        "### " + item.domain,
+        item.mechanism,
+        "迁移方式　" + item.adaptation,
+        "适用边界　" + item.limit,
+        cite(item.evidence_refs)
+      );
+    }
+    lines.push("", "## 候选方案与二次检索");
+    for (const candidate of draft.candidates ?? []) {
+      if (!candidate.name) continue;
+      lines.push(
+        "",
+        "### " + candidate.name,
+        "- 对照方案　" + candidate.baseline,
+        "- 改动　" + candidate.change,
+        "- 代价　" + candidate.tradeoff
+      );
+      for (const row of candidate.recheck ?? []) {
+        if (row.query) lines.push("- 补查「" + row.query + "」　" + (row.finding || "待查") + " " + cite(row.evidence_refs));
+      }
+      lines.push("- 对照实验　" + (candidate.experiment || "待设计"));
+    }
+    lines.push("", "## 建议", "", draft.recommendation || "尚未选定方案。");
+  }
+  return lines.join("\n").replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+}
+
+// src/core/search.ts
+async function searchWorks(queries, request = fetch) {
+  const seen = /* @__PURE__ */ new Set();
+  const results = [];
+  for (const raw of queries) {
+    const query = raw.trim().replace(/\s+/g, " ");
+    const key = query.toLowerCase();
+    if (!query || seen.has(key)) continue;
+    seen.add(key);
+    results.push({ query, works: [] });
+  }
+  if (!results.length) throw new Error("至少需要一个非空检索词");
+  const queue = results.values();
+  async function worker() {
+    for (const result of queue) {
+      const url = new URL("https://api.openalex.org/works");
+      url.searchParams.set("search", result.query);
+      url.searchParams.set("per_page", "5");
+      url.searchParams.set("select", "id,title,doi,publication_year");
+      try {
+        const response = await request(url, { signal: AbortSignal.timeout(2e4) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (!Array.isArray(data?.results)) throw new Error("OpenAlex 响应缺少结果列表");
+        for (const row of data.results.slice(0, 5)) {
+          if (!row || typeof row !== "object") continue;
+          const { title, id, publication_year, doi } = row;
+          if (typeof title !== "string" || !title.trim() || typeof id !== "string" || !id.trim()) continue;
+          result.works.push({
+            title: title.trim(),
+            url: id.trim(),
+            year: typeof publication_year === "number" && Number.isInteger(publication_year) ? publication_year : null,
+            ...typeof doi === "string" && doi.trim() ? { doi: doi.trim() } : {}
+          });
+        }
+      } catch (error) {
+        result.error = error instanceof Error ? error.message : String(error);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, results.length) }, worker));
+  return { provider: "OpenAlex", results };
+}
+
 // src/core/skill-files.ts
 var SKILL_FILES = [
   "SKILL.md",
@@ -9471,7 +9586,7 @@ function loadHealth(file) {
 
 // src/core/proposal.ts
 var import_yaml4 = __toESM(require_dist(), 1);
-import fs7 from "node:fs";
+import fs8 from "node:fs";
 import path6 from "node:path";
 
 // src/core/state.ts
@@ -9506,8 +9621,8 @@ function isActive(state) {
   return !!state.kind && !["idle", "completed", "committed", "cancelled"].includes(state.stage) && !LEGACY_STAGES.has(state.stage);
 }
 function listProposals(project) {
-  if (!fs7.existsSync(project.proposals)) return [];
-  return fs7.readdirSync(project.proposals, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.name)).map((entry) => loadState(proposalPaths(project.root, entry.name).state)).filter((state) => !!state.proposal_id);
+  if (!fs8.existsSync(project.proposals)) return [];
+  return fs8.readdirSync(project.proposals, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.name)).map((entry) => loadState(proposalPaths(project.root, entry.name).state)).filter((state) => !!state.proposal_id);
 }
 function getProposal(project, id) {
   if (!id) {
@@ -9533,7 +9648,7 @@ function recoverProposal(paths, id) {
   writeJson(paths.state, state);
   return state;
 }
-function createProposal(project, kind) {
+function createProposal(project, kind, idea) {
   const id = uuid();
   const paths = proposalPaths(project.root, id);
   const state = {
@@ -9543,17 +9658,31 @@ function createProposal(project, kind) {
     kind,
     review_batch: uuid()
   };
-  fs7.mkdirSync(paths.designs, { recursive: true, mode: 448 });
+  fs8.mkdirSync(paths.designs, { recursive: true, mode: 448 });
   writeJson(paths.research, {
     proposal_id: id,
-    depth: "local",
+    depth: idea ? "comparative" : "local",
     rationale: "",
-    uncertainties: [{ question: "", fetch_event_ids: [], resolution: "" }],
+    uncertainties: [{ question: idea ? "最接近的现有方案能否直接满足目标？" : "", fetch_event_ids: [], resolution: "" }],
     prior_work: [],
-    gaps: []
+    gaps: [],
+    ...idea && { innovation: {
+      idea,
+      goal: "",
+      transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
+      candidates: [{
+        name: "",
+        baseline: "",
+        change: "",
+        tradeoff: "",
+        recheck: [{ query: "", finding: "", evidence_refs: [] }],
+        experiment: ""
+      }],
+      recommendation: ""
+    } }
   });
   const draft = {
-    design: { title: "", version: "1", problem: "", method: "", scope: "", non_goals: [] },
+    design: { title: "", version: "1", problem: idea ?? "", method: "", scope: "", non_goals: [] },
     sources: [],
     evidence: [],
     claims: [{
@@ -9573,7 +9702,7 @@ function createProposal(project, kind) {
     artifacts: [],
     review_contract: { core_only: true, required_reviews: 2 }
   };
-  fs7.writeFileSync(path6.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
+  fs8.writeFileSync(path6.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
   transition(paths, state, "gate.start", { kind });
   return { paths, state };
 }
@@ -9645,8 +9774,8 @@ function researchIssues(paths, state) {
 }
 function review(paths, state) {
   if (state.stage !== "design" && state.stage !== "review") throw new Error("review 需要 design 或 review 阶段");
-  const file = fs8.realpathSync.native(path7.resolve(process.cwd(), flag("--design") ?? path7.join(paths.designs, "design.yaml")));
-  const relative = path7.relative(fs8.realpathSync.native(paths.designs), file);
+  const file = fs9.realpathSync.native(path7.resolve(process.cwd(), flag("--design") ?? path7.join(paths.designs, "design.yaml")));
+  const relative = path7.relative(fs9.realpathSync.native(paths.designs), file);
   if (!relative || relative.split(path7.sep)[0] === ".." || path7.isAbsolute(relative)) throw new Error("设计包必须位于当前提案的 designs 目录内");
   const issues = researchIssues(paths, state);
   if (issues.length) throw new Error(issues.join("；"));
@@ -9660,7 +9789,7 @@ function review(paths, state) {
     throw new Error("本批次已冻结其他设计。请先使用 reset --confirm --reason <理由> 重开设计。");
   }
   const next = { ...state, stage: "review", design_hash: result.hash, design_path: file };
-  const raw = fs8.readFileSync(file);
+  const raw = fs9.readFileSync(file);
   const record = freezeReviewInputs(paths, next, raw);
   transition(paths, next, "design.reviewed", record);
   print({ ...record, review_dir: proposalReviewDir(paths, next), validation: result });
@@ -9675,7 +9804,7 @@ function verdict(paths, state) {
   const design = validateDesign(state.design_path, { root: paths.root, proposalId: state.proposal_id });
   let versionIssue;
   try {
-    verifyLiveReviewInputs(paths, state, fs8.readFileSync(state.design_path));
+    verifyLiveReviewInputs(paths, state, fs9.readFileSync(state.design_path));
   } catch (error) {
     versionIssue = error instanceof Error ? error.message : String(error);
   }
@@ -9743,7 +9872,9 @@ async function runProposalCommand() {
   if (command === "--help" || command === "help") {
     print({
       commands: [
-        "start --kind design|implementation",
+        "start [--idea <problem>] [--kind design|implementation]",
+        "search --query <text> [--query <text> ...]",
+        "brief",
         "status",
         "evidence import|fetch|read|excerpt",
         "advance --to design",
@@ -9764,6 +9895,19 @@ async function runProposalCommand() {
     });
     return;
   }
+  if (command === "search") {
+    const queries = [];
+    for (let i = 1; i < argv.length; i += 2) {
+      if (argv[i] !== "--query" || !argv[i + 1] || argv[i + 1].startsWith("--")) {
+        throw new Error("用法：search --query <检索式> [--query <检索式> ...]");
+      }
+      queries.push(argv[i + 1]);
+    }
+    const result = await searchWorks(queries);
+    print(result);
+    if (result.results.every((row) => row.error)) process.exitCode = 1;
+    return;
+  }
   const evidenceArgs = argv.slice(1);
   const selector = command === "evidence" ? evidenceArgs.findIndex((value, i) => value === "--proposal" && (i === 0 || i % 2 === 1)) : -1;
   const selected = command !== "evidence" ? flag("--proposal") : selector < 0 ? void 0 : evidenceArgs[selector + 1];
@@ -9774,7 +9918,7 @@ async function runProposalCommand() {
   if (command === "status" && !selected) {
     const project2 = projectPaths(process.cwd());
     const list = () => print({ proposals: listProposals(project2), ledger: new Ledger(project2.ledger).verify(), health: loadHealth(project2.health) });
-    if (fs8.existsSync(project2.guard)) withLock(path7.join(project2.guard, "project.lock"), list);
+    if (fs9.existsSync(project2.guard)) withLock(path7.join(project2.guard, "project.lock"), list);
     else list();
     return;
   }
@@ -9804,7 +9948,7 @@ async function runProposalCommand() {
       const kind = flag("--kind") ?? "design";
       if (kind !== "design" && kind !== "implementation") throw new Error("--kind 必须是 design 或 implementation");
       if (flag("--session-id") && hostArg() === "all") throw new Error("绑定需要 --host <宿主>");
-      const { paths: paths2, state: state2 } = createProposal(project, kind);
+      const { paths: paths2, state: state2 } = createProposal(project, kind, flag("--idea")?.trim());
       if (flag("--session-id")) bind(project, state2);
       print({ state: state2, research: paths2.research, designs: paths2.designs, design: path7.join(paths2.designs, "design.yaml") });
       return;
@@ -9812,6 +9956,9 @@ async function runProposalCommand() {
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);
     if (state.blocked_reason === "paused" && !["status", "resume", "cancel", "review-report"].includes(command)) throw new Error("提案已暂停，请先运行 resume");
     switch (command) {
+      case "brief":
+        process.stdout.write(designBrief(paths, state.proposal_id));
+        break;
       case "status": {
         let current = false;
         let reason;

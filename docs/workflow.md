@@ -6,7 +6,7 @@ Run `node "<skill>/scripts/run.mjs" <command>` from the target project with Node
 
 ## 作用范围 / Scope
 
-- `start --kind design` 创建纯设计提案，这是默认值。 `start --kind implementation` 创建需要 Git 交付的提案。
+- 优化方案从 `start --idea "<目标>"` 开始。普通本地提案仍可用 `start`。默认只做设计，需 Git 交付时添加 `--kind implementation`。
 - 仅在已安装并启用 Hook 的宿主中，发送独立消息 `proposal-guard: start design` 或 `proposal-guard: start implementation` 可创建并绑定本轮。用 `proposal-guard: attach <id>` 关联已有提案。后续提案轮次用 `proposal-guard: continue`，普通消息会恢复普通轮次。
 - `start` 生成 `state.json`、`research.json` 和 `designs/design.yaml` 模板，返回 `state.proposal_id`、`research`、`designs`、`design`。后续命令建议一律传 `--proposal <id>`。只有一个活动提案时才可省略。结案、取消后用 ID 查询。
 - 普通会话和未纳入实施提案的 Git 提交正常放行。Stop 只作用于已绑定的提案轮次。耗尽续行次数时显示未完成，正式结论以结构化裁决为准。
@@ -18,7 +18,9 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | Command | Effect |
 | --- | --- |
 | `status [--proposal <id>]` | 列出提案，或显示当前裁决和有效性 / Inspect proposals and approval validity |
-| `start [--kind design\|implementation]` | 创建独立提案 / Start an independent proposal |
+| `start [--idea <problem>] [--kind design\|implementation]` | 带想法时生成对比调研和创新设计模板 / Seed a comparative proposal with a design problem |
+| `search --query <text> [--query <text> ...]` | 按检索式并行查询 OpenAlex / Find papers by topic, independently of proposals |
+| `brief --proposal <id>` | 将本地调研整理为 Markdown 方案简报 / Render the current research as Markdown |
 | `attach --proposal <id> --host <host> --session-id <session>` | 从 CLI 绑定已知的宿主会话 / Bind a known host session |
 | `evidence fetch --url <url>` | 保存有取得记录的响应 / Capture a retrieved source |
 | `evidence import --file <file> [--url <url>]` | 从当前目录导入材料 / Import material relative to the calling directory |
@@ -36,6 +38,24 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | `recover --proposal <id>` | 从已验证账本重建提案状态 / Rebuild state from the verified ledger |
 
 保留 `start` 返回的提案 ID 和实际路径，再传给其他命令。 `reset --confirm` 表达操作者意图，CLI 无法据此验证身份。有效设计才进入评审轮次，格式校验失败与评审未通过分开计数。
+
+## 从已有方案到改进设计 / Designing from prior work
+
+`start --idea` 把目标写进设计包并在 `research.json` 中初始化 `depth: comparative` 和 `innovation`。先对照最相似的工作，再找其他行业解决同类问题的机制。两者都要查原文。候选方案形成后，换术语重新检索组合是否已有先例，必要时直接推荐复用。只需设计草稿时可随时运行 `brief`，无需进入正式评审。
+
+`search` 只把显式给出的检索词发给 [OpenAlex](https://help.openalex.org/api/)。可重复给出 `--query`，同时最多发出三个请求，每个检索式最多返回五条标题、年份和链接。它独立于提案，不接受 `--proposal`，不改动本地文件。各检索式的失败单独显示。用宿主检索项目、产品或专利，按需要用 `evidence fetch` 或 `import` 留存选中的原文。离线时直接用本地资料。
+
+| `research.json` 中的字段 | 写入内容 |
+| --- | --- |
+| `innovation.idea`、`goal` | 原始想法和可比较的目标、资源约束 |
+| `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |
+| `innovation.candidates[]` | `name` 方案名、`baseline` 现有方案、`change` 具体差异、`tradeoff` 代价、`experiment` 最小对照实验与放弃条件 |
+| `candidates[].recheck[]` | `query` 实际检索式、`finding` 发现或待查项、`evidence_refs` 相关原文 |
+| `innovation.recommendation` | 选哪个方案、理由和下一步，也可建议直接采用已有工作 |
+
+以上列表按需增删条目。`evidence_refs` 保存本提案的 `fetch_event_id` 数组。简报会显示关联地址，正式评审会一并冻结引用的材料。查询未命中不能证明首创。
+
+Use `start --idea` for comparative research. Search multiple fields with repeated `--query` flags. Only these terms are sent to OpenAlex. Treat results as leads, read the original sources and compare alternatives against the closest prior work. Record adaptations and limits in `innovation.transfers`, then search again for each combination in `innovation.candidates[].recheck`. Use `brief --proposal <id>` to print a Markdown draft at any time. The agent writes the design and recommendation. The CLI renders the saved research.
 
 ## 研究与材料 / Research and evidence
 
