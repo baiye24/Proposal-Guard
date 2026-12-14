@@ -144,7 +144,7 @@ function safeUrl(value: string): URL {
 }
 
 export async function fetchEvidenceSource(
-  url: string, options: { allowPrivate?: boolean } = {},
+  url: string, options: { allowPrivate?: boolean; maxBytes?: number } = {},
 ): Promise<Extract<EvidenceInput, { method: 'fetch' }>> {
   const origin = webUrl(url);
   const allowPrivate = options.allowPrivate === true || process.env.PROPOSAL_GUARD_ALLOW_PRIVATE_FETCH === '1';
@@ -166,13 +166,15 @@ export async function fetchEvidenceSource(
   const chunks: Uint8Array[] = [];
   let length = 0;
   try {
-    if (Number(response.headers.get('content-length')) > MAX_SNAPSHOT_BYTES) throw new Error('证据正文超过 5 MiB');
+    const limit = options.maxBytes ?? MAX_SNAPSHOT_BYTES;
+    const tooLarge = () => new Error('证据正文超过 ' + limit / 1024 / 1024 + ' MiB');
+    if (Number(response.headers.get('content-length')) > limit) throw tooLarge();
     if (reader) {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         length += value.byteLength;
-        if (length > MAX_SNAPSHOT_BYTES) throw new Error('证据正文超过 5 MiB');
+        if (length > limit) throw tooLarge();
         chunks.push(value);
       }
     }
@@ -494,6 +496,7 @@ export function researchEvidenceIds(input: unknown): string[] {
   const references = [ ...rows(research.gaps), ...rows(innovation.transfers),
     ...rows(innovation.candidates).flatMap(candidate => rows(candidate.recheck)) ];
   return [...new Set([
+    ...rows(innovation.readings).map((item) => item.fetch_event_id),
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
     ...rows(research.uncertainties).flatMap((item) => Array.isArray(item.fetch_event_ids) ? item.fetch_event_ids : []),
     ...references.flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),

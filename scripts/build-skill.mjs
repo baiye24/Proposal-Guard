@@ -19,11 +19,14 @@ const require = createRequire(import.meta.url);` },
 for (const dependency of Object.values(bundle.metafile.outputs).flatMap(output => output.imports)) {
   if (!isBuiltin(dependency.path)) throw new Error('Unexpected runtime dependency: ' + dependency.path);
 }
+const licenseFiles = ['yaml/LICENSE', 'parse5/LICENSE', 'entities/LICENSE', 'unpdf/LICENSE',
+  ...fs.readdirSync(path.join(root, 'node_modules/unpdf/dist/licenses')).sort().map(name => 'unpdf/dist/licenses/' + name)];
 const resources = {
   'scripts/proposal-guard.mjs': bundle.outputFiles[0].text,
   'references/workflow.md': read('docs/workflow.md'),
   'LICENSE.txt': read('LICENSE'),
-  'THIRD-PARTY.txt': 'yaml (ISC)\n\n' + read('node_modules/yaml/LICENSE'),
+  'THIRD-PARTY.txt': licenseFiles.map(file => file + '\n\n' + read('node_modules/' + file).trimEnd()
+    .replace(/[ \t]+$/gm, '')).join('\n\n') + '\n',
 };
 for (const [name, text] of Object.entries(resources)) {
   const file = path.join(skill, name);

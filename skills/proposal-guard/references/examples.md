@@ -1,33 +1,42 @@
 # 从想法到方案
 
-以下示例用 `pg` 表示 Skill 的 `node "<Skill 目录>/scripts/run.mjs"`。设计题目是「一万条记忆只能复查 50 条，怎样发现过期内容？」。
+以下示例用 `pg` 表示 Skill 的 `node "<Skill 目录>/scripts/run.mjs"`。将下文 `<id>` 换成 `start` 返回的提案 ID。
+
+## 从 ERRAND 出发改设计
 
 ```sh
-pg start --idea "每次限查 50 条，减少编程助手使用过期记忆的次数"
-pg search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
+pg start --idea "预算有限时，多个任务共享依赖、核查覆盖重叠，怎样减少错误决策？"
+pg study --proposal <id> --query "agent memory invalidation" --query "budgeted maximum coverage" --query "dependency graph decisions" --url https://arxiv.org/abs/2609.29545 --limit 50 --top 12 --papers 3
 ```
 
-先找同类方法。比如 [EA-Graph](https://arxiv.org/abs/2608.04278) 已经研究上游变动对旧结论的影响，不能笼统地把追踪依赖当作新意。再借鉴[增量构建](https://bazel.build/reference/skyframe)与[分层抽样](https://www150.statcan.gc.ca/n1/edu/power-pouvoir/ch13/prob/5214899-eng.htm)。对比两个方向：把预算全给最可能过期的记忆，或留部分名额检查依赖图遗漏的记忆。
+按 `articles[].file` 逐篇读全文。比如 [ERRAND §3、附录 E](https://arxiv.org/html/2609.29545v1) 已考虑检查成本、等待、顺路观测、同站核查和相关翻转。把它列为基线。将每步原文位置、假设、结果与局限写回 `innovation.readings`，别覆盖已有的 `fetch_event_id`。
 
-在已有的 `research.json` 中填写 `prior_work`、`gaps` 和 `innovation`。下面只示范一条候选，数字是待验证的分配假设。实际补查后把结果写进 `finding`，将选用原文的快照事件填入 `evidence_refs`。
+可借鉴预算最大覆盖，但先检查目标能否拆开。若必须同时满足两个条件才能行动，单独确认一个条件可能无法改变决策。把检查过的事实、受影响的任务和实际决策分别建模，按决策计损，每次观察后更新剩余预算和预期损失。缺少记录时先用简化模型分析，注明哪些参数未测。
+
+将下面的示例放入 `innovation.candidates`，用真实的材料引用补充 `prior_work`、`gaps` 与 `transfers`。
 
 ```json
 {
-  "name": "抽查依赖图之外的记忆",
-  "baseline": "按风险顺序复查前 50 条",
-  "change": "先查前 40 条，另从未标为受影响的记忆中按模块分层抽 10 条",
-  "tradeoff": "可能漏掉风险排名第 41 到 50 的过期记忆",
+  "name": "共享事实的条件核查",
+  "baseline": "ERRAND 及仅合并重复证据的简化方案",
+  "change": "估计任务决策损失，比较先等、单次检查和根据第一次结果决定是否再查一次",
+  "tradeoff": "需要联合概率与额外调度时间",
   "recheck": [
-    { "query": "agent memory invalidation verification budgets", "finding": "", "evidence_refs": [] }
+    { "query": "adaptive submodular value of information", "finding": "", "evidence_refs": [] },
+    { "query": "correlated sources scheduling inference", "finding": "", "evidence_refs": [] },
+    { "query": "agent memory verification budgets", "finding": "", "evidence_refs": [] }
   ],
-  "experiment": "对同一批历史变更回放，对照全量核验结果。在各查 50 条的预算下，若漏掉的过期记忆没有减少，保留原方案。"
+  "revision": { "closest": "", "overlap": "", "delta": "", "decision": "" },
+  "experiment": "固定任务流、成本和预算，比较决策错误与真实花费。无稳定改进就复用已有方案。"
 }
 ```
 
 ```sh
-pg search --query "agent memory invalidation verification budgets" --query "regression test selection random sampling dependency"
+pg study --proposal <id> --candidate "共享事实的条件核查" --top 12 --papers 3
 pg brief --proposal <id>
 ```
+
+先填写检索发现和 `revision`，再以 `brief` 输出最终简报。例如[信息价值代理目标](https://ojs.aaai.org/index.php/AAAI/article/download/9694/9553)已有非短视选择的思路，[相关信息源调度](https://arxiv.org/abs/2509.01926)已有不可分的目标。应缩小到“任务共享依据且会获得免费观测时，什么条件下两步核查值得额外开销”。这仍然是待验证的问题。
 
 ## 用本地证据填写提案
 

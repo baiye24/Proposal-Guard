@@ -3,16 +3,24 @@ import { evidenceRecords, object, snapshotsById } from './evidence.js';
 import type { projectPaths } from './util.js';
 
 type Citation = { evidence_refs?: string[] };
-type Research = {
+export type Reading = {
+  title: string; fetch_event_id: string; original_sha256?: string; locator: string; mechanism: string;
+  assumptions: string; result: string; limit: string; transfer: string;
+};
+export type Research = {
   prior_work: { name?: string; fetch_event_id: string; comparison: string; limitations: string; relevance: string }[];
   gaps: (Citation & { description: string; source: string; why_it_matters: string;
     closest_work: { work_id: string; overlap: string; difference: string; locator: string }[] })[];
   innovation?: {
     idea: string;
     goal: string;
+    readings?: Reading[];
+    model?: { feasibility: string; variables: string; objective: string; constraints: string;
+      assumptions: string; calibration: string; validation: string };
     transfers: (Citation & { domain: string; mechanism: string; adaptation: string; limit: string })[];
     candidates: { name: string; baseline: string; change: string; tradeoff: string;
-      recheck: (Citation & { query: string; finding: string })[]; experiment: string }[];
+      recheck: (Citation & { query: string; finding: string; run_id?: string })[];
+      revision?: { closest: string; overlap: string; delta: string; decision: string }; experiment: string }[];
     recommendation: string;
   };
 };
@@ -40,6 +48,21 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
     }
   }
   if (draft) {
+    if (draft.readings?.length) lines.push('', '## 论文精读笔记');
+    for (const item of draft.readings ?? []) {
+      lines.push('', '### ' + item.title, cite([item.fetch_event_id]));
+      if (!item.locator || !item.mechanism) { lines.push('已获取正文，待精读。'); continue; }
+      lines.push('- 原文位置　' + item.locator, '- 机制　' + item.mechanism, '- 假设　' + item.assumptions,
+        '- 结果　' + item.result, '- 局限　' + item.limit, '- 可迁移思路　' + item.transfer);
+    }
+    const model = draft.model;
+    if (model && Object.values(model).some(Boolean)) {
+      lines.push('', '## 建模与可检验性', '', model.feasibility);
+      for (const [label, value] of [['变量', model.variables], ['目标', model.objective], ['约束', model.constraints],
+        ['假设', model.assumptions], ['参数估计', model.calibration], ['验证', model.validation]]) {
+        if (value) lines.push('- ' + label + '　' + value);
+      }
+    }
     lines.push('', '## 跨领域借鉴');
     for (const item of draft.transfers ?? []) {
       if (item.domain) lines.push('', '### ' + item.domain, item.mechanism, '迁移方式　' + item.adaptation,
@@ -51,8 +74,11 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
       lines.push('', '### ' + candidate.name, '- 对照方案　' + candidate.baseline, '- 改动　' + candidate.change,
         '- 代价　' + candidate.tradeoff);
       for (const row of candidate.recheck ?? []) {
-        if (row.query) lines.push('- 补查「' + row.query + '」　' + (row.finding || '待查') + ' ' + cite(row.evidence_refs));
+        if (row.query) lines.push('- 补查「' + row.query + '」　' + (row.finding || (row.run_id ? '已检索，待判读' : '待查')) + ' ' + cite(row.evidence_refs));
       }
+      const revision = candidate.revision;
+      if (revision?.closest) lines.push('- 最接近的先例　' + revision.closest, '- 已有部分　' + revision.overlap,
+        '- 剩余改进　' + revision.delta, '- 取舍　' + revision.decision);
       lines.push('- 对照实验　' + (candidate.experiment || '待设计'));
     }
     lines.push('', '## 建议', '', draft.recommendation || '尚未选定方案。');

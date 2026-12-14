@@ -19,7 +19,9 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | --- | --- |
 | `status [--proposal <id>]` | 列出提案，或显示当前裁决和有效性 / Inspect proposals and approval validity |
 | `start [--idea <problem>] [--kind design\|implementation]` | 带想法时生成对比调研和创新设计模板 / Seed a comparative proposal with a design problem |
-| `search --query <text> [--query <text> ...]` | 按检索式并行查询 OpenAlex / Find papers by topic, independently of proposals |
+| `directions --idea <problem>` | 按结构推荐跨领域模型和查询 / Suggest models and queries offline |
+| `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | 并行检索、去重、分方向筛选 / Search, deduplicate and rank papers |
+| `study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]` | 获取公开全文和准备精读笔记，候选方案可二次检索 / Fetch papers for initial research or a candidate recheck |
 | `brief --proposal <id>` | 将本地调研整理为 Markdown 方案简报 / Render the current research as Markdown |
 | `attach --proposal <id> --host <host> --session-id <session>` | 从 CLI 绑定已知的宿主会话 / Bind a known host session |
 | `evidence fetch --url <url>` | 保存有取得记录的响应 / Capture a retrieved source |
@@ -43,19 +45,29 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 `start --idea` 把目标写进设计包并在 `research.json` 中初始化 `depth: comparative` 和 `innovation`。先对照最相似的工作，再找其他行业解决同类问题的机制。两者都要查原文。候选方案形成后，换术语重新检索组合是否已有先例，必要时直接推荐复用。只需设计草稿时可随时运行 `brief`，无需进入正式评审。
 
-`search` 只把显式给出的检索词发给 [OpenAlex](https://help.openalex.org/api/)。可重复给出 `--query`，同时最多发出三个请求，每个检索式最多返回五条标题、年份和链接。它独立于提案，不接受 `--proposal`，不改动本地文件。各检索式的失败单独显示。用宿主检索项目、产品或专利，按需要用 `evidence fetch` 或 `import` 留存选中的原文。离线时直接用本地资料。
+### 领域选择与论文检索 / Choosing fields and reading papers
+
+1. `directions --idea "<约束与目标>"` 离线返回模型、对应关系、失效条件和英文检索词。`start --idea` 也会返回同样的 `guidance`。按可观测量、可控变量和约束选择方向，最多列出三组建议，智能体可补充更适合的领域。
+2. `search` 只把给出的公开检索词发给 [OpenAlex](https://help.openalex.org/api/searching/)，与提案无关。每式默认取 50 条，`--limit` 可选 1–500，自动翻页，最多三个并发查询。`--top` 控制所有方向合计的候选数，默认 8，范围 1–50。查看 `stats`、`shortlist` 和每个方向的 `results`。局部失败仍保留已经拿到的结果。
+3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并可能的重复版本。分数为 60 × 标题词覆盖率 + 30 × 标题或摘要词覆盖率 + 10 ÷ 原始名次。每个方向先选一项，同轮按分数排序。可检视 `matched_terms`、`best_query`、`abstract` 和 `fulltext_urls`。词面得分只用于初筛，注意同名异义、同题不同版本以及数学上等价但名称不同的方法。
+4. `study` 用于 `start --idea` 的活动调研或设计阶段，接受同样的查询选项，可重复加 `--url` 指定优先精读的论文。默认最多取三篇，`--papers` 可选 1–20。支持公开 PDF、包含主要章节的 HTML 与 arXiv 摘要链接。会先试指定的论文，再从有匹配词的候选中按顺序尝试开放全文。每份原始文件上限 32 MiB，正文快照上限 5 MiB。只有摘要、扫描件、付费限制或无法解析时查看 `failures`，可用合法取得的 UTF-8 原文执行 `evidence import`。
+5. 每轮在提案的 `literature/<run_id>.json` 保存检索记录，`record` 返回其路径。`articles[].file` 指向正文，HTML 有章节和可识别的公式，PDF 按页标注。涉及图表、双栏或复杂公式时应核对原件。下载只登记证据与空白精读笔记，不生成独立标注者的阅读记录。重复获得相同字节时用 `note_id` 定位原笔记。
+6. 将候选组合的检索词分别填入该方案的 `recheck`，运行 `study --proposal <id> --candidate "<名称>"`。缺省使用该候选保存的检索词。显式传入 `--query` 或 `--url` 时只使用本次提供的输入。成功检索会关联批次；确认原文后填写发现和修订。每次调用保留历史记录。
 
 | `research.json` 中的字段 | 写入内容 |
 | --- | --- |
 | `innovation.idea`、`goal` | 原始想法和可比较的目标、资源约束 |
+| `innovation.readings[]` | `title`、`fetch_event_id`、`original_sha256` 由 study 写入。阅读后填 `locator` 页码或章节、`mechanism` 原理、`assumptions` 假设、`result` 结果、`limit` 局限、`transfer` 可迁移部分 |
+| `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |
 | `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |
 | `innovation.candidates[]` | `name` 方案名、`baseline` 现有方案、`change` 具体差异、`tradeoff` 代价、`experiment` 最小对照实验与放弃条件 |
-| `candidates[].recheck[]` | `query` 实际检索式、`finding` 发现或待查项、`evidence_refs` 相关原文 |
+| `candidates[].recheck[]` | `query` 检索式、`run_id` 检索批次、`finding` 发现、`evidence_refs` 相关原文 |
+| `candidates[].revision` | `closest` 最相似工作、`overlap` 已有部分、`delta` 剩余可测差异、`decision` 复用、调整或放弃的理由 |
 | `innovation.recommendation` | 选哪个方案、理由和下一步，也可建议直接采用已有工作 |
 
-以上列表按需增删条目。`evidence_refs` 保存本提案的 `fetch_event_id` 数组。简报会显示关联地址，正式评审会一并冻结引用的材料。查询未命中不能证明首创。
+`evidence_refs` 保存本提案的 `fetch_event_id` 数组。简报显示关联地址，正式评审一并冻结精读及引用的原文。若正式选择 `literature`，仍需把用于比较的工作写入 `prior_work`，包括质量判断及其局限。
 
-Use `start --idea` for comparative research. Search multiple fields with repeated `--query` flags. Only these terms are sent to OpenAlex. Treat results as leads, read the original sources and compare alternatives against the closest prior work. Record adaptations and limits in `innovation.transfers`, then search again for each combination in `innovation.candidates[].recheck`. Use `brief --proposal <id>` to print a Markdown draft at any time. The agent writes the design and recommendation. The CLI renders the saved research.
+Use `directions` to map a problem to possible models without sending it online. Run `search` for ranked leads or `study` to also retrieve open full texts. Each query returns up to 50 records by default (1–500). The shared shortlist defaults to 8 (1–50). Each study targets 3 full texts by default (1–20). Queries go to OpenAlex and selected documents are fetched from their public hosts. Read the returned files and record methods, assumptions, results, limitations and transferable mechanisms with page or section references. Once a candidate has a name and recheck queries, run `study --proposal <id> --candidate "<name>"`. Compare the closest paper with the revised design. Use `brief --proposal <id>` to export Markdown. The agent interprets the papers and writes the proposal. Downloading a file alone leaves the reading notes pending.
 
 ## 研究与材料 / Research and evidence
 

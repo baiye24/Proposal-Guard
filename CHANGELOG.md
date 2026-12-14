@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.6.0
+
+- `directions` 从任务约束推荐数学建模、物理学、组合数学等方向，说明变量映射和失效条件。
+- `search` 每式默认取 50 条，支持分页至 500 条。基于标题、摘要和检索排名筛选，跨领域轮转，合并重复版本。
+- `study` 提取开放 HTML 与 PDF 正文，保留章节或页码。精读结果、模型和候选二次检索记录可随简报导出。独立 Skill 内含解析依赖。
+- [ERRAND 设计实例](docs/errand-design.md)演示如何根据先例收窄主张，附可运行的两步核查模型。
+
+The Skill now suggests models across disciplines, ranks papers by query, retrieves open full texts, and rechecks combined designs against earlier work. The ERRAND case includes an executable decision model.
+
 ## 0.5.0
 
 - Skill 默认从已有工作出发，跨领域借鉴、比较候选、补查组合并设计最小实验。设计草稿可直接交付，独立评审与 Git 交付按需进行。

@@ -94,31 +94,31 @@ node dist/cli.js install-skill
 
 ## 快速开始
 
-在目标项目里新开 Codex 会话，说清目标和最难解决的约束。
+在目标项目里打开 Codex，把已经找到的工作和你真正想改进的指标告诉 Skill。
 
 ```text
-$proposal-guard 编程助手存了 1 万条记忆，每次更新只能复查 50 条。
-依赖关系有遗漏时，怎样减少过期记忆被继续使用的次数？
-先查同类方案，再从增量构建、推荐系统和抽样调查里找办法。
-比较候选方案，补查组合是否已有先例，推荐一个值得做的实验。
+$proposal-guard 我已经找到 ERRAND。多个任务共享证据、每次核查都要花时间时，怎样减少错误决策？
+请精读最相关的论文，从组合数学和信息价值的角度判断能否建模。
+融合之后再检索一次，删掉已经有人做过的部分，和最接近的方案做对照。
 ```
 
-例如，可以比较“按风险查前 50 条”和“先查前 40 条，再从名单外分层抽 10 条”。在同一批历史变更上回放，看各自漏掉多少条过期记忆。这里的分配比例是待验证的设想。[查看完整示例](skills/proposal-guard/references/examples.md)
+[查看两轮检索如何改变设计](docs/errand-design.md) · [复算两步检查的收益](docs/errand-model.mjs)
 
-**直接使用 CLI** 时，在目标项目运行下面两条命令。
+也可单独使用 CLI。在目标项目执行，将下面的 `<id>` 换成 `start` 返回的 `state.proposal_id`。
 
 ```sh
-node "<Skill 绝对路径>/scripts/run.mjs" start --idea "有限预算下发现过期记忆"
-node "<Skill 绝对路径>/scripts/run.mjs" search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
+node "<Skill 绝对路径>/scripts/run.mjs" start --idea "预算有限时，如何选择覆盖重叠的记忆核查任务？"
+node "<Skill 绝对路径>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --query "budgeted maximum coverage" --url https://arxiv.org/abs/2609.29545 --papers 3
 ```
 
-`start` 返回 `state.proposal_id`、`research.json` 和 `designs/design.yaml` 的路径。使用 Skill 时由智能体查阅资料、比较方案并填写调研记录。单用 CLI 时，按[字段说明](docs/workflow.md)填写 `research.json`，再导出 Markdown 简报。
+Skill 会让智能体读取正文、提取可迁移机制并建模。单用 CLI 时，按[案例](skills/proposal-guard/references/examples.md)阅读 `articles[].file`，填写 `research.json` 的候选名称和补查检索式。用实际候选名称执行二次检索，再填写重合点、剩余差异与推荐理由。
 
 ```sh
-node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal "<id>"
+node "<Skill 绝对路径>/scripts/run.mjs" study --proposal <id> --candidate "共享事实的条件核查"
+node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 ```
 
-`search` 只把指定检索词发给 [OpenAlex](https://help.openalex.org/api/)，请使用公开关键词并打开来源核对原文。离线任务可用不带参数的 `start` 并导入本地材料。提案保存在工作树根目录下的 `.proposal-guard/`，非 Git 项目使用当前目录。
+**检索深度**　每个检索式默认取 50 条，可调到 500 条。按标题、摘要和来源排名筛选，跨方向轮流入选。默认尝试获取 3 篇开放全文，保留 HTML 章节或 PDF 页码，未获取或待精读的材料单独标出。检索词发送至 [OpenAlex](https://help.openalex.org/api/searching/)，正文从公开来源获取。离线可用 `start` 和本地材料，数据保存在 `.proposal-guard/`。
 
 ## 工作流
 
@@ -148,7 +148,9 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal "<id>"
 | 命令 | 作用 |
 | --- | --- |
 | `start [--idea <问题>] [--kind design\|implementation]` | 带想法时初始化对比调研，省略时使用原有本地模板 |
-| `search --query <检索式> [--query <检索式> ...]` | 并行检索 OpenAlex，独立于提案 |
+| `directions --idea <问题>` | 离线匹配跨领域模型，列出适用条件和检索词 |
+| `search --query <检索式> [--query <检索式> ...] [--limit 50] [--top 8]` | 并行检索、去重和筛选，不写提案 |
+| `study --proposal <id> [--query <检索式>] [--url <论文>] [--papers 3] [--candidate <方案名>]` | 选取开放全文，登记正文快照和精读笔记，也可从候选方案启动二次检索 |
 | `brief --proposal <id>` | 将当前调研输出为 Markdown 简报 |
 | `status [--proposal <id>]` | 列出提案，或检查单个提案的裁决有效性与受影响的依赖 |
 | `evidence import --file <file> [--url <url>]` | 从调用目录导入文件。项目内文件可省略 URL，或提供匹配的本机 `file:` 地址，记录项目相对路径和快照哈希 |
@@ -263,4 +265,4 @@ docs/                     设计说明、工作流与评审结果
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。独立 Skill 还附带 [YAML 依赖的许可](skills/proposal-guard/THIRD-PARTY.txt)。[English](README_EN.md)
+MIT，见 [LICENSE](LICENSE)。独立 Skill 附带 [YAML、HTML 和 PDF 解析依赖许可](skills/proposal-guard/THIRD-PARTY.txt)。[English](README_EN.md)

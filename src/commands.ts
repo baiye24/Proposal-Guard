@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import type { ProjectState, Verdict } from './types.js';
 import {
   captureDesignManifest, completeDelivery, currentDesignVerdict, hasLimitationScope, reconcileDelivery, staleDependencies,
@@ -7,6 +8,8 @@ import {
 import { Ledger } from './core/ledger.js';
 import { designBrief } from './core/brief.js';
 import { searchWorks } from './core/search.js';
+import { suggestDirections } from './core/directions.js';
+import { study } from './core/study.js';
 import { validateDesign } from './core/design.js';
 import { evidenceCommand, evidenceMetadata, fetchEvidenceSource, parseEvidenceOptions, saveEvidence, validateResearch } from './core/evidence.js';
 import { loadHealth } from './core/health.js';
@@ -112,23 +115,39 @@ export async function runProposalCommand(): Promise<void> {
     throw new Error('独立 Skill 不管理宿主或安装配置，请使用完整版 proposal-guard CLI。');
   }
   if (command === '--help' || command === 'help') {
-    print({ commands: ['start [--idea <problem>] [--kind design|implementation]', 'search --query <text> [--query <text> ...]', 'brief', 'status', 'evidence import|fetch|read|excerpt',
+    print({ commands: ['start [--idea <problem>] [--kind design|implementation]', 'directions --idea <problem>',
+      'search --query <text> [--query <text> ...] [--limit 50] [--top 8]',
+      'study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]',
+      'brief', 'status', 'evidence import|fetch|read|excerpt',
       'advance --to design', 'review', 'review-report [--summary]', 'verdict --status approved|limited|revise|blocked [--limitation <text>]',
       'verify --final', 'complete', 'reset --confirm --reason <text>', 'pause', 'resume', 'cancel', 'archive', 'recover', 'attach'],
       selector: '--proposal <id>' });
     return;
   }
-  if (command === 'search') {
-    const queries: string[] = [];
-    for (let i = 1; i < argv.length; i += 2) {
-      if (argv[i] !== '--query' || !argv[i + 1] || argv[i + 1]!.startsWith('--')) {
-        throw new Error('用法：search --query <检索式> [--query <检索式> ...]');
-      }
-      queries.push(argv[i + 1]!);
+  if (command === 'directions') {
+    print(suggestDirections(flag('--idea') ?? ''));
+    return;
+  }
+  if (command === 'search' || command === 'study') {
+    const { values } = parseArgs({ args: argv.slice(1), options: {
+      query: { type: 'string', multiple: true }, limit: { type: 'string' }, top: { type: 'string' },
+      proposal: { type: 'string' }, candidate: { type: 'string' }, papers: { type: 'string' },
+      url: { type: 'string', multiple: true },
+    } });
+    const options = { limit: Number(values.limit ?? 50), top: Number(values.top ?? 8) };
+    if (command === 'study') {
+      const result = await study(projectPaths(process.cwd()), values.proposal, {
+        ...options, queries: values.query ?? [], urls: values.url ?? [],
+        papers: Number(values.papers ?? 3), candidate: values.candidate,
+      });
+      print(result);
+      if (!result.articles.length && !result.searches.some(row => !row.error || row.hits)) process.exitCode = 1;
+    } else {
+      if (values.proposal || values.candidate || values.url || values.papers) throw new Error('提案全文检索请用 study');
+      const result = await searchWorks(values.query ?? [], fetch, options);
+      print(result);
+      if (!result.stats.retrieved && result.results.every(row => row.error)) process.exitCode = 1;
     }
-    const result = await searchWorks(queries);
-    print(result);
-    if (result.results.every(row => row.error)) process.exitCode = 1;
     return;
   }
   // Excerpt values can be verbatim CLI documentation, including "--proposal".
@@ -173,9 +192,11 @@ export async function runProposalCommand(): Promise<void> {
       const kind = flag('--kind') ?? 'design';
       if (kind !== 'design' && kind !== 'implementation') throw new Error('--kind 必须是 design 或 implementation');
       if (flag('--session-id') && hostArg() === 'all') throw new Error('绑定需要 --host <宿主>');
-      const { paths, state } = createProposal(project, kind, flag('--idea')?.trim());
+      const idea = flag('--idea')?.trim();
+      const { paths, state } = createProposal(project, kind, idea);
       if (flag('--session-id')) bind(project, state);
-      print({ state, research: paths.research, designs: paths.designs, design: path.join(paths.designs, 'design.yaml') });
+      print({ state, research: paths.research, designs: paths.designs, design: path.join(paths.designs, 'design.yaml'),
+        ...(idea && { guidance: suggestDirections(idea) }) });
       return;
     }
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);

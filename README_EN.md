@@ -94,31 +94,32 @@ The installer returns `target` and `status`. Choose one of the following scopes.
 
 ## Quick start
 
-Open Codex in your project. Describe the goal and the constraint that makes the problem difficult.
+Give the Skill a measurable goal and a constraint. For example, if a search has already found [ERRAND](https://arxiv.org/abs/2609.29545), treat it as a baseline.
 
 ```text
-$proposal-guard My coding agent stores 10,000 memories. I can recheck only 50 per update.
-How can I catch stale memories when dependency tracking misses a change?
-Compare existing approaches and borrow ideas from incremental builds and survey sampling.
-Recheck the proposed combinations and recommend a design with a small experiment.
+$proposal-guard How can an agent reduce decision errors when tasks share evidence
+and memory checks cost time? Read ERRAND and closely related papers.
+Compare coverage models and the value of additional observations. Search again
+for the combined mechanism and propose an experiment against the closest work.
 ```
 
-For example, compare checking the 50 highest-risk items with checking the top 40 plus a stratified sample of 10 from outside the dependency graph's affected set. Replay the same changes and count stale items missed. This is a hypothesis to test. [Worked example](skills/proposal-guard/references/examples.md)
+[Worked example and exact calculation](docs/errand-design.md) · [Run the small model](docs/errand-model.mjs)
 
-**Using the CLI directly** from the target project
+The standalone CLI uses the same commands. From the target project, replace `<id>` with `state.proposal_id` returned by `start`.
 
 ```sh
-node "<absolute-skill-path>/scripts/run.mjs" start --idea "Find stale memories under a fixed budget"
-node "<absolute-skill-path>/scripts/run.mjs" search --query "agent memory invalidation" --query "incremental build systems" --query "stratified sampling"
+node "<skill>/scripts/run.mjs" start --idea "Select checks with overlapping coverage under a fixed budget"
+node "<skill>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --query "budgeted maximum coverage" --url https://arxiv.org/abs/2609.29545 --papers 3
 ```
 
-`start` returns the proposal ID in `state.proposal_id` and paths to `research.json` and `designs/design.yaml`. The agent fills out the research when you use the Skill. In the CLI, edit the [research fields](docs/workflow.md) yourself, then export the Markdown brief.
+The Skill reads the saved texts and drafts a model. When using the CLI alone, review the files and fill in [the candidate and its follow-up queries](skills/proposal-guard/references/examples.md) in `research.json`. Run the second search using your candidate's exact name.
 
 ```sh
-node "<absolute-skill-path>/scripts/run.mjs" brief --proposal "<id>"
+node "<skill>/scripts/run.mjs" study --proposal <id> --candidate "Shared evidence checks"
+node "<skill>/scripts/run.mjs" brief --proposal <id>
 ```
 
-Only explicit search terms go to [OpenAlex](https://help.openalex.org/api/). Use public terms and follow the links to read the sources. For offline work use `start` without an idea and import local material. Data stays in `.proposal-guard/` at the worktree root or in the current directory outside Git.
+**Search depth.** Each query requests up to 50 records by default, configurable up to 500. The shortlist balances fields and ranks titles and abstracts. Study tries to fetch up to three accessible full texts by default, preserving sections or PDF page numbers. Unavailable texts and pending readings remain visible. Queries go to [OpenAlex](https://help.openalex.org/api/searching/) and documents come from their public hosts. For offline work use `start` with local sources. Data is kept under `.proposal-guard/`.
 
 ## Workflow
 
@@ -148,7 +149,9 @@ These proposal commands work with both `node "<absolute-skill-path>/scripts/run.
 | Command | Effect |
 | --- | --- |
 | `start [--idea <problem>] [--kind design\|implementation]` | Start comparative research with an idea or local work without one |
-| `search --query <text> [--query <text> ...]` | Query OpenAlex in parallel, independently of any proposal |
+| `directions --idea <problem>` | Suggest relevant fields, assumptions and search terms offline |
+| `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | Find, deduplicate and rank papers without writing a proposal |
+| `study --proposal <id> [--query <text>] [--url <paper>] [--papers 3] [--candidate <name>]` | Fetch open full texts, start reading notes or recheck an existing candidate |
 | `brief --proposal <id>` | Print a Markdown brief from the current research |
 | `status [--proposal <id>]` | List proposals or inspect one proposal's approval validity and affected dependencies |
 | `evidence import --file <file> [--url <url>]` | Resolve the file from the calling directory. For project files omit the URL or supply a matching local `file:` URL. Both store a project-relative path and snapshot hash |
@@ -263,4 +266,4 @@ docs/                     Design notes, workflow and review outcomes
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The standalone Skill also includes the [YAML dependency license](skills/proposal-guard/THIRD-PARTY.txt). [中文](README.md)
+MIT, see [LICENSE](LICENSE). The standalone Skill includes [licenses for the YAML, HTML and PDF dependencies](skills/proposal-guard/THIRD-PARTY.txt). [中文](README.md)

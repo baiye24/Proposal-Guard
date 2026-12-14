@@ -66,10 +66,12 @@ export function createProposal(project: Paths, kind: ProposalKind, idea?: string
     uncertainties: [{ question: idea ? '最接近的现有方案能否直接满足目标？' : '', fetch_event_ids: [], resolution: '' }],
     prior_work: [], gaps: [],
     ...(idea && { innovation: {
-      idea, goal: '',
+      idea, goal: '', readings: [],
+      model: { feasibility: '', variables: '', objective: '', constraints: '', assumptions: '', calibration: '', validation: '' },
       transfers: [{ domain: '', mechanism: '', adaptation: '', limit: '', evidence_refs: [] }],
       candidates: [{ name: '', baseline: '', change: '', tradeoff: '',
-        recheck: [{ query: '', finding: '', evidence_refs: [] }], experiment: '' }],
+        recheck: [{ query: '', finding: '', evidence_refs: [] }],
+        revision: { closest: '', overlap: '', delta: '', decision: '' }, experiment: '' }],
       recommendation: '',
     } }),
   });
