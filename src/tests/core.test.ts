@@ -365,6 +365,8 @@ test('提案会话与普通会话隔离，续行限额和取消保留明确状�
   assert.equal(hook('turn.stop', 'a', { stop_hook_active: true }).kind, 'incomplete');
   assert.equal(hook('prompt.submit', 'a', { turn_id: 'ordinary', prompt: 'What does this syntax mean?' }).kind, 'allow');
   assert.equal(hook('turn.stop', 'a', { turn_id: 'ordinary' }).kind, 'allow');
+  assert.equal(hook('prompt.submit', 'a', { turn_id: 'next', prompt: 'proposal-guard: continue' }).kind, 'context');
+  assert.equal(hook('turn.stop', 'a', { turn_id: 'next' }).kind, 'incomplete');
   const { cli } = proposalCli(root);
   const proposals = cli('status').proposals as { proposal_id: string; kind: string }[];
   assert.equal(proposals.length, 2);
@@ -392,7 +394,50 @@ test('纯设计可在 Git 之外批准，重开同一份设计会生成新的评
   const afterReset = cli('review', ...selected);
   assert.notEqual(afterReset.review_batch, first.review_batch);
   assert.equal(afterReset.design_hash, first.design_hash);
-  assert.equal(JSON.parse(run('verdict', '--status', 'approved', ...selected).stdout).status, 'revise');
+  const failed = run('verdict', '--status', 'approved', ...selected);
+  assert.equal(failed.status, 1);
+  assert.equal(JSON.parse(failed.stdout).status, 'revise');
+  assert.equal(JSON.parse(failed.stdout).recorded, false);
+  assert.equal(cli('status', ...selected).state.review_batch, afterReset.review_batch);
+  assert.equal(cli('status', ...selected).state.stage, 'review');
+  const revision = cli('verdict', '--status', 'revise', ...selected);
+  assert.equal(revision.recorded, true);
+  assert.equal(revision.stage, 'design');
+  assert.notEqual(cli('status', ...selected).state.review_batch, afterReset.review_batch);
+  assert.equal(cli('review-report', '--summary', '--review-batch', afterReset.review_batch,
+    '--design-hash', afterReset.design_hash, ...selected).verdicts.length, 1);
+});
+
+test('同批设计不可换版，自动限用和显式限用均需范围，保留隔离原因和原评审', () => {
+  const root = fs.mkdtempSync(path.join(scratch, 'limits-'));
+  const { cli, run } = proposalCli(root);
+  const { state, design } = cli('start', '--kind', 'implementation');
+  const selected = ['--proposal', state.proposal_id];
+  const frozen = submitDesign(root, state.proposal_id);
+  const original = fs.readFileSync(design);
+  fs.appendFileSync(design, '\n');
+  assert.match(run('review', ...selected).stderr, /重开设计/);
+  fs.writeFileSync(design, original);
+  submitReviews(frozen);
+  const file = path.join(frozen.review_dir, 'review-1.json');
+  const review = JSON.parse(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, JSON.stringify({ ...review, information_isolation: 'unknown' }));
+  assert.equal(run('verdict', ...selected).status, 1);
+  for (const args of [['limited'], ['approved'], ['limited', '--limitation', '  '], ['limited', '--limitation', '评审者建议限制使用']]) {
+    const result = run('verdict', '--status', ...args, ...selected);
+    assert.equal(result.status, 1);
+    const denied = JSON.parse(result.stdout);
+    assert.equal(denied.recorded, false);
+    assert.ok(denied.checks.some((x: {id: string; passed: boolean}) => x.id === 'scope' && !x.passed));
+    assert.equal(denied.review_batch, frozen.review_batch);
+    assert.match(denied.limitation_reasons.join(' '), /unknown/);
+    assert.doesNotMatch(denied.limitation_reasons.join(' '), /建议限制使用/);
+  }
+  const result = cli('verdict', '--status', 'approved', '--limitation', '仅在本地沙箱验证', ...selected);
+  assert.equal(result.status, 'limited');
+  assert.deepEqual(result.limitations, ['仅在本地沙箱验证']);
+  assert.equal(result.stage, 'implementation');
+  assert.equal(cli('status', ...selected).design_approval.current, true);
 });
 
 test('实施变更保留设计批准，交付核对实际 Git 提交树', () => {
@@ -461,6 +506,10 @@ test('只读 doctor 与 status 不在空白目录创建 .proposal-guard', (t) =>
   assert.deepEqual(statusOut.proposals, []);
   assert.equal(statusOut.ledger.ok, true);
   assert.equal(fs.existsSync(path.join(empty, '.proposal-guard')), false);
+  for (const command of ['status', 'review-report']) {
+    assert.equal(proposalCli(empty).run(command, '--proposal', '00000000-0000-0000-0000-000000000000').status, 1);
+    assert.equal(fs.existsSync(path.join(empty, '.proposal-guard')), false);
+  }
 });
 
 test('Doctor 探针跨宿主兼容路径分隔符与 Windows 盘符大小写差异', (t) => {

@@ -4,9 +4,11 @@ import { lookup } from 'node:dns/promises';
 import fs from 'node:fs';
 import { isIP } from 'node:net';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { LedgerRecord } from '../types.js';
+import type { EvidenceLabel } from './design.js';
 import { Ledger } from './ledger.js';
-import { ensureProjectDirs, projectPaths, sha256, uuid, withLock } from './util.js';
+import { ensureProjectDirs, projectPaths, samePath, sha256, uuid, withLock } from './util.js';
 
 const MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -31,7 +33,8 @@ interface EvidenceMetadata {
 
 export interface EvidenceSource extends EvidenceMetadata {
   id: string;
-  url: string;
+  url?: string;
+  local_path?: string;
   fetch_event_id: string;
   snapshot_path: string;
   snapshot_hash: string;
@@ -39,11 +42,24 @@ export interface EvidenceSource extends EvidenceMetadata {
   provenance?: 'retrieved' | 'imported';
 }
 
+export const sourceIdentity = ['id', 'url', 'local_path', 'fetch_event_id', 'snapshot_path', 'snapshot_hash',
+  'content_type'] as const satisfies readonly (keyof EvidenceSource)[];
+export const sourceMetadata = ['source_kind', 'material_kind', 'work_id', 'source_version', 'original_sha256', 'original_pages',
+  'derived_from_work_id', 'provenance', 'upstream_artifact', 'process_kind'] as const satisfies readonly (keyof EvidenceSource)[];
+
 type EvidenceInput = EvidenceMetadata & {
   bytes: Buffer;
-  url: string;
   content_type: string;
-} & ({ method: 'import' } | { method: 'fetch'; response_url: string; status: number });
+} & (
+  | { method: 'import'; url: string }
+  | { method: 'import'; local_path: string }
+  | { method: 'fetch'; url: string; response_url: string; status: number }
+);
+
+function isProjectPath(value: unknown): value is string {
+  return typeof value === 'string' && !path.win32.parse(value).root && !value.includes('\\')
+    && value.split('/').every(part => part && part !== '.' && part !== '..');
+}
 
 function webUrl(value: string): URL {
   const url = new URL(value);
@@ -129,7 +145,7 @@ function safeUrl(value: string): URL {
 
 export async function fetchEvidenceSource(
   url: string, options: { allowPrivate?: boolean } = {},
-): Promise<EvidenceInput> {
+): Promise<Extract<EvidenceInput, { method: 'fetch' }>> {
   const origin = webUrl(url);
   const allowPrivate = options.allowPrivate === true || process.env.PROPOSAL_GUARD_ALLOW_PRIVATE_FETCH === '1';
   let current = origin;
@@ -191,7 +207,7 @@ function workIdentity(url: URL): string | undefined {
   return undefined;
 }
 
-function normalizedMetadata(input: EvidenceMetadata, url: URL, text: string, html: boolean): EvidenceMetadata {
+function normalizedMetadata(input: EvidenceMetadata, url: URL | undefined, text: string, html: boolean): EvidenceMetadata {
   const { source_kind, material_kind, work_id, source_version, original_sha256, original_pages, derived_from_work_id,
     upstream_artifact, process_kind } = input;
   if ((source_kind && !sourceKinds.includes(source_kind)) || (material_kind && !materialKinds.includes(material_kind))) {
@@ -211,12 +227,12 @@ function normalizedMetadata(input: EvidenceMetadata, url: URL, text: string, htm
     if (problems.length) throw new Error(problems.join('；'));
   }
   if (process_kind && process_kind !== 'search' && process_kind !== 'skill') throw new Error('过程材料类型必须是 search 或 skill');
-  const githubVersion = url.pathname.match(/\/(?:blob|tree)\/([a-f0-9]{40})(?:\/|$)/i)?.[1]
-    ?? (url.hostname === 'raw.githubusercontent.com' ? url.pathname.split('/')[3]?.match(/^[a-f0-9]{40}$/i)?.[0] : undefined);
+  const githubVersion = url?.pathname.match(/\/(?:blob|tree)\/([a-f0-9]{40})(?:\/|$)/i)?.[1]
+    ?? (url?.hostname === 'raw.githubusercontent.com' ? url.pathname.split('/')[3]?.match(/^[a-f0-9]{40}$/i)?.[0] : undefined);
   return {
     source_kind: source_kind ?? 'unknown',
     material_kind: material_kind ?? (html ? 'web_page' : 'unknown'),
-    work_id: work_id?.trim().toLowerCase() || workIdentity(url),
+    work_id: work_id?.trim().toLowerCase() || (url && workIdentity(url)),
     source_version: source_version?.trim() || githubVersion,
     original_sha256: original_sha256?.toLowerCase(),
     original_pages,
@@ -249,11 +265,12 @@ export function saveEvidence(root: string, proposalId: string, input: EvidenceIn
   const eventId = uuid();
   const digest = sha256(input.bytes);
   const file = path.join(paths.evidence, `${digest}.txt`);
-  const url = safeUrl(input.url);
+  if ('local_path' in input && !isProjectPath(input.local_path)) throw new Error('本地证据必须使用项目相对路径');
+  const url = 'url' in input ? safeUrl(input.url) : undefined;
   const responseUrl = input.method === 'fetch' ? safeUrl(input.response_url) : undefined;
   const source = {
     id: uuid(),
-    url: url.href,
+    ...('local_path' in input ? { local_path: input.local_path } : { url: url!.href }),
     fetch_event_id: eventId,
     snapshot_path: path.relative(paths.root, file).split(path.sep).join('/'),
     snapshot_hash: digest,
@@ -317,13 +334,15 @@ export function snapshotBytes(root: string, record: LedgerRecord): Buffer {
   if (data.snapshot_path !== expected || relative(fs.realpathSync.native(file)) !== expected || !fs.lstatSync(file).isFile()) {
     throw new Error('快照路径与账本不一致');
   }
-  if (typeof data.url !== 'string' || typeof data.id !== 'string' || typeof data.content_type !== 'string'
+  const local = record.kind === 'evidence.import' && isProjectPath(data.local_path) && data.url === undefined;
+  const web = typeof data.url === 'string' && data.local_path === undefined;
+  if ((!local && !web) || typeof data.id !== 'string' || typeof data.content_type !== 'string'
     || (record.kind === 'evidence.fetch' && (data.method !== 'fetch' || typeof data.status !== 'number'
       || !Number.isInteger(data.status) || data.status < 200 || data.status >= 300 || typeof data.response_url !== 'string'))
     || (record.kind === 'evidence.import' && data.method !== 'import')) {
     throw new Error('快照缺少有效来源与获取方式');
   }
-  webUrl(data.url);
+  if (typeof data.url === 'string') webUrl(data.url);
   if (typeof data.response_url === 'string') webUrl(data.response_url);
   const stat = fs.statSync(file);
   if (stat.size > MAX_SNAPSHOT_BYTES || stat.size !== data.snapshot_bytes) throw new Error('快照大小、编码或哈希与账本不一致');
@@ -340,7 +359,8 @@ export function parseEvidenceOptions(args: string[]): Map<string, string> {
   for (let index = 0; index < args.length; index += 2) {
     const key = args[index];
     const value = args[index + 1];
-    if (!key?.startsWith('--') || options.has(key) || !value?.trim() || value.startsWith('--')) {
+    if (!key?.startsWith('--') || options.has(key) || !value?.trim()
+      || (value.startsWith('--') && key !== '--text' && key !== '--quote')) {
       throw new Error('证据命令参数必须使用 --选项 值');
     }
     options.set(key, value);
@@ -362,32 +382,88 @@ export function evidenceMetadata(options: Map<string, string>): EvidenceMetadata
   };
 }
 
+function loadSnapshot(root: string, proposalId: string, fetchId: string) {
+  const record = snapshotsById(evidenceRecords(root, proposalId)).get(fetchId);
+  if (!record) throw new Error('当前提案没有该证据快照事件');
+  return { data: object(record.payload), bytes: snapshotBytes(root, record) };
+}
+
+/** Locate exact source text without registering a reader or making an assessment. */
+export function evidenceExcerpt(root: string, proposalId: string, fetchId: string, text: string,
+  options: { quote?: string; contextStart?: number } = {}) {
+  if (!isText(text) || text.length > 2000 || Buffer.from(text).toString('utf8') !== text) {
+    throw new Error('摘录必须是 1–2000 字符的非空 UTF-8 原文');
+  }
+  const { data, bytes } = loadSnapshot(root, proposalId, fetchId);
+  const encoded = Buffer.from(text);
+  const start = options.contextStart ?? bytes.indexOf(encoded);
+  const end = start + encoded.length;
+  if (!Number.isSafeInteger(start) || start < 0 || end > bytes.length || !bytes.subarray(start, end).equals(encoded)) {
+    throw new Error('快照中找不到指定原文，请核对 --text 和 --context-start 的 UTF-8 字节位置');
+  }
+  if (options.contextStart === undefined && start !== bytes.lastIndexOf(encoded)) {
+    throw new Error('快照内原文重复，请用 --context-start 指定 UTF-8 起始字节');
+  }
+  const quote = options.quote ?? text;
+  const quoteStart = text.indexOf(quote);
+  if (!isText(quote) || quoteStart < 0 || Buffer.from(quote).toString('utf8') !== quote) {
+    throw new Error('--quote 必须是摘录中的非空原文');
+  }
+  if (quoteStart !== text.lastIndexOf(quote)) throw new Error('摘录内引句重复，请缩小摘录范围或扩充引句');
+  const source = Object.fromEntries([...sourceIdentity, ...sourceMetadata]
+    .filter(key => data[key] !== undefined).map(key => [key, data[key]])) as unknown as EvidenceSource;
+  const id = `E-${sha256(`${fetchId}:${start}:${end}`).slice(0, 16)}`;
+  return {
+    source,
+    evidence: { id, source_id: source.id, fetch_event_id: fetchId, context_window: text, context_start: start,
+      context_end: end, context_hash: sha256(encoded), labels: [] as EvidenceLabel[] },
+    quote: { evidence_id: id, quote, quote_start: quoteStart, quote_end: quoteStart + quote.length },
+  };
+}
+
 export function evidenceCommand(root: string, proposalId: string, args: string[], cwd = root): unknown {
   const [action, ...flags] = args;
   const options = parseEvidenceOptions(flags);
   if (action === 'import') {
     const file = options.get('--file');
-    const url = options.get('--url');
-    if (!file || !url) throw new Error('evidence import 需要 --file <UTF-8 文本> --url <来源 URL>');
-    const local = path.resolve(cwd, file);
+    let url = options.get('--url');
+    if (!file) throw new Error('evidence import 需要 --file <UTF-8 文本> [--url <来源 URL>]');
+    const requested = path.resolve(cwd, file);
+    if (url && /^file:/i.test(url)) {
+      const address = new URL(url);
+      if (address.host || address.search || address.hash || !samePath(fileURLToPath(address), requested)) {
+        throw new Error('本地 file: 地址必须与 --file 指向相同的项目文件');
+      }
+      url = undefined;
+    }
+    const local = fs.realpathSync.native(requested);
+    const relative = path.relative(projectPaths(root).root, local).split(path.sep).join('/');
+    if (!url && !isProjectPath(relative)) throw new Error('无 --url 时只能导入项目内的本地文件');
     const stat = fs.statSync(local);
     if (!stat.isFile() || stat.size > MAX_SNAPSHOT_BYTES) throw new Error('导入证据必须是至多 5 MiB 的普通文件');
     return saveEvidence(root, proposalId, {
       bytes: fs.readFileSync(local),
-      url,
+      ...(url ? { url } : { local_path: relative }),
       content_type: options.get('--content-type') ?? 'text/plain; charset=utf-8',
       method: 'import',
       ...evidenceMetadata(options),
     });
   }
-  if (action !== 'read') throw new Error('evidence 需要 import、fetch 或 read');
   const fetchId = options.get('--fetch-id');
+  if (action === 'excerpt') {
+    const text = options.get('--text');
+    const start = options.get('--context-start');
+    if (!fetchId || !text) throw new Error('evidence excerpt 需要 --fetch-id 和 --text');
+    if (start !== undefined && !/^\d+$/.test(start)) throw new Error('--context-start 必须是非负整数');
+    return evidenceExcerpt(root, proposalId, fetchId, text, {
+      contextStart: start === undefined ? undefined : Number(start), quote: options.get('--quote'),
+    });
+  }
+  if (action !== 'read') throw new Error('evidence 需要 import、fetch、excerpt 或 read');
   const readerId = options.get('--reader-id')?.trim();
   const sessionId = options.get('--session-id')?.trim();
   if (!fetchId || !readerId || !sessionId) throw new Error('evidence read 需要 --fetch-id、--reader-id 和 --session-id');
-  const record = snapshotsById(evidenceRecords(root, proposalId)).get(fetchId);
-  if (!record) throw new Error('当前提案没有该证据快照事件');
-  const bytes = snapshotBytes(root, record);
+  const { bytes } = loadSnapshot(root, proposalId, fetchId);
   const event = new Ledger(projectPaths(root).ledger).append('evidence.read', {
     proposal_id: proposalId,
     read_event_id: uuid(),
@@ -417,6 +493,7 @@ export function researchEvidenceIds(input: unknown): string[] {
   return [...new Set([
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
     ...rows(research.uncertainties).flatMap((item) => Array.isArray(item.fetch_event_ids) ? item.fetch_event_ids : []),
+    ...rows(research.gaps).flatMap((item) => Array.isArray(item.evidence_refs) ? item.evidence_refs : []),
     ...rows(research.upstream_artifacts).map((item) => item.fetch_event_id),
     object(research.search).fetch_event_id,
     object(research.skill).fetch_event_id,
@@ -426,6 +503,7 @@ export function researchEvidenceIds(input: unknown): string[] {
 function workKeys(data: Record<string, unknown>): string[] {
   const keys: string[] = [];
   if (isText(data.work_id)) keys.push(`work:${data.work_id.trim().toLowerCase()}`);
+  if (isProjectPath(data.local_path)) keys.push(`local:${process.platform === 'win32' ? data.local_path.toLowerCase() : data.local_path}`);
   for (const address of [data.url, data.response_url]) {
     if (!isText(address)) continue;
     const url = safeUrl(address);
@@ -457,6 +535,7 @@ export function researchProcessStatus(
       return record.kind === 'action.after' && event.tool_class === kind && event.success === true
         && isText(event.output_digest);
     })) return 'observed';
+    if (declaration.status === 'unavailable' && material === undefined) return 'unavailable';
     return Object.keys(declaration).length ? 'declared' : 'unavailable';
   };
   return { search: status('search'), skill: status('skill') };

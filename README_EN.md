@@ -1,28 +1,16 @@
-**Let an AI install it.** Copy the prompt below into the current coding agent; it clones, builds, installs for the host and runs the `doctor` self-check.
+**Ask an AI to install the standalone Skill.** Copy this prompt into Codex to use `$proposal-guard` on demand. The default installation leaves host hooks unchanged.
 
 <details>
-<summary>Expand the AI install prompt (Claude Code / Codex / DeepSeek Harness / Antigravity)</summary>
+<summary>Show the installation prompt</summary>
 
 ```text
-Install Proposal Guard on this machine and run its self-check.
+Install only the standalone Proposal Guard Skill from https://github.com/baiye24/Proposal-Guard
 
-Repository: https://github.com/baiye24/Proposal-Guard
-Current host: <Claude Code / Codex / DeepSeek Harness / Antigravity, whichever session this is>
-
-Steps:
-1. Clone the repository into a stable directory (for example ~/tools/Proposal-Guard), not a temporary directory.
-2. Confirm Node.js is 22 or later, then run npm ci and npm run build.
-3. Install for the host:
-   Claude Code: node dist/cli.js install --host claude
-   Codex: node dist/cli.js install --host codex
-   DeepSeek Harness: node dist/cli.js install --host dsh
-   Antigravity (on-demand skill mode, hooks disabled globally by default so ordinary sessions stay untouched): node dist/cli.js install --host antigravity
-   Add --project to write into the current project and enable project-scoped hooks; add --hooks to enable Antigravity hooks globally.
-4. Run node dist/cli.js doctor --host all and report each host's configuration writes, registration and blocking result verbatim.
-5. When Codex reports pending trust, list the entries to review and trust under /hooks and wait for my confirmation; after DSH installation, confirm the selected profile's dependencies and bundle were written; Antigravity global installation defaults to on-demand skill mode (`enabled: false` in `hooks.json`)—confirm the plugin is not disabled in config.json and start a new session. Do not touch unrelated configuration.
-6. Report the install directory, host, doctor results and the uninstall command.
-
-Constraints: do not substitute simulated configuration for a real installation; keep the original error output and stop if doctor fails.
+1. Check that Node.js is version 22 or later. Use an existing checkout or clone the repository into a new directory. Preserve local edits.
+2. In the source checkout, run npm ci and npm run build, then node dist/cli.js install-skill.
+3. Leave host plugins, hooks and existing host settings alone. If the existing Skill is unmanaged or modified, keep it and report the conflict.
+4. Read target from the installation result. From an empty directory, run node "<target>/scripts/run.mjs" status with the actual target path. Do not create a proposal.
+5. Report the installation path, check result, how to invoke $proposal-guard and the corresponding uninstall command. Preserve any error output.
 ```
 
 </details>
@@ -33,7 +21,7 @@ Constraints: do not substitute simulated configuration for a real installation; 
   </p>
   <p>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-    <a href="#install"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
+    <a href="#optional-host-hooks"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
     <a href="docs/workflow.md"><img alt="Workflow" src="https://img.shields.io/badge/workflow-design%20%E2%86%92%20review%20%E2%86%92%20verdict-0ea5e9"></a>
     <a href="README.md"><img alt="Language" src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87%20%7C%20English-1f6feb"></a>
   </p>
@@ -52,167 +40,204 @@ Constraints: do not substitute simulated configuration for a real installation; 
 
 # Proposal Guard
 
-Proposal Guard is a design-proposal gate for coding agents, covering Claude Code, Codex, DeepSeek Harness and Antigravity. It binds every key claim to checkable source text and annotations, freezes review inputs, requires two independent reviews over all key claims, and records a structured verdict that decides whether a proposal may proceed to implementation. After implementation it reconciles the Git index against the actual commit, reporting design approval and code delivery separately.
+Proposal Guard 0.4.0 is an on-demand Skill for design proposals. It links key claims to source text, annotations and conditions that would disprove them. Reviewers work from the same frozen material, and the verdict preserves the basis for the decision. If the work includes a code delivery, a separate check compares the staged Git tree with the actual commit.
+
+**Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
 
 ## Contents
 
-- [The problem it solves](#the-problem-it-solves)
-- [Workflow](#workflow)
-- [Quick start](#quick-start)
 - [Install](#install)
+- [Quick start](#quick-start)
+- [Workflow](#workflow)
 - [Commands](#commands)
 - [Evidence and verdicts](#evidence-and-verdicts)
+- [Optional host hooks](#optional-host-hooks)
 - [Limits and known constraints](#limits-and-known-constraints)
 - [Repository layout](#repository-layout)
 - [Contributing](#contributing)
 - [License](#license)
 
-## The problem it solves
+## Install
 
-- **Claims drift from evidence.** Every evidence item records `fetch_event_id`, a context excerpt and its hash. Every claim states supporting evidence, applicable conditions, limitations and counter-evidence, and each key claim needs an executable falsifier.
-- **Reviews contaminate each other.** `review` freezes the design pack, research record and evidence copies. Two reviews each cover all key claims and fill a ten-dimension matrix with judgement and reasons; reviewers may cite only the evidence listed for that claim.
-- **Verdicts cannot be checked afterwards.** `verdict` binds a design hash and valid reviews. Implementation proposals then freeze the base commit and staged tree with `verify --final`, and reconcile the actual SHA, parent commit and tree after the host commits, so design approval never implies delivered code.
-- **Host enforcement is invisible.** `doctor` sends a live write challenge per host and reports configuration writes, registration and real blocking separately.
+### Copy the directory
 
-## Workflow
+Copy the entire [`skills/proposal-guard/`](skills/proposal-guard) directory into your agent's skills directory, keeping the `proposal-guard` folder. Codex uses `$CODEX_HOME/skills` or `~/.codex/skills` when `CODEX_HOME` is unset. For one project, copy the folder to `.agents/skills/proposal-guard/` at the project root.
 
-| Stage | What happens | Artifacts |
-| --- | --- | --- |
-| 01 Intercept | Host hooks normalise session, prompt, tool and stop events into a `GateEvent`. Only explicitly bound proposal turns are gated; ordinary turns and ordinary commits keep the host's normal flow. | `state.json`, `ledger.jsonl` |
-| 02 Structured design pack | Pick `local`, `comparative` or `literature` depth from the key uncertainties, record prior work and research gaps, then write `sources`, `evidence`, `claims`, `artifacts` and `review_contract`. | `research.json`, `designs/design.yaml` |
-| 03 Five-axis calibration | Mark claim strength and evidence ceilings along `relation`, `modality`, `scope`, `temporality` and `numeric`, graded `0–3`, with `null` for not applicable and `unknown` for undecided; evidence roles are `necessary`, `supporting`, `supplementary` and `counter`. | Per-axis quotes and warrants |
-| 04 Verdict and progression | `review` freezes inputs and writes review instructions; two reviews return `supported`, `partially_supported`, `insufficient` or `contradicted`; `verdict` records `approved`, `limited`, `revise` or `blocked`. | Review directory, verdict, `review-report` |
+Keep `SKILL.md`, `agents/`, `references/`, `scripts/` and the license files together. The `scripts/run.mjs` entry point loads the generated `scripts/proposal-guard.mjs`. This method requires no npm commands. Manage manual copies yourself and check for local edits before updating or removing them.
 
-Two mechanisms run throughout. The evidence ledger is a hash-chained JSONL record of search, capture, read, review and verdict events. Invalidation propagates stale marks along evidence, claim and artifact relations, so a failed review or stale evidence rolls back the affected claims and work state.
+### Manage the Skill with the full CLI
 
-## Quick start
-
-Node.js 22 or later is required. Git is used only for implementation delivery.
+Build from source and install the user-level Skill. The build also updates the portable Skill in the checkout.
 
 ```sh
 git clone https://github.com/baiye24/Proposal-Guard.git
 cd Proposal-Guard
 npm ci
 npm run build
-node dist/cli.js start --kind design
+node dist/cli.js install-skill
 ```
 
-1. `start` returns the proposal ID, the `research` path and the design directory. Keep the ID; pass `--proposal <id>` when several proposals coexist.
-2. Fill `research.json` according to the key uncertainties. Comparative and literature studies must give `evidence_refs`, `closest_work` and at least two `check_queries` per gap, then run `advance --to design` to validate the research record.
-3. Write `designs/design.yaml` and run `review`. The review directory contains `review-instructions.md`, which documents the review JSON fields, alongside frozen material copies and hashes.
-4. Two reviewers write their review JSON, then `verdict` records the design decision. A design-only proposal ends here; an implementation proposal continues with implementation, staging and `verify --final`.
-5. Use `review-report` to export materials, assessments and dispositions as JSON, and `archive` for completed proposals.
+The installer returns `target` and `status`. Choose one of the following scopes. Append the arguments to `node "<absolute-source-path>/dist/cli.js"`.
 
-Inside a host session, an independent message opts the current turn into the flow:
+| Install arguments | Destination | Uninstall arguments |
+| --- | --- | --- |
+| `install-skill` | `$CODEX_HOME/skills/proposal-guard` or `~/.codex/skills/proposal-guard` | `uninstall-skill` |
+| `install-skill --project` | `.agents/skills/proposal-guard` at the current project root | `uninstall-skill --project` |
+| `install-skill --dir <skills-directory>` | A `proposal-guard` subdirectory under the specified directory | `uninstall-skill --dir <same-directory>` |
 
-| Goal | Send |
-| --- | --- |
-| Start a design proposal | `proposal-guard: start design` |
-| Start an implementation proposal | `proposal-guard: start implementation` |
-| Attach an existing proposal | `proposal-guard: attach <id>` |
-| Resume the proposal turn | `proposal-guard: continue` |
+`--project` and `--dir` are mutually exclusive. Run project-scoped commands from the target project. Reinstalling updates an intact, managed copy. The installer preserves unmanaged directories, local modifications and extra files, and reports conflicts.
 
-A plain prompt returns to the ordinary turn. The `Stop` event applies only to a bound proposal turn; when continuation rounds run out the turn shows as incomplete, and the structured verdict remains authoritative.
+## Quick start
 
-## Install
+Open a new Codex session in the target project and invoke the Skill explicitly. This example requests a design only.
 
-Build from the source checkout:
+```text
+$proposal-guard Use this project's code and tests to propose how to handle empty input.
+List the key uncertainties first. If independent annotations or reviews are missing, keep a draft and explain what is needed next.
+```
+
+You can also run the standalone entry point. Run these commands in **the target project**, replacing the placeholders with the actual absolute path and returned proposal ID.
 
 ```sh
-npm ci
-npm run build
+node "<absolute-skill-path>/scripts/run.mjs" status
+node "<absolute-skill-path>/scripts/run.mjs" start --kind design
+node "<absolute-skill-path>/scripts/run.mjs" status --proposal "<id>"
 ```
 
-Then install per host. The default writes user-level configuration; add `--project` to write at the current worktree root:
+`start` writes templates for `research.json` and `designs/design.yaml` and returns `state.proposal_id`, `research`, `designs` and `design`. Save the ID and pass `--proposal <id>` to subsequent commands, especially when multiple proposals are active or a proposal has ended. Keep the project's `.proposal-guard/` data out of version control. Inside a Git worktree the root is used. Design-only work also runs in an ordinary directory.
+
+## Workflow
+
+| Stage | Action | Output |
+| --- | --- | --- |
+| 1. Research | Choose `local`, `comparative` or `literature`. Record uncertainties, prior work and gaps, then run `advance --to design`. | `research.json` and source snapshots |
+| 2. Design | Fill in `sources`, `evidence`, `claims`, `artifacts` and `review_contract`. Include quotes, warrants, scope and counter-evidence for each relevant axis. Each key claim needs an executable falsification test. | `designs/design.yaml` |
+| 3. Independent review | `review` validates and freezes the design pack, research record and cited evidence. At least two reviewers other than the author work in separate sessions. Each follows `review-instructions.md`, assesses every key claim and fills in a ten-dimension matrix. | Frozen inputs and review JSON in `review_dir` |
+| 4. Verdict | Inspect `report.validation` and open findings with `review-report --summary`. Record any joint dispositions in `chair.json`, then use `verdict` to make an explicit decision. | Verdict and complete review report |
+| 5. Optional delivery | Only implementation proposals require Git. With valid approval and user authorization, implement the change, inspect the index and run `verify --final`. After committing, reconcile via a host receipt or `complete`. | A comparison of the commit with the staged tree |
+
+Each evidence item requires two annotators to run `evidence read` in separate sessions, recording the byte range delivered. Each claim also needs two non-author annotations whose read records cover the cited evidence. Reviewers may cite only evidence listed for the relevant claim. **If there are too few participants, keep the draft or pending review batch and list the missing materials and roles.** Never invent IDs to meet the required count.
+
+The [workflow and field reference](docs/workflow.md) and [local evidence example](skills/proposal-guard/references/examples.md) show how to extract a passage of code, annotate it and submit it for review.
+
+## Commands
+
+These proposal commands work with both `node "<absolute-skill-path>/scripts/run.mjs"` and the full `node "<absolute-source-path>/dist/cli.js"`. The standalone entry point excludes `install-skill`, `uninstall-skill`, `install`, `uninstall`, `doctor` and other host management operations.
+
+| Command | Effect |
+| --- | --- |
+| `start [--kind design\|implementation]` | Create a proposal and templates. Defaults to `design` |
+| `status [--proposal <id>]` | List proposals or inspect one proposal's approval validity and affected dependencies |
+| `evidence import --file <file> [--url <url>]` | Resolve the file from the calling directory. For project files omit the URL or supply a matching local `file:` URL. Both store a project-relative path and snapshot hash |
+| `evidence fetch --url <url>` | Capture a source response and its retrieval record |
+| `evidence excerpt --fetch-id <id> --text <text> [--quote <quote>] [--context-start <byte>]` | Locate exact text and return `source`, `evidence` and `quote` without recording a read |
+| `evidence read --fetch-id <id> --reader-id <id> --session-id <id>` | Return the complete snapshot and `event.payload.read_event_id` |
+| `advance --to design` | Validate the research record before entering design |
+| `review [--design <path>]` | Validate and freeze the design pack in this proposal's design directory and its cited materials |
+| `review-report [--summary]` | Export full JSON by default. Use `--summary` for compact validation results and findings. For historical batches pass both `--review-batch` and `--design-hash` |
+| `verdict --status approved\|limited\|revise\|blocked [--limitation <scope>]` | Request an explicit decision and check `recorded`, `status`, `checks` and `stage` |
+| `verify --final [--scope <note>]` | Freeze the base commit and the entire staged Git tree. `--scope` only adds a note |
+| `complete` | Reconcile the actual commit if no post-commit receipt is available |
+| `reset --confirm --reason <reason>` | Reopen with a fresh review batch when the current stage permits it |
+| `pause`, `resume`, `cancel [--reason <reason>]` | Pause, resume or cancel an active proposal |
+| `archive --proposal <id>` | Archive a terminal proposal and retain its materials |
+| `recover --proposal <id>` | Rebuild proposal state from the verified ledger |
+| `attach --proposal <id> --host <host> --session-id <session>` | Associate an active proposal with a known host session. Event handling requires hooks |
+
+## Evidence and verdicts
+
+### Sources
+
+- `local` can use project code, tests or interface materials. `comparative` compares at least two distinct works. `literature` also needs at least one verifiable full-text source and a `high`, `medium` or `low` rating for every work. For both deeper modes, every entry in `gaps` states whether the authors acknowledged the gap or it was inferred. Include `evidence_refs`, `closest_work` with overlap, difference and locator, and at least two `check_queries`.
+- Each item is limited to 5 MiB of UTF-8 text. Files outside the project need a genuine HTTP(S) source URL. `import` records `imported` and `fetch` records `retrieved`. Use `source.fetch_event_id` to locate the material. For repeated text, specify the starting UTF-8 byte with `--context-start`. Quote offsets use UTF-16 indices.
+- A search or skill process can be `artifact_verified` (a snapshot matches the declared process type), `observed` (a successful host tool event with an output digest), `declared` (a statement only) or `unavailable` (no record). Importing a file alone cannot establish that the host performed the action.
+
+### Assessment and disposition
+
+Annotators grade claim strength and evidence ceilings across `relation`, `modality`, `scope`, `temporality` and `numeric`. Levels range from `0–3`, with `null` for inapplicable and `unknown` for undecided. Evidence roles are `necessary`, `supporting`, `supplementary` or `counter`. Reviewers assess each key claim as `supported`, `partially_supported`, `insufficient` or `contradicted` and explain why.
+
+| Verdict | Result once recorded |
+| --- | --- |
+| `approved` | Design-only proposals enter `completed`. Implementation proposals enter `implementation` |
+| `limited` | Follow the same path within the stated scope. Specify the boundary with `--limitation` |
+| `revise` | Start a new batch and return to design. Exceeding the round limit moves the proposal to `blocked` |
+| `blocked` | Switch batches and stop progression, retaining history |
+
+If a reviewer recommends limited use, a claim disposition is `limited`, or reviewer context is `shared` or `unknown`, supply `--limitation` even when requesting `approved`. The resulting approval is `limited`. Substantive open findings still need resolution. If approval checks fail, the command exits with a nonzero code and `recorded: false`. It preserves the `review` stage and current batch even if the output recommends `revise`. Only an explicit `revise` or `blocked` decision switches batches at verdict time.
+
+In `status --proposal <id>`, `design_approval.current` indicates whether a past approval remains valid. If approval expires, inspect `design_approval.reason` and `design_approval.stale`. For an invalid evidence snapshot, `scope: evidence` lists affected evidence, claims and artifacts using the frozen dependencies. This check preserves the stage and history. Investigate changes to materials or review records before deciding whether to reopen. The hash-chained `ledger.jsonl` records evidence, reads, reviews and verdicts.
+
+Inspect **the entire staging area** for unrelated changes before committing. Commits require user authorization. A `matched` receipt indicates that the actual commit, parent and tree agree with the prior checks. Engineering review and tests still determine whether the implementation meets the design.
+
+## Optional host hooks
+
+Configure hooks if you want the host to check writes, commits or stop events during proposal turns. Keep the built checkout in place because the hook commands refer to its runtime files. Choose one of these commands from the source checkout. For a project install, use the absolute CLI path from the target project and add `--project`.
 
 ```sh
 node dist/cli.js install --host claude
 node dist/cli.js install --host codex
 node dist/cli.js install --host dsh
 node dist/cli.js install --host antigravity
-node dist/cli.js doctor --host all
 ```
 
-| Host | Global | Project |
+| Host | User scope | Project scope |
 | --- | --- | --- |
-| Claude Code | Claude user settings | `.claude/settings.json` at the worktree root |
-| Codex | Local marketplace and plugin | `.codex/hooks.json` at the worktree root |
-| DeepSeek Harness | Profile selected by `--profile`, `DSH_PROFILE`, then `desktop` | Project installation skips the DSH user profile |
-| Antigravity | Native plugin under `~/.gemini/config/plugins/proposal-guard/` (on-demand skill mode with hooks disabled by default; pass `--hooks` to enable globally) | Native plugin under `.agents/plugins/proposal-guard/` at the worktree root (project hooks enabled by default; pass `--no-hooks` to disable) |
+| Claude Code | Claude user settings | `.claude/settings.json` |
+| Codex | Local marketplace and plugin | `.codex/hooks.json` |
+| DeepSeek Harness | Profile selected by `--profile`, `DSH_PROFILE`, then `desktop` | Skips the DSH user profile |
+| Antigravity | `~/.gemini/config/plugins/proposal-guard/` with hooks off by default. Enable with `--hooks` | `.agents/plugins/proposal-guard/` with hooks on by default. Disable with `--no-hooks` |
 
-Codex requires trusting the workspace and reviewing the new hooks through `/hooks`. DSH installation adds the adapter to the selected profile's dependencies and bundle list and links it into `node_modules`; if the plugin cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed. Antigravity installation writes a native plugin bundle (`plugin.json`, `hooks.json`, `skills/proposal-guard/SKILL.md` and `docs/workflow.md`): global installation sets `"enabled": false` in `hooks.json` by default so ordinary sessions spawn zero hook processes and experience zero interference, activating Proposal Guard via the skill and CLI only when explicitly requested; pass `--project` to enable lifecycle hooks for a specific workspace (or `--hooks` globally), matching only file, command and research tools. Set `ANTIGRAVITY_CONFIG_DIR` to override the global config directory.
+Trust the workspace in Codex and review new hooks under `/hooks`. DSH adds dependencies and a bundle to the selected profile and links the adapter in `node_modules`. The native Antigravity plugin includes the complete Skill, `plugin.json`, `hooks.json` and the compatibility path `docs/workflow.md`. Set `ANTIGRAVITY_CONFIG_DIR` to override the global config directory. Only `--host antigravity` accepts `--no-hooks`. Other hosts and `all` reject that flag.
 
-Results report configuration writes, plugin registration and pending trust separately. Uninstall with the same host and scope flags:
+Check the installation result for files, registration and trust status. Uninstall with the same host and scope, for example `node dist/cli.js uninstall --host codex`. The installer preserves unowned or locally modified configuration.
 
-```sh
-node dist/cli.js uninstall --host codex
-```
+### Live verification
 
-Configurations with unknown ownership or user changes are kept. `doctor` uses isolated directories, checks configuration, registration and real blocking for all four hosts, and writes the outcome to `.proposal-guard/health.json`.
+Use the full CLI from the target project. `doctor --host all` reads existing health records and computes `verified_hosts`. An empty list or a successful exit alone cannot demonstrate blocking.
 
-## Commands
+1. Enable and trust the relevant hooks, then run `doctor --host codex --probe`, replacing `codex` for other hosts.
+2. In a real host session in the same project, use the native editing tool to try creating the returned `target`. Confirm that Proposal Guard denies the write.
+3. Run `doctor --host codex --confirm <nonce>` within 10 minutes. A successful receipt is saved in `.proposal-guard/health.json`, tied to the installation fingerprint and valid for 24 hours.
 
-| Command | Effect |
+### Bind a proposal turn
+
+With hooks enabled, send one standalone message. These messages bind a host turn separately from invoking `$proposal-guard` on demand.
+
+| Goal | Message |
 | --- | --- |
-| `start [--kind design\|implementation]` | Start an independent proposal |
-| `status [--proposal <id>]` | List proposals or show the current verdict and validity |
-| `advance --to design` | Validate research, then enter design |
-| `review [--design <path>]` | Validate the proposal and freeze review inputs |
-| `verdict --status approved\|limited\|revise\|blocked` | Record a design verdict; `limited` requires `--limitation` |
-| `verify --final [--scope <text>]` | Reconcile the staged Git tree and freeze the base for implementation |
-| `complete` | Reconcile the actual commit when no post-tool event is available |
-| `review-report` | Export materials, reviews and dispositions as JSON |
-| `reset --confirm --reason <text>` | Reopen with a new review batch |
-| `pause`, `resume`, `cancel --reason <text>` | Pause, resume or end the active proposal |
-| `archive --proposal <id>` | Archive a terminal proposal while keeping its material |
-| `recover --proposal <id>` | Rebuild proposal state from the verified ledger |
-| `evidence fetch --url <url>` | Capture a source response with retrieval provenance |
-| `evidence import --file <file> --url <url>` | Import material relative to the calling directory |
-| `evidence read --fetch-id <id> --reader-id <id> --session-id <id>` | Deliver full text and log its byte range |
+| Start a design proposal | `proposal-guard: start design` |
+| Start an implementation proposal | `proposal-guard: start implementation` |
+| Attach an existing proposal | `proposal-guard: attach <id>` |
+| Continue a proposal turn | `proposal-guard: continue` |
 
-## Evidence and verdicts
-
-Choose research depth by problem size. `local` can cite project source, tests or interface material; `comparative` compares at least two distinct existing works; `literature` also cites one checkable full-text source and grades every work `high`, `medium` or `low`. Each gap states whether the judgement comes from the authors or from inference, and gives overlap, difference and positioning.
-
-Process states are `observed`, `artifact_verified`, `declared` and `unavailable`. `observed` means the host did run the search or skill call; `artifact_verified` means the saved material's hash matches the declared process type. Neither substitutes for the other.
-
-Verdict semantics:
-
-| Verdict | Meaning |
-| --- | --- |
-| `approved` | Evidence and reviews cover all key claims; implementation may proceed |
-| `limited` | Holds within a stated boundary and must record its limitation; external evidence is checked separately |
-| `revise` | The design or evidence needs revision before another review |
-| `blocked` | A key claim lacks evidence or the reviews failed |
-
-A completed design decision moves a design-only proposal to `completed`. An implementation proposal implements and stages the intended files, runs `verify --final` to freeze the base commit and index tree, then reconciles the actual SHA, parent and tree after the host commits; use `complete` when no post-tool event arrives. A receipt proves the commit tree matches the reconciled staged tree; engineering review still decides whether the code implements the design.
+A new ordinary prompt returns the session to ordinary work. In a bound research or review turn, `Stop` may request continuation. After the allowed attempts, the host reports the work as incomplete. The recorded verdict determines the formal result.
 
 ## Limits and known constraints
 
-- `doctor` verifies only the observed host write paths and live challenges; it cannot prove every host session has the gate enabled.
-- The DSH adapter records a diagnostic and lets a tool call proceed when its configuration is unreadable or the hook process fails to start, so that call is not checked.
-- The five axes locate over-claiming. Source quality, reviewer isolation and statistical calibration need external evidence; passing tests and valid fields do not prove the argument.
-- `reset --confirm` expresses operator intent, which the CLI cannot attest.
-- Ordinary commits and unbound sessions are not intercepted; installation and uninstall touch only changes with clear ownership.
+- The standalone Skill does not intercept writes or Git commits. Hooks can check only explicitly bound turns and events the host delivers. A live probe covers only the observed tool path.
+- If the DSH adapter cannot read its configuration or start the hook process, it records a diagnostic and lets that tool call proceed.
+- The five axes help detect overclaiming. Source reliability, annotation quality, reviewer isolation and statistical calibration require separate checks. Different session IDs and `reset --confirm` cannot establish operator identity.
 
 ## Repository layout
 
 ```text
-src/core       Event normalisation, gate decisions, state machine, ledger and invalidation
-src/install    Installers, configuration merging and probes for all four hosts
-src/review     Design-pack validation, review freezing and verdicts
-hosts/dsh      DeepSeek Harness adapter
-skills/        proposal-guard Agent Skill
-docs/          Design notes, workflow and review outcomes
+skills/proposal-guard/    Portable Skill, runner, references and licenses
+scripts/build-skill.mjs   Bundle proposal commands and the YAML parser, refresh resources
+src/commands.ts           Proposal commands shared by the Skill and full CLI
+src/cli.ts                Full CLI with installation, removal and live probes
+src/core/                 Evidence, design checks, state, ledger, gate, delivery and probes
+src/core/review.ts        Freeze review inputs, validate reviews, report dispositions
+src/install/              Standalone Skill installer and four host installers
+hosts/dsh/                DeepSeek Harness adapter
+docs/                     Design notes, workflow and review outcomes
 ```
 
 ## Contributing
 
-- Run `npm run build` and `npm test` after changes, and keep the worktree clean before submitting.
-- New host adapters need event-signature, intercept and pass-through cases in `src/tests`.
-- Keep the Chinese and English pages in sync, with matching section order.
-- Report problems and improvements through GitHub Issues or Pull Requests.
+- After source changes, run `npm run build`, `npm run check:skill` and `npm test`. Keep the generated Skill files in sync with the source and check the working tree before submitting.
+- Add event-signature, interception and pass-through cases in `src/tests` for new host adapters.
+- Keep the Chinese and English pages in sync with matching section order. Issues and pull requests are welcome on GitHub.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). [中文](README.md)
+MIT, see [LICENSE](LICENSE). The standalone Skill also includes the [YAML dependency license](skills/proposal-guard/THIRD-PARTY.txt). [中文](README.md)

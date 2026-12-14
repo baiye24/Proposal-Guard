@@ -245,7 +245,8 @@ interface AntigravityOwnership {
 }
 
 function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, changes: Changes, hooksEnabled: boolean): string[] {
-  const pkg = JSON.parse(fs.readFileSync(path.resolve(HERE, '..', '..', 'package.json'), 'utf8')) as { version: string };
+  const repoRoot = path.resolve(HERE, '..', '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { version: string };
   const manifest = {
     name: 'proposal-guard',
     version: pkg.version,
@@ -255,15 +256,13 @@ function writeAntigravityPlugin(root: string, ownership: AntigravityOwnership, c
     repository: 'https://github.com/baiye24/Proposal-Guard',
     license: 'MIT',
   };
-  const repoRoot = path.resolve(HERE, '..', '..');
-  const contents: Record<string, Buffer> = {
+  const generated: Record<string, Buffer> = {
     'plugin.json': jsonBytes(manifest),
     'hooks.json': jsonBytes(antigravityHookDocument(hooksEnabled)),
-    'skills/proposal-guard/SKILL.md': fs.readFileSync(path.join(repoRoot, 'skills', 'proposal-guard', 'SKILL.md')),
-    'docs/workflow.md': fs.readFileSync(path.join(repoRoot, 'docs', 'workflow.md')),
   };
   return ANTIGRAVITY_FILES.map((name) => {
-    installFile(changes, root, name, contents[name]!, ownership.files);
+    const content = generated[name] ?? fs.readFileSync(path.join(repoRoot, name));
+    installFile(changes, root, name, content, ownership.files);
     return path.join(root, name);
   });
 }
@@ -611,6 +610,9 @@ function uninstallDsh(home: string, dir: string, name: string, changes: Changes,
 }
 
 function hostLocks<T>(opts: InstallOptions, operation: (home: string) => T): T {
+  if (opts.hooks === false && opts.host !== 'antigravity') {
+    throw new Error('--no-hooks 仅适用于 --host antigravity。独立 Skill 请用 install-skill 安装或 uninstall-skill 卸载。');
+  }
   const home = path.resolve(opts.home ?? os.homedir());
   const request = opts.host === 'all' ? ['claude', 'codex', 'dsh', 'antigravity'] as const : [opts.host];
   const locks = request.filter(host => host !== 'dsh' || !opts.project).map(host => {

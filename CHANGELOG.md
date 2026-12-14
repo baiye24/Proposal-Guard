@@ -1,6 +1,14 @@
 # 更新记录 / Changelog
 
-## Unreleased
+## 0.4.0
+
+- 独立 Skill 内含可移动的 Node.js 22+ 运行时脚本、YAML 依赖、填表示例与工作流。新增 `install-skill` 和 `uninstall-skill`，默认不配置宿主 Hook。完整版 CLI 和四个可选宿主适配器继续提供。
+- 新建提案写出研究和设计模板。项目文件可直接按相对路径与内容哈希导入。`evidence excerpt` 定位引文，`review-report --summary` 精简输出。修复仅在研究空白中引用的证据收集、未使用过程的状态识别及 Hook 续行判断。
+- 重大问题保留主张范围，历史处置按当时的冻结材料复核。限用裁决分别记录原因与明确范围。申请批准失败保留当前批次，显式修订或阻止才结束该轮。查询时复核历史批准并列出失效证据关联的主张和工件。
+- 发布前构建 CLI 与独立资源，增加离线迁移和无 Hook 交付回归。非 Antigravity 宿主拒绝不适用的 `--no-hooks`。
+
+The portable skill runs on Node.js 22+ without a global CLI or host hooks. This release adds local evidence and compact reports, revalidates historical dispositions and keeps unsuccessful approval requests in the current batch. Use the full CLI for managed installation and optional host integration.
+
 
 - 新增 Antigravity 宿主适配：支持 `SessionStart`、`PreInvocation`、`PreToolUse`、`PostToolUse`、`Stop` 生命周期钩子协议与原生工具识别；兼容 `cwd` 为空时回退 `workspacePaths` 与无工作区会话放行。
 - 新增 `install/uninstall/doctor --host antigravity`：用户级 `~/.gemini/config/plugins/proposal-guard/` 默认采用按需技能模式（`hooks.json` 默认 `"enabled": false`，不干涉普通会话），项目级 `.agents/plugins/proposal-guard/` 默认启用精确工具匹配的门禁钩子，支持 `--hooks` / `--no-hooks` 显式开关及安装指纹校验。

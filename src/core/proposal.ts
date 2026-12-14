@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import YAML from 'yaml';
 import type { Host, ProjectState, ProposalKind } from '../types.js';
 import { Ledger } from './ledger.js';
 import { initialState, LEGACY_STAGES, loadState } from './state.js';
@@ -60,6 +61,22 @@ export function createProposal(project: Paths, kind: ProposalKind) {
     ...initialState(), proposal_id: id, stage: 'research', kind, review_batch: uuid(),
   };
   fs.mkdirSync(paths.designs, { recursive: true, mode: 0o700 });
+  writeJson(paths.research, {
+    proposal_id: id, depth: 'local', rationale: '',
+    uncertainties: [{ question: '', fetch_event_ids: [], resolution: '' }], prior_work: [], gaps: [],
+  });
+  const draft = {
+    design: { title: '', version: '1', problem: '', method: '', scope: '', non_goals: [] },
+    sources: [], evidence: [],
+    claims: [{
+      id: 'C1', text: '', author: '', load_bearing: true, depends_on: [],
+      author_force: { relation: 'unknown', modality: 'unknown', scope: 'unknown', temporality: 'unknown', numeric: 'unknown' },
+      annotations: [], evidence_by_axis: {}, axis_quotes: {}, warrant_by_axis: {}, counter_evidence: [],
+      falsifier: { observation: '', dataset: '', baseline: '', metric: '', failure_condition: '', timebox: '', decision: '' },
+    }],
+    artifacts: [], review_contract: { core_only: true, required_reviews: 2 },
+  };
+  fs.writeFileSync(path.join(paths.designs, 'design.yaml'), YAML.stringify(draft), { flag: 'wx', mode: 0o600 });
   transition(paths, state, 'gate.start', { kind });
   return { paths, state };
 }

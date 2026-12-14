@@ -4,7 +4,8 @@ export { validateDesign, validateDesignText, loadDesign } from './core/design.js
 export { initialState, loadState, saveState, canAdvance, advance, failToDesign } from './core/state.js';
 export { normalizeEvent, sha256, projectPaths, proposalPaths } from './core/util.js';
 export { createProposal, getProposal, listProposals, reopenProposal } from './core/proposal.js';
-export { evidenceCommand, fetchEvidenceSource, saveEvidence, validateResearch } from './core/evidence.js';
+export { evidenceCommand, evidenceExcerpt, fetchEvidenceSource, saveEvidence, validateResearch } from './core/evidence.js';
+export { reviewSummary, reviewAuditReport } from './core/review.js';
 export { currentDesignVerdict, reconcileDelivery, completeDelivery } from './core/approval.js';
 export type { ProposalKind, ProjectState, Verdict, DeliveryRecord } from './types.js';
 export { install, uninstall, hookPath } from './install/install.js';

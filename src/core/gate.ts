@@ -83,7 +83,7 @@ export class Gate {
               : createProposal(project, activation[1]?.toLowerCase() === 'implementation' ? 'implementation' : 'design')
             : getProposal(project, activation[2] ?? binding?.proposal_id);
           if (!isActive(state)) return { kind: 'context', text: `提案已结束：${state.stage}` };
-          const continuing = /^proposal-guard:\\s*continue$/i.test(prompt);
+          const continuing = !start && !activation[2];
           setBinding(project, host, session, {
             proposal_id: state.proposal_id!, active: true, turn_id: turn, continued: continuing,
           });

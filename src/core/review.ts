@@ -2,7 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import type { ProjectState } from '../types.js';
+import { AXES, type ProjectState } from '../types.js';
 import { designEvidenceIds } from './design.js';
 import { evidenceRecords, object, researchEvidenceIds, snapshotBytes, snapshotsById } from './evidence.js';
 import { now, projectPaths, sha256, withLock, writeJson } from './util.js';
@@ -153,7 +153,7 @@ interface EvidenceManifest {
   reads: ReturnType<typeof evidenceRecords>;
 }
 
-function readFrozenMaterials(paths: Paths, state: ReviewState) {
+export function readFrozenMaterials(paths: Paths, state: ReviewState) {
   const directory = proposalReviewDir(paths, state);
   const [design, research, evidenceManifest, reviewInstructions] = inputFiles.map(name => readBytes(directory, name)) as
     [Buffer, Buffer, Buffer, Buffer];
@@ -214,15 +214,6 @@ function refs(value: unknown, knownIds: Set<unknown>): boolean {
   return Array.isArray(value) && value.every(id => nonempty(id) && knownIds.has(id)) && new Set(value).size === value.length;
 }
 
-function hasClosureBasis(item: Record<string, unknown>, target: Record<string, unknown>,
-  claimEvidence: Map<string, Set<string>>, evidenceIds: Set<unknown>): boolean {
-  const allowed = target.claim_id !== undefined
-    ? claimEvidence.get(target.claim_id as string) ?? new Set<string>() : evidenceIds;
-  if (Array.isArray(item.evidence_refs) && item.evidence_refs.length > 0 && refs(item.evidence_refs, allowed)) return true;
-  if (Array.isArray(item.design_refs) && item.design_refs.length > 0 && item.design_refs.every(nonempty)) return true;
-  return nonempty(item.counterexample) || nonempty(item.boundary);
-}
-
 function bound(record: Record<string, unknown>, frozen: FrozenReviewInputs): boolean {
   return ['proposal_id', 'review_batch', 'design_hash', 'input_digest'].every(key => record[key] === frozen[key as keyof FrozenReviewInputs]);
 }
@@ -251,7 +242,13 @@ function readDocuments(directory: string, names: string[]) {
 }
 
 type ReviewDocument = ReturnType<typeof readDocuments>[number];
-type Finding = { review_batch: string; design_hash: string; reviewer_id: string; finding_id: string; severity: string };
+type Finding = {
+  review_batch: string; design_hash: string; reviewer_id: string; finding_id: string; severity: string; claim_id?: string;
+};
+
+function reviewsDigestFor(documents: ReviewDocument[]): string {
+  return sha256(JSON.stringify(documents.map(doc => [doc.name, doc.sha256])));
+}
 
 function findingKey(finding: Record<string, unknown>): string {
   return JSON.stringify([finding.review_batch, finding.design_hash,
@@ -262,7 +259,7 @@ function findingRefs(record: Record<string, unknown>) {
   if (!Array.isArray(record.findings) || !nonempty(record.reviewer_id)) return [];
   return record.findings.map(object).filter(item => nonempty(item.id) && oneOf(item.severity, severities)).map(item => ({
     review_batch: record.review_batch, design_hash: record.design_hash, reviewer_id: record.reviewer_id,
-    finding_id: item.id, severity: item.severity,
+    finding_id: item.id, severity: item.severity, ...(nonempty(item.claim_id) ? { claim_id: item.claim_id } : {}),
   })) as Finding[];
 }
 
@@ -312,42 +309,7 @@ function readRecord(doc: ReviewDocument): Record<string, unknown> {
   return object(JSON.parse(doc.content));
 }
 
-function activeFindings(history: ReturnType<typeof historicalReviews>) {
-  const findings = new Map<string, Finding>();
-  const resolved = new Set<string>();
-  for (const { anchor, documents } of history) {
-    for (const document of documents.filter(doc => !reservedFiles.has(doc.name))) {
-      try {
-        const record = readRecord(document);
-        if (record.version !== 2 || !bound(record, anchor)) continue;
-        for (const finding of findingRefs(record)) findings.set(findingKey(finding), finding);
-      } catch {
-        // 无法解析的旧文件仍保留原文供审计。
-      }
-    }
-    const chairDocument = documents.find(doc => doc.name === 'chair.json');
-    if (!chairDocument) continue;
-    try {
-      const chair = readRecord(chairDocument);
-      const reviewsDigest = sha256(JSON.stringify(documents.filter(doc => !reservedFiles.has(doc.name))
-        .map(doc => [doc.name, doc.sha256])));
-      if (!bound(chair, anchor) || chair.reviews_digest !== reviewsDigest || !Array.isArray(chair.findings)) continue;
-      for (const item of chair.findings.map(object)) {
-        const key = findingKey(item);
-        if (findings.has(key) && item.status === 'resolved' && nonempty(item.resolution)) resolved.add(key);
-        if (item.status === 'open') resolved.delete(key);
-      }
-    } catch {
-      // 无效的旧综合评审不能销项。
-    }
-  }
-  return { findings, resolved };
-}
-
-function assessReviews(paths: Paths, state: ReviewState, includeContent = false) {
-  const material = readFrozenMaterials(paths, state);
-  const { directory, frozen } = material;
-  const evidence = frozenEvidence(paths, material.manifest, includeContent);
+function reviewScope(material: ReturnType<typeof readFrozenMaterials>) {
   const pack = object(YAML.parse(material.design));
   const claims = Array.isArray(pack.claims) ? pack.claims.map(object) : [];
   const claimIds = new Set(claims.map(claim => claim.id));
@@ -358,20 +320,104 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
   const claimEvidence = new Map<string, Set<string>>();
   for (const claim of claims) {
     const allowed = new Set<string>();
-    for (const value of Object.values(object(claim.evidence_by_axis))) {
-      for (const id of Array.isArray(value) ? value : []) if (nonempty(id)) allowed.add(id);
+    const axes = object(claim.evidence_by_axis);
+    for (const axis of AXES) {
+      const ids = axes[axis];
+      for (const id of Array.isArray(ids) ? ids : []) if (nonempty(id) && evidenceIds.has(id)) allowed.add(id);
     }
     for (const counter of Array.isArray(claim.counter_evidence) ? claim.counter_evidence : []) {
       const id = object(counter).evidence_id;
-      if (nonempty(id)) allowed.add(id);
+      if (nonempty(id) && evidenceIds.has(id)) allowed.add(id);
     }
     if (nonempty(claim.id)) claimEvidence.set(claim.id, allowed);
   }
+  return { claims, claimIds, requiredClaims, evidenceIds, claimEvidence };
+}
+
+// 同一份综合评审必须完整通过校验，避免重复或互相矛盾的记录只生效一部分。
+function applyDispositions(chair: Record<string, unknown>, scope: ReturnType<typeof reviewScope>,
+  findings: Map<string, Finding>, resolved: Set<string>) {
+  const changes = new Map<string, boolean>();
+  const errors: string[] = [];
+  for (const item of Array.isArray(chair.findings) ? chair.findings.map(object) : []) {
+    const key = findingKey(item);
+    const target = findings.get(key);
+    if (!target || changes.has(key) || !oneOf(item.status, ['resolved', 'open']) || !nonempty(item.resolution)) {
+      errors.push('chair.json 的发现处理记录引用有误、重复或缺少结论理由');
+      continue;
+    }
+    const allowed = target.claim_id === undefined ? scope.evidenceIds : scope.claimEvidence.get(target.claim_id) ?? new Set<string>();
+    if (item.evidence_refs !== undefined && !refs(item.evidence_refs, allowed)) {
+      errors.push('chair.json 的发现处理记录必须引用属于该主张的有效证据');
+      continue;
+    }
+    if (item.status === 'resolved' && target.severity !== 'minor'
+      && !(Array.isArray(item.evidence_refs) && item.evidence_refs.length)
+      && !(Array.isArray(item.design_refs) && item.design_refs.length && item.design_refs.every(nonempty))
+      && !nonempty(item.counterexample) && !nonempty(item.boundary)) {
+      errors.push('chair.json 关闭实质发现必须给出属于该主张的证据、设计位置、反例或可复核边界');
+      continue;
+    }
+    changes.set(key, item.status === 'resolved');
+  }
+  const claimResolutions = Array.isArray(chair.claim_resolutions) ? chair.claim_resolutions.map(object) : [];
+  const adjudicatedClaims = new Set<unknown>();
+  for (const item of claimResolutions) {
+    const allowedEvidence = scope.claimEvidence.get(item.claim_id as string) ?? new Set<string>();
+    if (!scope.claimIds.has(item.claim_id) || adjudicatedClaims.has(item.claim_id) || !oneOf(item.status, ['resolved', 'limited', 'open']) ||
+        !nonempty(item.rationale) || !refs(item.evidence_refs, allowedEvidence) ||
+        (item.status === 'resolved' && !(item.evidence_refs as string[]).length)) {
+      errors.push('chair.json 的关键主张处理记录有误，或缺少属于该主张的有效理由和证据');
+      continue;
+    }
+    adjudicatedClaims.add(item.claim_id);
+  }
+  if (errors.length) throw new Error(errors.join('；'));
+  for (const [key, closed] of changes) {
+    if (closed) resolved.add(key);
+    else resolved.delete(key);
+  }
+  return claimResolutions;
+}
+
+function activeFindings(history: ReturnType<typeof historicalReviews>, warnings: string[]) {
+  const findings = new Map<string, Finding>();
+  const resolved = new Set<string>();
+  for (const { anchor, documents, material } of history) {
+    const reviews = documents.filter(doc => !reservedFiles.has(doc.name));
+    for (const document of reviews) {
+      try {
+        const record = readRecord(document);
+        if (record.version !== 2 || !bound(record, anchor)) continue;
+        for (const finding of findingRefs(record)) findings.set(findingKey(finding), finding);
+      } catch {
+        // 无法解析的旧文件仍保留原文供审计。
+      }
+    }
+    const synthesisDocuments = documents.filter(doc => reservedFiles.has(doc.name));
+    if (!synthesisDocuments.length) continue;
+    try {
+      const { chair } = synthesis(synthesisDocuments, anchor, reviewsDigestFor(reviews));
+      // 使用作出处置时的冻结设计，后续修改不能追认已有的无效处置。
+      applyDispositions(chair, reviewScope(material), findings, resolved);
+    } catch (error) {
+      warnings.push(`历史批次 ${anchor.review_batch} 未应用综合评审处置：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return { findings, resolved };
+}
+
+function assessReviews(paths: Paths, state: ReviewState, includeContent = false) {
+  const material = readFrozenMaterials(paths, state);
+  const { directory, frozen } = material;
+  const evidence = frozenEvidence(paths, material.manifest, includeContent);
+  const scope = reviewScope(material);
+  const { claims, claimIds, requiredClaims, evidenceIds, claimEvidence } = scope;
   const authors = new Set(claims.map(claim => claim.author).filter(nonempty).map(normalize));
   const authorFamilies = new Set(claims.map(claim => claim.author_model_family).filter(nonempty).map(normalize));
   const authorFamiliesKnown = claims.length > 0 && claims.every(claim => nonempty(claim.author_model_family));
   const docs = readDocuments(directory, registeredFiles(directory));
-  const reviewsDigest = sha256(JSON.stringify(docs.map(doc => [doc.name, doc.sha256])));
+  const reviewsDigest = reviewsDigestFor(docs);
   const errors: string[] = [];
   const warnings: string[] = [];
   const summaries = [];
@@ -381,8 +427,8 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
   const contents = new Set<string>();
   const unresolvedClaims = new Set<unknown>();
   const history = historicalReviews(paths, frozen);
-  const { findings, resolved } = activeFindings(history);
-  let limited = false;
+  const { findings, resolved } = activeFindings(history, warnings);
+  const limitationReasons: string[] = [];
   let allCold = true;
   for (const doc of docs) {
     try {
@@ -448,7 +494,9 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
       reviewers.add(reviewer);
       sessions.add(session);
       families.add(family);
-      limited ||= recommendation === 'limited' || information_isolation !== 'cold';
+      if (recommendation === 'limited') limitationReasons.push(`评审者 ${reviewer_id} 建议限制使用`);
+      if (information_isolation === 'shared') limitationReasons.push(`评审者 ${reviewer_id} 使用共享上下文（shared）`);
+      if (information_isolation === 'unknown') limitationReasons.push(`评审者 ${reviewer_id} 的信息隔离状态未知（unknown）`);
       allCold &&= information_isolation === 'cold';
       for (const id of concerns) unresolvedClaims.add(id);
       for (const finding of currentFindings) findings.set(findingKey(finding), finding);
@@ -463,36 +511,10 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
   const synthesisDocuments = readDocuments(directory, synthesisFilenames);
   try {
     const { chair } = synthesis(synthesisDocuments, frozen, reviewsDigest);
-    const processed = new Set<string>();
-    for (const item of Array.isArray(chair.findings) ? chair.findings.map(object) : []) {
-      const key = findingKey(item);
-      const target = findings.get(key);
-      if (!target || processed.has(key) || !oneOf(item.status, ['resolved', 'open']) || !nonempty(item.resolution)) {
-        errors.push('chair.json 的发现处理记录引用有误，或缺少结论理由');
-        continue;
-      }
-      if (item.status === 'resolved' && target.severity !== 'minor'
-        && !hasClosureBasis(item, target, claimEvidence, evidenceIds)) {
-        errors.push('chair.json 关闭实质发现必须给出属于该主张的证据、设计位置、反例或可复核边界');
-        continue;
-      }
-      processed.add(key);
-      if (item.status === 'resolved') resolved.add(key);
-      else resolved.delete(key);
-    }
-    const adjudicatedClaims = new Set<unknown>();
-    for (const item of Array.isArray(chair.claim_resolutions) ? chair.claim_resolutions.map(object) : []) {
-      const allowedEvidence = claimEvidence.get(item.claim_id as string) ?? new Set<string>();
-      if (!claimIds.has(item.claim_id) || adjudicatedClaims.has(item.claim_id) || !oneOf(item.status, ['resolved', 'limited', 'open']) ||
-          !nonempty(item.rationale) || !refs(item.evidence_refs, allowedEvidence) ||
-          (item.status === 'resolved' && !(item.evidence_refs as string[]).length)) {
-        errors.push('chair.json 的关键主张处理记录有误，或缺少属于该主张的有效理由和证据');
-        continue;
-      }
-      adjudicatedClaims.add(item.claim_id);
+    for (const item of applyDispositions(chair, scope, findings, resolved)) {
       if (item.status === 'open') unresolvedClaims.add(item.claim_id);
       else unresolvedClaims.delete(item.claim_id);
-      limited ||= item.status === 'limited';
+      if (item.status === 'limited') limitationReasons.push(`主张 ${item.claim_id} 限制使用，${item.rationale}`);
     }
   } catch (error) {
     errors.push(error instanceof Error ? error.message : String(error));
@@ -513,7 +535,8 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
   };
   const auditDigest = sha256(JSON.stringify([frozen, reviewsDigest, synthesisDocuments.map(doc => [doc.name, doc.sha256]),
     history.map(item => [item.anchor, item.documents.map(doc => [doc.name, doc.sha256])])]));
-  const validation = { errors, limited, external, author_family_unknown: !authorFamiliesKnown, independence, warnings,
+  const validation = { errors, limited: limitationReasons.length > 0, limitation_reasons: limitationReasons,
+    external, author_family_unknown: !authorFamiliesKnown, independence, warnings,
     reviews_digest: reviewsDigest, audit_digest: auditDigest };
   return { material, evidence, docs, synthesisDocuments, history, summaries, authorFamilies, families, validation,
     findings: [...findings.values()].map(finding => ({ ...finding, status: resolved.has(findingKey(finding)) ? 'resolved' : 'open' })) };
@@ -521,6 +544,25 @@ function assessReviews(paths: Paths, state: ReviewState, includeContent = false)
 
 export function validateReviews(paths: Paths, state: ReviewState) {
   return assessReviews(paths, state).validation;
+}
+
+function summaryFields(review: ReturnType<typeof assessReviews>) {
+  return {
+    ...review.material.frozen,
+    validation: review.validation,
+    findings: review.findings,
+    review_conditions: {
+      session_separation: { source: 'declared', session_ids: review.summaries.map(row => row.session_id) },
+      information_isolation: { source: 'declared', reviewers: review.summaries.map(row => ({
+        reviewer_id: row.reviewer_id, information_isolation: row.information_isolation,
+      })) },
+      model_diversity: { source: 'declared', author_families: [...review.authorFamilies], reviewer_families: [...review.families] },
+    },
+  };
+}
+
+export function reviewSummary(paths: Paths, state: ReviewState) {
+  return summaryFields(assessReviews(paths, state));
 }
 
 export function reviewAuditReport(paths: Paths, state: ReviewState) {
@@ -536,21 +578,12 @@ export function reviewAuditReport(paths: Paths, state: ReviewState) {
     for (const entry of frozenEvidence(paths, { snapshots, reads: [] }, true)) evidence.set(entry.sha256, entry);
   }
   return {
-    ...material.frozen,
-    validation: review.validation,
+    ...summaryFields(review),
     frozen_inputs: files(material),
     evidence: [...evidence.values()],
     review_records: review.docs,
     synthesis: review.synthesisDocuments,
     history: review.history.map(item => ({ anchor: item.anchor, documents: item.documents, frozen_inputs: files(item.material) })),
-    findings: review.findings,
-    review_conditions: {
-      session_separation: { source: 'declared', session_ids: review.summaries.map(row => row.session_id) },
-      information_isolation: { source: 'declared', reviewers: review.summaries.map(row => ({
-        reviewer_id: row.reviewer_id, information_isolation: row.information_isolation,
-      })) },
-      model_diversity: { source: 'declared', author_families: [...review.authorFamilies], reviewer_families: [...review.families] },
-    },
     review_provenance: review.summaries,
   };
 }

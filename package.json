@@ -1,6 +1,6 @@
 {
   "name": "proposal-guard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Evidence-backed design proposals, structured reviews, and optional Git delivery.",
   "type": "module",
   "bin": {
@@ -11,7 +11,14 @@
     ".": "./dist/index.js"
   },
   "files": [
-    "dist",
+    "dist/*.js",
+    "dist/*.d.ts",
+    "dist/core/*.js",
+    "dist/core/*.d.ts",
+    "dist/install/*.js",
+    "dist/install/*.d.ts",
+    "dist/adapters/*.js",
+    "dist/adapters/*.d.ts",
     "hosts",
     "README.md",
     "README_EN.md",
@@ -21,7 +28,10 @@
     "skills"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-skill.mjs",
+    "check:skill": "tsc -p tsconfig.json && node scripts/build-skill.mjs --check",
+    "prepack": "npm run build",
+    "pretest": "npm run check:skill",
     "test": "node --test dist/tests/*.test.js",
     "check": "tsc -p tsconfig.json --noEmit"
   },
@@ -33,6 +43,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
+    "esbuild": "0.28.2",
     "typescript": "^5.9.3"
   },
   "license": "MIT"

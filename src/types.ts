@@ -115,6 +115,7 @@ export interface Verdict {
   manifest_hash?: string;
   review_batch?: string;
   limitations?: string[];
+  limitation_reasons?: string[];
 }
 
 export interface DeliveryRecord {

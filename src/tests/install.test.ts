@@ -6,6 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ANTIGRAVITY_TOOL_MATCHER, hookCommand, hookPath, install, installHash, uninstall } from '../install/install.js';
 import { antigravityHooksEnabled, installationDigest } from '../core/health.js';
+import { SKILL_FILES } from '../core/skill-files.js';
+import { sha256 } from '../core/util.js';
 
 const scratch = path.resolve('.scratch', `test-home-${process.pid}`);
 
@@ -33,6 +35,31 @@ test('Claude 安装保留用户原有 Hook 并登记成功和失败结果', () =
   };
   assert.equal(after.hooks['PreToolUse']!.length, 1);
   assert.ok(JSON.stringify(after.hooks['PreToolUse']![0]).includes('echo proposal-guard'));
+});
+
+test('非 Antigravity 的安装与卸载在创建目录和写入配置前拒绝 --no-hooks', () => {
+  const home = path.join(scratch, 'no-hooks-home');
+  const project = path.join(scratch, 'no-hooks-project');
+  fs.mkdirSync(path.join(project, '.git'), { recursive: true });
+  const cwd = process.cwd();
+  try {
+    process.chdir(project);
+    for (const host of ['codex', 'claude', 'dsh', 'all'] as const) {
+      for (const projectScope of [true, false]) {
+        const options = { host, home, project: projectScope, hooks: false, register: false };
+        assert.throws(() => install(options), /--no-hooks.*install-skill/);
+        assert.throws(() => uninstall(options), /--no-hooks.*uninstall-skill/);
+      }
+    }
+    const cli = path.join(path.dirname(hookPath()), 'cli.js');
+    const run = spawnSync(process.execPath, [cli, 'install', '--project', '--no-hooks'], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /--no-hooks.*install-skill/);
+    assert.deepEqual(fs.readdirSync(project), ['.git']);
+    assert.equal(fs.existsSync(home), false);
+  } finally {
+    process.chdir(cwd);
+  }
 });
 
 test('Codex 项目安装从子目录定位项目根并只写入项目 hooks.json', () => {
@@ -220,7 +247,7 @@ test('安装后续宿主失败时恢复已修改的 Claude 配置', () => {
 test('Shell 可以从包含空格和引号的路径调用 Hook，并保留退出码', async () => {
   const dist = path.join(scratch, "Hook's $workspace & test");
   const installer = path.join(dist, 'install', 'install.js');
-  for (const file of [installer, ...['util', 'health', 'trigger'].map(name => path.join(dist, 'core', name + '.js'))]) {
+  for (const file of [installer, ...['util', 'health', 'trigger', 'skill-files'].map(name => path.join(dist, 'core', name + '.js'))]) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     const source = new URL(`../${path.relative(dist, file).replaceAll('\\', '/')}`, import.meta.url);
     fs.copyFileSync(source, file);
@@ -298,6 +325,48 @@ test('Antigravity 全局安装默认按需技能模式关闭 hooks，支持 --ho
   assert.equal(fs.existsSync(cleanRoot), false);
 });
 
+test('Antigravity 将旧版入口升级为完整 Skill，运行器从目标项目启动，用户修改纳入指纹且卸载时保留', () => {
+  const home = path.join(scratch, '旧版 Antigravity');
+  const root = path.join(home, '.gemini', 'config', 'plugins', 'proposal-guard');
+  const skill = path.join(root, 'skills', 'proposal-guard');
+  const files: Record<string, string> = {};
+  for (const name of ['plugin.json', 'hooks.json', 'skills/proposal-guard/SKILL.md', 'docs/workflow.md']) {
+    const file = path.join(root, name);
+    const old = name.endsWith('.json') ? '{}\n' : 'Legacy proposal-guard\n';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, old);
+    files[name] = sha256(old);
+  }
+  const ownership = path.join(root, 'ownership.json');
+  fs.writeFileSync(ownership, JSON.stringify({ files }));
+
+  const result = install({ host: 'antigravity', home });
+  assert.equal(result.files.length, new Set(result.files).size);
+  for (const name of SKILL_FILES) {
+    const target = path.join(skill, name);
+    assert.ok(result.files.includes(target), name);
+    assert.ok(fs.readFileSync(target).equals(fs.readFileSync(new URL(`../../skills/proposal-guard/${name}`, import.meta.url))), name);
+  }
+  const project = path.join(scratch, '目标 project');
+  fs.mkdirSync(path.join(project, '.git'), { recursive: true });
+  const run = spawnSync(process.execPath, [path.join(skill, 'scripts', 'run.mjs'), 'start', '--kind', 'design'], {
+    cwd: project, encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr || run.stdout);
+  const { state, designs } = JSON.parse(run.stdout);
+  assert.equal(designs, path.join(fs.realpathSync.native(project), '.proposal-guard', 'proposals', state.proposal_id, 'designs'));
+
+  const edited = path.join(skill, 'scripts', 'proposal-guard.mjs');
+  fs.appendFileSync(edited, '\n// local change\n');
+  assert.notEqual(installationDigest('antigravity', process.cwd(), { home }), result.fingerprints.antigravity);
+  assert.throws(() => install({ host: 'antigravity', home, hooks: true }), /proposal-guard\.mjs/);
+  assert.equal(antigravityHooksEnabled(project, { home }), false);
+  const removed = uninstall({ host: 'antigravity', home });
+  assert.ok(removed.some(item => item.includes('保留已修改') && item.includes(edited)));
+  assert.ok(fs.existsSync(edited));
+  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(ownership, 'utf8')).files), ['skills/proposal-guard/scripts/proposal-guard.mjs']);
+});
+
 test('Antigravity 项目安装从子目录定位项目根并默认启用项目级 hooks，支持 --no-hooks', () => {
   const home = path.join(scratch, 'antigravity-project-home');
   const project = path.join(scratch, 'antigravity-project');
@@ -317,6 +386,7 @@ test('Antigravity 项目安装从子目录定位项目根并默认启用项目�
     assert.ok(fs.existsSync(path.join(root, 'plugin.json')));
     assert.ok(fs.existsSync(path.join(root, 'hooks.json')));
     assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(root, 'skills', 'proposal-guard', 'scripts', 'run.mjs')));
     const projectHooks = JSON.parse(fs.readFileSync(path.join(root, 'hooks.json'), 'utf8')) as {
       'proposal-guard': { enabled: boolean };
     };

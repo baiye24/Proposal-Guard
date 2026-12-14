@@ -5,13 +5,17 @@ import { fileURLToPath } from 'node:url';
 import type { GateEvent, HealthFile, Host, HostHealth } from '../types.js';
 import { now, projectPaths, readJsonIfExists, samePath, sha256, uuid, writeJson } from './util.js';
 import { realTarget } from './trigger.js';
+import { SKILL_FILES } from './skill-files.js';
 
 type Paths = ReturnType<typeof projectPaths>;
 export const HOSTS: Host[] = ['claude', 'codex', 'dsh', 'antigravity'];
 export const DSH_PACKAGE = '@proposal-assistant/dsh-gate';
 export const DSH_INSTALL_FILES = ['hooks.json', 'config.json', 'plugin/package.json', 'plugin/index.js', 'plugin/lib/index.js'];
 export const CODEX_PLUGIN_FILES = ['.claude-plugin/marketplace.json', '.codex-plugin/plugin.json', 'hooks/codex-hooks.json'];
-export const ANTIGRAVITY_PLUGIN_FILES = ['plugin.json', 'hooks.json', 'skills/proposal-guard/SKILL.md', 'docs/workflow.md'];
+export const ANTIGRAVITY_PLUGIN_FILES = [
+  'plugin.json', 'hooks.json', 'docs/workflow.md',
+  ...SKILL_FILES.map(name => `skills/proposal-guard/${name}`),
+];
 
 export function emptyHealth(): HealthFile {
   const hosts = {} as Record<Host, HostHealth>;

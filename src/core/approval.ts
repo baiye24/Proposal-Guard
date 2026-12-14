@@ -1,8 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import YAML from 'yaml';
 import type { DeliveryRecord, ProjectState, Verdict } from '../types.js';
+import type { DesignPack } from './design.js';
+import { evidenceRecords, object, snapshotBytes, snapshotsById } from './evidence.js';
 import { Ledger } from './ledger.js';
-import { validateReviews, verifyLiveReviewInputs } from './review.js';
+import { readFrozenMaterials, validateReviews, verifyLiveReviewInputs } from './review.js';
 import { now, projectPaths, sha256 } from './util.js';
 
 type Paths = ReturnType<typeof projectPaths>;
@@ -47,17 +50,70 @@ export function captureDesignManifest(paths: Paths, state: ProjectState, auditDi
   }));
 }
 
+export function hasLimitationScope(text?: string): boolean {
+  // Older releases stored this generic recommendation in lieu of a scope.
+  return !!text?.trim() && text.trim() !== '评审者建议限制使用';
+}
+
 export function currentDesignVerdict(paths: Paths, state: ProjectState): Verdict {
   const verdict = state.verdict;
   if (!verdict || !['approved', 'limited'].includes(verdict.status) || verdict.design_hash !== state.design_hash ||
       verdict.proposal_id !== state.proposal_id || verdict.review_batch !== state.review_batch || !digest.test(verdict.manifest_hash ?? '')) {
     throw new Error('缺少当前设计裁决，请运行 review 和 verdict');
   }
-  if (captureDesignManifest(paths, state) !== verdict.manifest_hash) {
+  const reviews = validateReviews(paths, state);
+  if (reviews.errors.length) throw new Error(reviews.errors.join('；'));
+  if (reviews.limited && verdict.status !== 'limited') throw new Error('评审存在使用限制，请重新裁决');
+  if (verdict.status === 'limited' && !verdict.limitations?.some(hasLimitationScope)) {
+    throw new Error('限用裁决缺少明确适用范围，请重新裁决');
+  }
+  if (captureDesignManifest(paths, state, reviews.audit_digest) !== verdict.manifest_hash) {
     throw new Error('研究、设计、证据或评审材料已变化，请重新评审');
   }
   assertLedgerAnchor(paths, 'gate.verdict', 'verdict', verdict);
   return verdict;
+}
+
+// Keep historical stages and receipts intact. Diagnose affected nodes against the
+// frozen graph, never the edited design. Do not infer a cause from an unreadable graph.
+export function staleDependencies(paths: Paths, state: ProjectState) {
+  try {
+    const { design, manifest } = readFrozenMaterials(paths, state);
+    const pack: DesignPack = YAML.parse(design);
+    const snapshots = snapshotsById(evidenceRecords(paths.root, state.proposal_id!));
+    const missing = new Set<string>();
+    for (const { record, content_sha256 } of manifest.snapshots) {
+      const id = String(object(record.payload).fetch_event_id);
+      const live = snapshots.get(id);
+      try {
+        if (!live || live.hash !== record.hash || sha256(snapshotBytes(paths.root, live)) !== content_sha256) missing.add(id);
+      } catch { missing.add(id); }
+    }
+    if (!missing.size) return { scope: 'approval' };
+    const evidence = new Set(pack.evidence.filter(item => missing.has(item.fetch_event_id)).map(item => item.id));
+    const affected = new Set<string>();
+    for (const claim of pack.claims) {
+      const refs = Object.values(claim.evidence_by_axis).flat();
+      if (refs.some(id => evidence.has(id)) || claim.counter_evidence?.some(item => evidence.has(item.evidence_id))) {
+        affected.add(claim.id);
+      }
+    }
+    const dependents = new Map<string, string[]>();
+    for (const item of [...pack.claims, ...pack.artifacts]) {
+      for (const id of item.depends_on) {
+        const list = dependents.get(id) ?? [];
+        list.push(item.id);
+        dependents.set(id, list);
+      }
+    }
+    // Set iterators visit newly added entries as well.
+    for (const id of affected) for (const next of dependents.get(id) ?? []) affected.add(next);
+    return { scope: 'evidence', fetch_event_ids: [...missing], evidence: [...evidence],
+      claims: pack.claims.filter(c => affected.has(c.id)).map(c => c.id),
+      artifacts: pack.artifacts.filter(a => affected.has(a.id)).map(a => a.id) };
+  } catch {
+    return { scope: 'unavailable' };
+  }
 }
 
 function gitHead(root: string): string | null {

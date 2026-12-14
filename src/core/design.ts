@@ -4,7 +4,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import type { Axis } from '../types.js';
 import { AXES } from '../types.js';
-import { evidenceRecords, object, snapshotBytes, snapshotsById, type EvidenceSource } from './evidence.js';
+import { evidenceRecords, object, snapshotBytes, snapshotsById, sourceIdentity, sourceMetadata, type EvidenceSource } from './evidence.js';
 import { sha256 } from './util.js';
 
 type ForceLevel = number | null | 'unknown';
@@ -271,9 +271,8 @@ function validateDesignBytes(bytes: Buffer, root: string, proposalId?: string): 
       const record = snapshots.get(source.fetch_event_id);
       const data = object(record?.payload);
       if (!record || !isId(source.fetch_event_id) || !isId(source.snapshot_hash)
-        || !['id', 'url', 'snapshot_path', 'snapshot_hash', 'content_type', 'source_kind', 'material_kind', 'work_id',
-          'source_version', 'original_sha256', 'original_pages', 'derived_from_work_id', 'provenance', 'upstream_artifact', 'process_kind']
-          .every((key, index) => (index >= 5 && source[key] === undefined) || source[key] === data[key])) {
+        || !sourceIdentity.every(key => source[key] === data[key])
+        || !sourceMetadata.every(key => source[key] === undefined || source[key] === data[key])) {
         issues.push(`来源 ${id} 的元数据与本提案抓取或导入事件不一致`);
         continue;
       }
