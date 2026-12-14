@@ -1,28 +1,14 @@
-**Ask an AI to install the standalone Skill.** Copy this prompt into Codex to use `$proposal-guard` on demand. The default installation leaves host hooks unchanged.
-
-<details>
-<summary>Show the installation prompt</summary>
-
-```text
-Install only the standalone Proposal Guard Skill from https://github.com/baiye24/Proposal-Guard
-
-1. Check that Node.js is version 22 or later. Use an existing checkout or clone the repository into a new directory. Preserve local edits.
-2. In the source checkout, run npm ci and npm run build, then node dist/cli.js install-skill.
-3. Leave host plugins, hooks and existing host settings alone. If the existing Skill is unmanaged or modified, keep it and report the conflict.
-4. Read target from the installation result. From an empty directory, run node "<target>/scripts/run.mjs" status with the actual target path. Do not create a proposal.
-5. Report the installation path, check result, how to invoke $proposal-guard and the corresponding uninstall command. Preserve any error output.
-```
-
-</details>
-
 <div align="center">
   <p>
-    <img src="assets/proposal-guard-overview.jpg" alt="Proposal Guard: a cross-host gate for design proposals" width="100%">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/proposal-guard-banner-en-mobile.jpg">
+      <img src="assets/proposal-guard-banner-en.png" alt="Proposal Guard reviews design proposals against their sources. Invoke $proposal-guard on demand, run the standalone CLI or enable optional hooks." width="100%">
+    </picture>
   </p>
   <p>
+    <a href="skills/proposal-guard/SKILL.md"><img alt="On-demand Skill" src="https://img.shields.io/badge/Skill-on%20demand-087568"></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-    <a href="#optional-host-hooks"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
-    <a href="docs/workflow.md"><img alt="Workflow" src="https://img.shields.io/badge/workflow-design%20%E2%86%92%20review%20%E2%86%92%20verdict-0ea5e9"></a>
+    <a href="#optional-host-hooks"><img alt="Optional host hooks" src="https://img.shields.io/badge/optional%20hooks-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
     <a href="README.md"><img alt="Language" src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87%20%7C%20English-1f6feb"></a>
   </p>
   <p>
@@ -43,6 +29,23 @@ Install only the standalone Proposal Guard Skill from https://github.com/baiye24
 Proposal Guard 0.4.0 is an on-demand Skill for design proposals. It links key claims to source text, annotations and conditions that would disprove them. Reviewers work from the same frozen material, and the verdict preserves the basis for the decision. If the work includes a code delivery, a separate check compares the staged Git tree with the actual commit.
 
 **Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
+
+**Ask an AI to install the standalone Skill.** Copy this prompt into Codex to use `$proposal-guard` on demand. The default installation leaves host hooks unchanged.
+
+<details>
+<summary>Show the installation prompt</summary>
+
+```text
+Install only the standalone Proposal Guard Skill from https://github.com/baiye24/Proposal-Guard
+
+1. Check that Node.js is version 22 or later. Use an existing checkout or clone the repository into a new directory. Preserve local edits.
+2. In the source checkout, run npm ci and npm run build, then node dist/cli.js install-skill.
+3. Leave host plugins, hooks and existing host settings alone. If the existing Skill is unmanaged or modified, keep it and report the conflict.
+4. Read target from the installation result. From an empty directory, run node "<target>/scripts/run.mjs" status with the actual target path. Do not create a proposal.
+5. Report the installation path, check result, how to invoke $proposal-guard and the corresponding uninstall command. Preserve any error output.
+```
+
+</details>
 
 ## Contents
 
@@ -107,6 +110,13 @@ node "<absolute-skill-path>/scripts/run.mjs" status --proposal "<id>"
 `start` writes templates for `research.json` and `designs/design.yaml` and returns `state.proposal_id`, `research`, `designs` and `design`. Save the ID and pass `--proposal <id>` to subsequent commands, especially when multiple proposals are active or a proposal has ended. Keep the project's `.proposal-guard/` data out of version control. Inside a Git worktree the root is used. Design-only work also runs in an ordinary directory.
 
 ## Workflow
+
+<p>
+  <picture>
+    <source media="(max-width: 640px)" srcset="assets/proposal-guard-overview-en-mobile.jpg">
+    <img src="assets/proposal-guard-overview-en.jpg" alt="Research, design, independent review by at least two reviewers, then a verdict. Optional Git verification follows approval and user authorization." width="100%">
+  </picture>
+</p>
 
 | Stage | Action | Output |
 | --- | --- | --- |

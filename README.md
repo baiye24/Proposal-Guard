@@ -1,28 +1,14 @@
-**让 AI 安装独立 Skill。** 复制下面的提示词即可在 Codex 中按需使用 `$proposal-guard`。默认安装不改动任何宿主的 Hook 配置。
-
-<details>
-<summary>展开安装提示词</summary>
-
-```text
-请只安装 Proposal Guard 的独立 Skill，仓库为 https://github.com/baiye24/Proposal-Guard
-
-1. 确认 Node.js 为 22 或更新版本。复用本地源码或将仓库克隆到新目录，保留已有改动。
-2. 在源码目录运行 npm ci 和 npm run build，然后运行 node dist/cli.js install-skill。
-3. 不安装宿主插件，不启用 Hook，不修改现有宿主设置。遇到已有未登记或已修改的 Skill 时保留原目录，报告冲突。
-4. 从安装结果读取 target，在一个空目录运行 node "<target>/scripts/run.mjs" status，用实际路径替换 <target>。不要创建提案。
-5. 报告安装目录、检查结果、如何调用 $proposal-guard 及对应的卸载命令。如有失败，保留错误输出。
-```
-
-</details>
-
 <div align="center">
   <p>
-    <img src="assets/proposal-guard-overview.jpg" alt="Proposal Guard：跨宿主事件的提案门禁" width="100%">
+    <picture>
+      <source media="(max-width: 640px)" srcset="assets/proposal-guard-banner-mobile.jpg">
+      <img src="assets/proposal-guard-banner.png" alt="Proposal Guard 逐条核对设计提案的证据。可按需调用 $proposal-guard，也可独立使用 CLI 或启用可选 Hook。" width="100%">
+    </picture>
   </p>
   <p>
+    <a href="skills/proposal-guard/SKILL.md"><img alt="On-demand Skill" src="https://img.shields.io/badge/Skill-on%20demand-087568"></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-    <a href="#可选宿主-hook"><img alt="Hosts" src="https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
-    <a href="docs/workflow.md"><img alt="Workflow" src="https://img.shields.io/badge/workflow-design%20%E2%86%92%20review%20%E2%86%92%20verdict-0ea5e9"></a>
+    <a href="#可选宿主-hook"><img alt="Optional host hooks" src="https://img.shields.io/badge/optional%20hooks-Claude%20Code%20%7C%20Codex%20%7C%20DeepSeek%20Harness%20%7C%20Antigravity-111827"></a>
     <a href="README_EN.md"><img alt="Language" src="https://img.shields.io/badge/language-%E4%B8%AD%E6%96%87%20%7C%20English-1f6feb"></a>
   </p>
   <p>
@@ -43,6 +29,23 @@
 Proposal Guard 0.4.0 是一个按需调用的设计提案 Skill。它把关键主张与原文、标注和证伪条件关联起来，让评审者检查同一份冻结材料，并保留裁决依据。需要交付代码时，再核对 Git 暂存树和实际提交。
 
 **日常使用只需 Node.js 22+ 和完整的 [Skill 目录](skills/proposal-guard)。** 内含已打包的提案命令及 YAML 解析器，无需全局 CLI。可以独立运行命令，也可以另行启用 Claude Code、Codex、DeepSeek Harness 或 Antigravity 的 [宿主 Hook](#可选宿主-hook)。
+
+**让 AI 安装独立 Skill。** 复制下面的提示词即可在 Codex 中按需使用 `$proposal-guard`。默认安装不改动任何宿主的 Hook 配置。
+
+<details>
+<summary>展开安装提示词</summary>
+
+```text
+请只安装 Proposal Guard 的独立 Skill，仓库为 https://github.com/baiye24/Proposal-Guard
+
+1. 确认 Node.js 为 22 或更新版本。复用本地源码或将仓库克隆到新目录，保留已有改动。
+2. 在源码目录运行 npm ci 和 npm run build，然后运行 node dist/cli.js install-skill。
+3. 不安装宿主插件，不启用 Hook，不修改现有宿主设置。遇到已有未登记或已修改的 Skill 时保留原目录，报告冲突。
+4. 从安装结果读取 target，在一个空目录运行 node "<target>/scripts/run.mjs" status，用实际路径替换 <target>。不要创建提案。
+5. 报告安装目录、检查结果、如何调用 $proposal-guard 及对应的卸载命令。如有失败，保留错误输出。
+```
+
+</details>
 
 ## 目录
 
@@ -107,6 +110,13 @@ node "<Skill 绝对路径>/scripts/run.mjs" status --proposal "<id>"
 `start` 写入 `research.json` 和 `designs/design.yaml` 两份模板，返回 `state.proposal_id`、`research`、`designs` 和 `design`。请保存 ID，后续命令带上 `--proposal <id>`，尤其是有多个活动提案或查询已结束提案时。项目数据保存在 `.proposal-guard/`，建议将其排除在版本控制之外。Git 工作树内使用工作树根目录，纯设计也可在普通目录进行。
 
 ## 工作流
+
+<p>
+  <picture>
+    <source media="(max-width: 640px)" srcset="assets/proposal-guard-overview-mobile.jpg">
+    <img src="assets/proposal-guard-overview.jpg" alt="调研取证、设计提案、至少两位评审者独立评审、记录裁决。提案获批且用户授权后，可核对 Git 交付。" width="100%">
+  </picture>
+</p>
 
 | 阶段 | 操作 | 产物 |
 | --- | --- | --- |
