@@ -136,7 +136,7 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 | 阶段 | 操作 | 产物 |
 | --- | --- | --- |
 | 1. 对比调研 | 找出最相似的工作，记录与原方案重合和不同的地方。跨领域寻找可迁移的方法，说明适用条件。 | `research.json`、来源快照 |
-| 2. 方案设计 | 比较候选改进和代价，换词检索组合是否已有先例，写出最小实验。随时运行 `brief`。 | Markdown 设计简报 |
+| 2. 方案设计 | 比较候选改进和代价，补查已有先例，给出正式实施步骤、核心对照和评价指标。随时运行 `brief`。 | Markdown 设计简报 |
 | 3. 独立评审 | 需要正式评审时，运行 `advance --to design` 并写好 `designs/design.yaml`。`review` 校验设计并冻结设计包、研究记录与引用证据。至少两位非作者评审者在不同会话中，依据 `review-instructions.md` 各自检查全部关键主张并填写十维评审矩阵。 | `review_dir` 下的材料与评审 JSON |
 | 4. 裁决 | 用 `review-report --summary` 检查 `report.validation` 和未结问题。需要汇总处置时填写 `chair.json`，再用 `verdict` 明确记录决定。 | 裁决和完整评审报告 |
 | 5. 可选交付 | 仅实施提案需要 Git。获得有效批准和用户授权后实施，核对暂存区，运行 `verify --final`。提交后通过宿主回执或 `complete` 对账。 | 提交与暂存树的核对结果 |

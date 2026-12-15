@@ -80,7 +80,7 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | `innovation.readings[]` | `title`、`fetch_event_id`、`original_sha256` 由 study 写入。阅读后填 `locator` 页码或章节、`mechanism` 原理、`assumptions` 假设、`result` 结果、`limit` 局限、`transfer` 可迁移部分 |
 | `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |
 | `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |
-| `innovation.candidates[]` | `name` 方案名、`baseline` 现有方案、`change` 具体差异、`tradeoff` 代价、`experiment` 最小对照实验与放弃条件 |
+| `innovation.candidates[]` | `name` 方案名、`baseline` 现有方案、`change` 具体差异、`tradeoff` 代价、`experiment` 正式方案的核心对照与评价指标 |
 | `candidates[].option`、`best_for` | 标明首选 `recommended`、备选 `alternative`、待定 `pending` 或排除 `excluded`，说明什么条件下值得选它 |
 | `candidates[].recheck[]` | `query` 检索式、`run_id` 检索批次、`finding` 发现、`evidence_refs` 相关原文 |
 | `candidates[].revision` | `closest` 最相似工作、`overlap` 已有部分、`delta` 剩余可测差异、`decision` 复用、调整或放弃的理由 |

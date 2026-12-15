@@ -135,7 +135,7 @@ node "<skill>/scripts/run.mjs" brief --proposal <id>
 | Stage | Action | Output |
 | --- | --- | --- |
 | 1. Research | Compare the closest existing work and record overlaps, differences and transferable mechanisms. | `research.json` and source snapshots |
-| 2. Design | Propose alternatives, search for similar combinations, compare costs and design a test. Run `brief` at any point. | Markdown design brief |
+| 2. Design | Compare alternatives and costs, check for prior work, and outline implementation steps, baselines and key metrics. Run `brief` at any point. | Markdown design brief |
 | 3. Independent review | For formal review, run `advance --to design` and complete `designs/design.yaml`. `review` validates and freezes the design pack, research record and cited evidence. At least two reviewers other than the author work in separate sessions. Each follows `review-instructions.md`, assesses every key claim and fills in a ten-dimension matrix. | Frozen inputs and review JSON in `review_dir` |
 | 4. Verdict | Inspect `report.validation` and open findings with `review-report --summary`. Record any joint dispositions in `chair.json`, then use `verdict` to make an explicit decision. | Verdict and complete review report |
 | 5. Optional delivery | Only implementation proposals require Git. With valid approval and user authorization, implement the change, inspect the index and run `verify --final`. After committing, reconcile via a host receipt or `complete`. | A comparison of the commit with the staged tree |
