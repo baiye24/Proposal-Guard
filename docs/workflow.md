@@ -75,7 +75,7 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 | `research.json` 中的字段 | 写入内容 |
 | --- | --- |
-| `innovation.idea`、`goal` | 原始想法和可比较的目标、资源约束 |
+| `innovation.idea`、`goal` | 原始想法、比较基线、核心指标的改善方向和已有约束。相同口径下有正收益即可，不自行设定增长目标或最低增幅 |
 | `innovation.screening` | `methods`、`structures` 各为本地同义组字符串数组，组内用竖线分隔 |
 | `innovation.readings[]` | `title`、`fetch_event_id`、`original_sha256` 由 study 写入。阅读后填 `locator` 页码或章节、`mechanism` 原理、`assumptions` 假设、`result` 结果、`limit` 局限、`transfer` 可迁移部分 |
 | `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |

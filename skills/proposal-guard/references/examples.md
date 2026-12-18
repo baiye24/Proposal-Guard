@@ -56,7 +56,7 @@ pg study --proposal <id> --query "agent memory invalidation" --query "budgeted m
     { "query": "agent memory verification budgets", "finding": "", "evidence_refs": [] }
   ],
   "revision": { "closest": "", "overlap": "", "delta": "", "decision": "" },
-  "experiment": "固定任务流、成本和预算，比较决策错误与真实花费。无稳定改进就复用已有方案。"
+  "experiment": "固定任务流和预算，与原方案比较决策错误率。错误率只要下降就记为正收益，同时报告实际花费。"
 }
 ```
 
