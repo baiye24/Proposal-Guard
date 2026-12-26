@@ -102,6 +102,33 @@ test('简报先列推荐和合格备选，按名保留用户选择与原推荐�
   assert.ok(selected.includes('**你的选择**　共享去重'));
 });
 
+test('独立入口保存本地观察，分析和简报共享竞争假设与候选的引用', t => {
+  const { run, ok } = sandbox(t);
+  const entry = path.join(ok(cli, 'install-skill').target, 'scripts', 'run.mjs');
+  const args = ['--idea', '有限预算的检索排序', '--observation', '候选数从 10 到 50，召回率持平',
+    '--observation', '低频类别召回下降'];
+  const offline = ok(entry, 'directions', ...args);
+  assert.ok(offline.strategies.some((s: { name: string }) => s.name === '上界分析'));
+  assert.equal(offline.investigations.length, 2);
+  assert.deepEqual(ok(entry, 'status').proposals, []);
+  const start = ok(entry, 'start', ...args);
+  assert.deepEqual(start.guidance, offline);
+  const doc = JSON.parse(fs.readFileSync(start.research, 'utf8'));
+  assert.equal(doc.innovation.observations[1].text, args[5]);
+  doc.innovation.hypotheses = [{ id: 'H1', explanation: '候选遗漏', prediction: '正确项不在池中', change: '扩大候选来源',
+    links: [{ observation_id: 'O1', relation: 'refute', reason: '正确项已在池中' }] }];
+  Object.assign(doc.innovation.candidates[0], { name: '增加来源', hypothesis_ids: ['H1'] });
+  fs.writeFileSync(start.research, JSON.stringify(doc));
+  const cmd = ['--proposal', start.state.proposal_id];
+  const assessment = ok(entry, 'assess', ...cmd);
+  assert.equal(assessment.candidates[0].hypotheses[0].status, '存在反例');
+  assert.ok(assessment.inquiry.observations[1].unexplained);
+  const brief = run(entry, 'brief', ...cmd);
+  assert.equal(brief.status, 0, brief.stderr);
+  assert.equal(brief.stdout, run(cli, 'brief', ...cmd).stdout);
+  assert.match(brief.stdout, /观察与竞争假设[\s\S]*正确项已在池中[\s\S]*H1（存在反例）/);
+});
+
 test('默认只在 CODEX_HOME 下安装，重复安装和卸载均幂等', t => {
   const { project, home, codex, ok } = sandbox(t);
   const target = path.join(codex, 'skills', 'proposal-guard');

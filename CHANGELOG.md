@@ -1,5 +1,14 @@
 # 更新记录 / Changelog
 
+## 0.8.0
+
+- `directions --idea` 和 `start --idea` 可重复接收 `--observation`。按问题选用[九种思路](docs/design.md)，从异常现象提出竞争假设，给出可区分它们的证据线索和备选改法。
+- `search` 和 `study` 可用 `--query` 查直接先例、用 `--analogy` 找跨域方法。两路共用候选与全文预算，支持 `--goal`、`--constraint` 本地同义词组、`--citations` 一跳追引和 `--asta` 检索片段。
+- 候选可用 `claims` 分开描述组件和组合。`study --candidate` 默认复用有效记录，按主张变化及依赖补查。旧候选仍可使用原流程。
+- `assess` 和 `brief` 汇总观察与假设的关系、各项主张的原文对照和剩余差异。日常建议无需建档，正式评审流程不变。
+
+Explore competing explanations for unexpected results and select relevant strategies from nine approaches. Search for direct precedents and analogies under one reading budget, with optional citation tracing and Asta snippets. Recheck changed claims and their dependents, then compare components and combinations separately. Existing proposals and formal review remain supported.
+
 ## 0.7.0
 
 - 论文初筛使用摘要中的技术和数学结构，展示命中原句。支持本地同义组。标题、来源排名不再加分，缺证据时 `score` 为 null。

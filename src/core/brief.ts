@@ -3,6 +3,8 @@ import { evidenceRecords, object, snapshotsById } from './evidence.js';
 import type { projectPaths } from './util.js';
 import type { Profile } from './screen.js';
 import { assess, type Transfer } from './assessment.js';
+import { inquiryBrief, type Observation, type Hypothesis } from './inquiry.js';
+import { claimBrief, type Contribution, type Comparison } from './claims.js';
 
 type Citation = { evidence_refs?: string[] };
 export type Reading = {
@@ -19,13 +21,17 @@ export type Research = {
     goal: string;
     screening?: Profile;
     readings?: Reading[];
+    observations?: Observation[];
+    hypotheses?: Hypothesis[];
     model?: { feasibility: string; variables: string; objective: string; constraints: string;
       assumptions: string; calibration: string; validation: string };
     transfers: (Citation & { domain: string; mechanism: string; adaptation: string; limit: string })[];
     candidates: { name: string; baseline: string; change: string; tradeoff: string;
       option?: 'pending' | 'recommended' | 'alternative' | 'excluded'; best_for?: string;
       source_refs?: string[];
-      recheck: (Citation & { query: string; finding: string; run_id?: string })[];
+      hypothesis_ids?: string[];
+      claims?: Contribution[];
+      recheck: (Citation & { query: string; finding: string; run_id?: string; comparisons?: Comparison[] })[];
       revision?: { closest: string; overlap: string; delta: string; decision: string; increment?: number | null }; experiment: string }[];
     recommendation: string;
     selected_candidate?: string;
@@ -33,20 +39,22 @@ export type Research = {
 };
 
 type Draft = NonNullable<Research['innovation']>;
-type Candidate = Draft['candidates'][number];
+export type Candidate = Draft['candidates'][number];
 
 // Eligibility is a design judgment, independent of the paper retrieval score.
 function eligible(candidate: Candidate): candidate is Candidate & { best_for: string } {
   return (candidate.option === 'recommended' || candidate.option === 'alternative')
     && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every(value => value?.trim())
-    && !(candidate.recheck ?? []).some(row => row.query?.trim() && !row.finding?.trim());
+    && (!!candidate.claims?.length || !(candidate.recheck ?? []).some(row => row.query?.trim() && !row.finding?.trim()));
 }
 
 function choices(draft: Draft, ready: Set<string>) {
   const options = (draft.candidates ?? []).filter(eligible).filter(c => ready.has(c.name))
     .sort((a, b) => Number(b.option === 'recommended') - Number(a.option === 'recommended'));
   const lines: string[] = [];
-  if (draft.recommendation || !options.length) lines.push('', '## 建议', '', draft.recommendation || '尚未选定方案。');
+  const stale = draft.candidates.some(c => c.option === 'recommended' && c.name && !options.some(option => option === c));
+  if (draft.recommendation || !options.length) lines.push('', stale ? '## 原建议（待核对）' : '## 建议', '',
+    draft.recommendation || '尚未选定方案。');
   if (!options.length) return lines;
 
   const cell = (value: string) => value.trim().replace(/\s*\r?\n\s*/g, ' ').replaceAll('|', '\\|');
@@ -68,9 +76,9 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
   const draft = research.innovation;
   const sources = snapshotsById(evidenceRecords(paths.root, id));
   const evaluation = assess(paths, id, research, sources);
-  const ready = new Set(evaluation.candidates.filter(c => c.innovation !== null).map(c => c.name));
+  const ready = new Set(evaluation.candidates.filter(c => c.eligible).map(c => c.name));
   for (const item of draft?.candidates ?? []) {
-    if (!item.source_refs?.length && item.revision?.increment == null) ready.add(item.name);
+    if (!item.claims?.length && !item.source_refs?.length && item.revision?.increment == null) ready.add(item.name);
   }
   const cite = (refs: string[] = []) => refs.map(ref => {
     const source = object(sources.get(ref)?.payload);
@@ -79,6 +87,8 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
 
   const lines = ['# ' + (draft?.idea || '设计调研'), '', draft?.goal || ''];
   if (draft) lines.push(...choices(draft, ready));
+  if (draft) lines.push(...inquiryBrief(draft.idea, draft.observations ?? [], draft.hypotheses ?? [],
+    new Set([...sources.keys()].map(String))));
   lines.push('', '## 已有方案与可改进之处');
   for (const work of research.prior_work ?? []) {
     lines.push('', '### ' + (work.name || work.fetch_event_id), work.comparison, work.relevance, work.limitations,
@@ -127,16 +137,22 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
         ? '' : candidate.option === 'excluded' ? '（已排除）' : '（待判定）';
       lines.push('', '### ' + candidate.name + status, '- 对照方案　' + candidate.baseline, '- 改动　' + candidate.change,
         '- 代价　' + candidate.tradeoff);
-      for (const row of candidate.recheck ?? []) {
+      const score = evaluation.candidates.find(row => row.name === candidate.name)!;
+      if (score.hypotheses.length) lines.push('- 对应假设　' + score.hypotheses.map(h => h.id + '（' + h.status + '）').join('、'));
+      if (score.matrix) lines.push(...claimBrief(score.matrix, cite), '');
+      if (!candidate.claims?.length) for (const row of candidate.recheck ?? []) {
         if (row.query) lines.push('- 补查「' + row.query + '」　' + (row.finding || (row.run_id ? '已检索，待判读' : '待查')) + ' ' + cite(row.evidence_refs));
       }
       const revision = candidate.revision;
       if (candidate.source_refs?.length) lines.push('- 融合来源　' + cite(candidate.source_refs));
-      if (revision?.closest) lines.push('- 最接近的先例　' + revision.closest, '- 已有部分　' + revision.overlap,
-        '- 剩余改进　' + revision.delta);
-      if (revision?.decision) lines.push('- 取舍　' + revision.decision);
-      if (candidate.source_refs?.length || revision?.increment != null) {
-        const score = evaluation.candidates.find(row => row.name === candidate.name)!;
+      if (candidate.claims?.length && !score.eligible && (revision?.closest || revision?.decision)) {
+        lines.push('- 原方案的对照和取舍待核对，见 research.json 中的 revision。');
+      } else if (!score.matrix?.reuse) {
+        if (revision?.closest) lines.push('- 最接近的先例　' + revision.closest, '- 已有部分　' + revision.overlap,
+          '- 剩余改进　' + revision.delta);
+        if (revision?.decision) lines.push('- 取舍　' + revision.decision);
+      }
+      if (candidate.claims?.length || candidate.source_refs?.length || revision?.increment != null) {
         lines.push('- 创新增量　' + (score.innovation === null ? score.status :
           score.innovation + '/10（限本轮对照，未证明首创）'));
       }

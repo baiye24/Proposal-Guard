@@ -2,11 +2,37 @@
 
 以下示例用 `pg` 表示 Skill 的 `node "<Skill 目录>/scripts/run.mjs"`。将下文 `<id>` 换成 `start` 返回的提案 ID。
 
+## 从异常现象找到可以区分的解释
+
+假设已有记录显示，固定名额下扩大候选池，召回率持平。仅梳理思路可用下方命令，不会创建提案。
+
+~~~sh
+pg directions --idea "有限预算下改进检索召回" --observation "候选数从 10 到 50，召回率持平"
+~~~
+
+从 `strategies` 选择适用思路。例如用上界分析判断理想排序还能挽回多少遗漏。查看 `investigations` 中的解释、预测和可用记录。需要留档时可在 `start --idea` 后使用相同参数。新观察在原提案中追加，不重复建档。下面的假设仅演示写法，未核对原始记录的关系标为待判。
+
+~~~json
+{
+  "observations": [
+    {"id":"O1","text":"候选数从 10 到 50，召回率持平","evidence_refs":[]}
+  ],
+  "hypotheses": [
+    {"id":"H1","explanation":"候选来源没有覆盖目标","prediction":"新增候选中缺少此前漏掉的正确项","change":"引入不同的候选来源",
+     "links":[{"observation_id":"O1","relation":"unresolved","reason":"需要查看截断前列表"}]},
+    {"id":"H2","explanation":"排序没有把新增正确项排到前面","prediction":"正确项已出现但仍在展示名额以外","change":"保持候选池，替换重排规则",
+     "links":[{"observation_id":"O1","relation":"unresolved","reason":"需要对照正确项在完整列表中的名次"}]}
+  ]
+}
+~~~
+
+把相应数组写入 `innovation`。若本地已有核对材料，用 `evidence import` 返回的 `source.fetch_event_id` 补充 `evidence_refs`。针对第二个解释设计的候选可写 `"hypothesis_ids": ["H2"]`。相同汇总召回率可能来自不同原因，按实际记录更新判断，不直接把观察转成支持票。
+
 ## 场景图生成与无放回选边
 
 ~~~sh
 pg start --idea "按有向边无放回排序，如何降低谓词策略梯度方差并避免重复覆盖？"
-pg study --proposal <id> --query "scene graph generation policy gradient" --query "Plackett Luce ranking gradients" --query "Rao Blackwellized stochastic gradients" --method "policy gradient|SCST" --structure "without replacement|Plackett Luce" --top 15 --papers 4
+pg study --proposal <id> --query "scene graph generation policy gradient" --analogy "discrete gradient variance reduction" --goal "variance reduction|reduce variance|reduce the variance" --constraint "discrete|categorical" --method "policy gradient|SCST" --structure "without replacement|Plackett Luce" --citations --top 15 --papers 4
 ~~~
 
 先检查 `record` 中标出的摘要原句与完整摘要。跨领域来源可以直接用 `--url` 补读。例如 [Liu 等 §2–3](https://proceedings.mlr.press/v97/liu19c/liu19c.pdf#page=2) 的条件期望思路能用于固定选边后的谓词分布。连续流形上的去噪分数即使也用条件期望，仍缺少这里需要的离散变量映射。
@@ -21,13 +47,32 @@ pg study --proposal <id> --query "scene graph generation policy gradient" --quer
 }
 ~~~
 
-运行 `pg assess --proposal <id>`。将可用笔记的 `fetch_event_id` 记入候选 `source_refs`，填写名称、适用条件、改动、代价和对照实验。融合后复查。
+运行 `pg assess --proposal <id>`。将可用笔记的 `fetch_event_id` 记入候选 `source_refs`，填写名称、适用条件、改动、代价和对照实验。在名为“条件化谓词奖励”的候选中，填入下列 `claims`。同一论文可以对不同主张有不同覆盖程度。
 
-~~~sh
-pg study --proposal <id> --candidate "条件化谓词奖励" --query "scene graph generation counterfactual marginalization" --query "sampling without replacement discrete gradient estimator"
+~~~json
+[
+  {"id":"A","text":"用边缘化构造场景图训练中的反事实基线","queries":["scene graph generation counterfactual marginalization"]},
+  {"id":"B","text":"保留采样概率项和奖励函数的直接梯度","queries":["sampling without replacement discrete gradient estimator"]},
+  {"id":"C","text":"固定有向边序列后对谓词条件求和，按真值去重计算图级奖励","conditions":"各边标签条件独立，已选谓词不改变后续选边","depends_on":["A","B"],"queries":["scene graph generation conditional expectation predicate reward"]}
+]
 ~~~
 
-[Kool 等式 19](https://arxiv.org/pdf/2002.06043#page=6) 已有概率项和直接梯度项。对比时要区分整张图这个动作和动作内的多条边。完成近邻精读，将原文 ID 放入 `recheck[].evidence_refs` 并填写发现。可测差异收窄到“在图约束下按真值去重求全部谓词的条件期望”。填写 `revision` 和 `increment` 后再次运行 `assess` 与 `brief`。不把降方差推导直接解释为准确率提高。
+~~~sh
+pg study --proposal <id> --candidate "条件化谓词奖励"
+~~~
+
+[Kool 等式 19](https://arxiv.org/pdf/2002.06043#page=6) 已有概率项和直接梯度项。对比时要区分整张图这个动作和动作内的多条边。若上述第二式实际命中并取得该文，完成笔记后，保留该次 `recheck` 中的 `query` 和 `run_id`，填入以下两个字段。用实际的 `note_id` 替换占位符。若借助指定链接单独补读且未对应命中，加 `"supplement": true`，仍保留本轮检索缺口。
+
+~~~json
+{
+  "finding":"估计量已有两项梯度，需另核对图奖励的构造。",
+  "comparisons":[
+    {"claim_id":"B","ref":"<note_id>","locator":"第 6 页，式 19","coverage":"full","reason":"式中同时保留得分函数项和函数自身的导数。"}
+  ]
+}
+~~~
+
+根据原文分别判读 A、C。若对照后仍有差异，在 C 的 `delta` 中写明可检验改动。填写 `revision` 和 `increment` 后再次运行 `assess` 与 `brief`。修改 A 的适用条件时，同一 `study --candidate` 命令补查 A 与 C，复用 B 的有效记录。无命中时不能认定首创，降方差推导也不能证明真实召回提高。
 
 ## 从 ERRAND 出发改设计
 

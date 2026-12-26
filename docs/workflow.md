@@ -6,7 +6,7 @@ Run `node "<skill>/scripts/run.mjs" <command>` from the target project with Node
 
 ## 作用范围 / Scope
 
-- 优化方案从 `start --idea "<目标>"` 开始。普通本地提案仍可用 `start`。默认只做设计，需 Git 交付时添加 `--kind implementation`。
+- 日常改进无需建档。需要保存调研时用 `start --idea "<目标>"`，普通本地提案仍可用 `start`。默认只做设计，需 Git 交付时添加 `--kind implementation`。
 - 仅在已安装并启用 Hook 的宿主中，发送独立消息 `proposal-guard: start design` 或 `proposal-guard: start implementation` 可创建并绑定本轮。用 `proposal-guard: attach <id>` 关联已有提案。后续提案轮次用 `proposal-guard: continue`，普通消息会恢复普通轮次。
 - `start` 生成 `state.json`、`research.json` 和 `designs/design.yaml` 模板，返回 `state.proposal_id`、`research`、`designs`、`design`。后续命令建议一律传 `--proposal <id>`。只有一个活动提案时才可省略。结案、取消后用 ID 查询。
 - 普通会话和未纳入实施提案的 Git 提交正常放行。Stop 只作用于已绑定的提案轮次。耗尽续行次数时显示未完成，正式结论以结构化裁决为准。
@@ -18,10 +18,10 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | Command | Effect |
 | --- | --- |
 | `status [--proposal <id>]` | 列出提案，或显示当前裁决和有效性 / Inspect proposals and approval validity |
-| `start [--idea <problem>] [--kind design\|implementation]` | 带想法时生成对比调研和创新设计模板 / Seed a comparative proposal with a design problem |
-| `directions --idea <problem>` | 按结构推荐跨领域模型和查询 / Suggest models and queries offline |
-| `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | 并行检索、去重、分方向筛选 / Search, deduplicate and rank papers |
-| `study --proposal <id> [--query <text> ...] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]` | 获取公开全文和准备精读笔记，候选方案可二次检索 / Fetch papers for initial research or a candidate recheck |
+| `start [--idea <problem> [--observation <text> ...]] [--kind design\|implementation]` | 建档并保存观察 / Start a proposal with local observations |
+| `directions --idea <problem> [--observation <text> ...]` | 离线提出思路、竞争解释和区分方法 / Suggest approaches and competing hypotheses offline |
+| `search [--query <text> ...] [--analogy <text> ...] [--goal <aliases>] [--constraint <aliases>] [--limit 50] [--top 8] [--citations] [--asta]` | 至少给一路公开式 / Search prior work, analogies or both |
+| `study --proposal <id> [检索选项] [--url <paper> ...] [--papers 3] [--candidate <name>]` | 沿用 search 选项，取全文或补查变更 / Fetch papers or recheck affected claims |
 | `assess --proposal <id>` | 复算论文迁移分和候选的检索后增量 / Assess transfer and candidate differences |
 | `brief --proposal <id>` | 将本地调研整理为 Markdown 方案简报 / Render the current research as Markdown |
 | `attach --proposal <id> --host <host> --session-id <session>` | 从 CLI 绑定已知的宿主会话 / Bind a known host session |
@@ -46,16 +46,37 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 
 `start --idea` 把目标写进设计包并在 `research.json` 中初始化 `depth: comparative` 和 `innovation`。先对照最相似的工作，再找其他行业解决同类问题的机制。两者都要查原文。候选方案形成后，换术语重新检索组合是否已有先例，必要时直接推荐复用。只需设计草稿时可随时运行 `brief`，无需进入正式评审。
 
+### 从观察推导设计 / From observations to competing explanations
+
+`directions` 不建档。`start --idea` 将可重复的 `--observation` 存为 `innovation.observations`，编号从 O1 开始。已有提案可在该数组追加实际记录。每条包含唯一的 `id`、`text` 和可选的 `evidence_refs` 数组。观察保留条件、指标、基线及变化。不要将预期结果写成观察。
+
+- 查看 `strategies` 的思路、理由和具体动作。按目标选择放松假设、问题重构、机制替换、反例驱动、删减简化、理论解释、上界分析、跨域迁移和组合创新。无匹配信号时可以为空。
+- `investigations` 按观察提供可能的解释、预测、优先核对的已有证据、检索建议和对应改法。解释由本地规则生成。研究者或宿主智能体核实后再将适用的解释写入 `innovation.hypotheses`，每条填 `id`、`explanation`、`prediction`、`change` 及 `links`。
+- 每个联系填 `observation_id`、`relation`（`support` 支持、`refute` 反驳、`neutral` 中性、`unresolved` 待判）和 `reason`。候选通过 `hypothesis_ids` 关联假设。查看 `assess.inquiry` 的 `issues`、`next` 与各观察的 `unexplained`。有反例时核对适用范围，尚无解释时回到原记录寻找遗漏的变量。缺少来源或有矛盾时保留不确定性，不按票数或出现次数决策。
+
 ### 领域选择与论文检索 / Choosing fields and reading papers
 
 1. `directions --idea "<约束与目标>"` 离线返回模型、对应关系、失效条件和英文检索词。`start --idea` 也会返回同样的 `guidance`。按可观测量、可控变量和约束选择方向，最多列出三组建议，智能体可补充更适合的领域。
-2. `search` 只把给出的公开检索词发给 [OpenAlex](https://help.openalex.org/api/searching/)，与提案无关。每式默认取 50 条，`--limit` 可选 1–500，自动翻页，最多三个并发查询。`--top` 控制所有方向合计的候选数，默认 8，范围 1–50。查看 `stats`、`shortlist` 和每个方向的 `results`。局部失败仍保留已经拿到的结果。
+2. `--query` 查先例，`--analogy` 找目标相近的跨域解法。每种可重复，公开检索式发给 [OpenAlex](https://help.openalex.org/api/searching/)，同式跨路线只发一次。每式默认取 50 条，`--limit` 可选 1–500，自动翻页，最多三个并发查询。两路交替选取并共享 `--top` 名额，默认 8，范围 1–50。查看 `stats`、`shortlist` 和 `results`。局部失败仍保留已经拿到的结果。
+   - 可选 `--citations` 用首轮短名单的 OpenAlex ID，分别追查参考文献和后续施引论文。每方向最多取 `min(limit, 100)` 项，未能关联种子的记录仅供查看。查看 `citations.batches` 的错误与限制、`shortlist[].citation_paths` 的种子及方向。
+   - 可选 `--asta` 将相同的公开检索式发送到 [Ai2 Asta MCP](https://allenai.org/asta/resources/mcp) 的 `snippet_search`，每式最多取 `min(top, limit)` 个片段。可用环境变量 `ASTA_API_KEY` 提供密钥。遇到 403 时检查该服务的访问权限。片段可能来自标题、摘要或正文，仅作补读线索。独立搜索查看 `asta`，调研查看检索记录中的 `report.asta`、`snippets` 和同序 `metadata`。服务失败不会覆盖 OpenAlex 结果。
 3. 先按 DOI、OpenAlex 标识和规范化后相同的长题名合并重复版本。用 `--method "policy gradient|SCST"` 和 `--structure "without replacement|Plackett Luce"` 补充本地同义组，可重复。检索词与提案提示也会激活内置方法组。仅公开检索词传给 OpenAlex。标题、引用量、下载地址不计分。每式内按分数排序，同分按检索名次排，跨式轮流取文献。
    - 查看 `screening`、`shortlist[].signals` 与 `results[].works[].abstract`。摘要的技术、数学结构各取最强的一处匹配。命中使用或推导措辞的句子每项 25 分，仅提及为 12.5 分，识别出否定或对比措辞的句子为 0。最高 50。没有正向信号时 `score` 为 null，只补列线索。自动匹配使用中英文短语与句内线索，可能漏掉同义表达，也会误判语境。看原句，另用 `--url` 补齐先例。
-   - `best_query` 是原始名次最靠前的查询。旧的 `query_terms`、`title_terms`、`matched_terms` 只帮助排查召回。
+   - 类比路线单独查看 `shortlist[].analogy`。本地同义组可用 `--goal "reduce variance|variance reduction"`、`--constraint "fixed budget|limited budget"` 补充。未给目标时按类比式的实词在同一句中匹配。查看目标、约束与机制原句，优先看未核实约束较少、目标和机制同句、机制与原方法不同的线索。`comparison: unknown` 表示无法判断。没有正向先例分的论文也可能有正向类比信号。自动选读看 `auto_read`，按 `route_queries` 区分两路。
+   - `direct_queries` 指出直接命中的式子。`query_terms`、`title_terms`、`matched_terms` 只帮助排查召回。
 4. `study` 用于调研或设计阶段，可重复加 `--url` 优先获取指定来源，再从有正向摘要信号的候选中获取公开全文。默认最多三篇，`--papers` 可选 1–20。支持公开 PDF、包含主要章节的 HTML 与 arXiv 摘要链接。原始文件上限 32 MiB，正文快照上限 5 MiB。只有摘要、扫描件、付费限制或解析失败时查看 `failures`，可用合法取得的 UTF-8 正文执行 `evidence import`。
 5. 每轮在提案的 `literature/<run_id>.json` 保存检索记录，`record` 返回其路径。`articles[].file` 指向正文，HTML 有章节和可识别的公式，PDF 按页标注。涉及图表、双栏或复杂公式时应核对原件。下载只登记证据与空白精读笔记，不生成独立标注者的阅读记录。重复获得相同字节时用 `note_id` 定位原笔记。
-6. 将候选组合的检索词分别填入该方案的 `recheck`，运行 `study --proposal <id> --candidate "<名称>"`。缺省使用该候选保存的检索词。显式传入 `--query` 或 `--url` 时只使用本次提供的输入。成功检索会关联批次；确认原文后填写发现和修订。每次调用保留历史记录。
+6. 候选补查用 `study --proposal <id> --candidate "<名称>"`。显式传入 `--query`、`--analogy` 或 `--url` 时只使用本次输入。只有先例式关联到 `recheck`，类比与外部片段不计作先例命中。
+
+### 逐项查新与局部补查 / Contribution-level comparisons
+
+1. 在候选 `claims[]` 逐项填唯一的 `id`、完整的 `text`、适用条件 `conditions`、依赖编号数组 `depends_on` 和公开先例式数组 `queries`。完整组合另列，描述组件如何相互作用，指向相应组件。不同组件可以共享同一检索式。没有 `claims` 的旧候选继续使用 `recheck[].query` 和整体 `change`。
+2. 默认只补查没有成功记录的式子。主张正文、条件或依赖变化时，这一项与依赖它的组合需要重查。候选名称或基线变化影响整组。逐项模式的 `change` 是展示摘要，技术改动必须同步到具体主张。未改动时返回 `skipped: true`，不写入新批次。若需刷新、增大阅读预算或改变筛选条件，请显式传 `--query`。查新记录保留在 `literature/`，历史判读不覆盖。
+3. 依据 `searches[].claim_ids` 找到对应主张。在本批次的 `recheck[]` 填 `finding` 和 `comparisons[]`。每条比较填 `claim_id`、`ref`（正文的 `articles[].note_id`）、`locator`（原文页码、章节或公式）、`coverage`（`full` 完整、`partial` 部分、`different` 机制有别、`unknown` 待确认）及 `reason`。原文先按下节补齐精读与迁移笔记。CLI 核对快照、笔记、批次及检索归属，语义和定位由读者核实。
+4. `articles[].prior_queries` 记录所属的先例式，`direct_queries`、`citation_paths` 区分直接命中与追引。指定链接与短名单全文地址一致时可同时是命中与定向补读。相同字节复用旧笔记。独立补读可在比较中标 `supplement: true`，不会充当本式命中。无命中不证明首创。
+5. 在未覆盖主张的 `delta` 写出可测差异。`assess` 的 `candidates[].matrix` 逐项列出对应先例、待查式、未判读项与证据缺口。组件都有先例时，仍核对组合本身。相同条件和检索式下的历史完整先例仍保留，重判同一笔记时采用新判断。若所列主张均已覆盖且证据完备，提示复用并显示 0 分。保留的差异可在未打整体分时查看。逐项对照结果与实验收益分别报告。
+
+Use `--observation` with `directions` or `start --idea` to explore competing explanations locally. Run `--query` for prior art and `--analogy` for alternative mechanisms. Both share the shortlist and full-text budgets. Only explicit public queries go to OpenAlex and optionally Asta. Compare components and combinations in separate `claims`, linking them via `depends_on`. Update the claim text or conditions when the mechanism changes. A candidate recheck reuses unchanged comparisons. Only matched prior work counts as a search hit. Attach full-text comparisons to the corresponding `recheck` row by `claim_id` and `note_id`.
 
 ### 从全文判断可迁移性，再评估候选增量
 
@@ -76,7 +97,7 @@ Hook enforcement is opt-in by host session and proposal turn. Keep the ID return
 | `research.json` 中的字段 | 写入内容 |
 | --- | --- |
 | `innovation.idea`、`goal` | 原始想法、比较基线、核心指标的改善方向和已有约束。相同口径下有正收益即可，不自行设定增长目标或最低增幅 |
-| `innovation.screening` | `methods`、`structures` 各为本地同义组字符串数组，组内用竖线分隔 |
+| `innovation.screening` | `methods`、`structures`、`goals`、`constraints` 各为本地同义组字符串数组，组内用竖线分隔 |
 | `innovation.readings[]` | `title`、`fetch_event_id`、`original_sha256` 由 study 写入。阅读后填 `locator` 页码或章节、`mechanism` 原理、`assumptions` 假设、`result` 结果、`limit` 局限、`transfer` 可迁移部分 |
 | `innovation.model` | `feasibility` 可建模范围、`variables` 变量和量纲、`objective` 目标、`constraints` 约束、`assumptions` 假设、`calibration` 参数估计、`validation` 验证与失效标准 |
 | `innovation.transfers[]` | `domain` 原领域、`mechanism` 原理、`adaptation` 如何迁移、`limit` 失效条件、`evidence_refs` 来源 |

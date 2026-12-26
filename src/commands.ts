@@ -8,9 +8,8 @@ import {
 import { Ledger } from './core/ledger.js';
 import { designBrief } from './core/brief.js';
 import { assess } from './core/assessment.js';
-import { searchWorks } from './core/search.js';
 import { suggestDirections } from './core/directions.js';
-import { study } from './core/study.js';
+import { searchLiterature, study } from './core/study.js';
 import { validateDesign } from './core/design.js';
 import { evidenceCommand, evidenceMetadata, fetchEvidenceSource, parseEvidenceOptions, saveEvidence, validateResearch } from './core/evidence.js';
 import { loadHealth } from './core/health.js';
@@ -116,17 +115,23 @@ export async function runProposalCommand(): Promise<void> {
     throw new Error('独立 Skill 不管理宿主或安装配置，请使用完整版 proposal-guard CLI。');
   }
   if (command === '--help' || command === 'help') {
-    print({ commands: ['start [--idea <problem>] [--kind design|implementation]', 'directions --idea <problem>',
-      'search --query <text> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8]',
-      'study --proposal <id> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]',
+    const search = '[--query <prior> ...] [--analogy <problem> ...] [--goal <aliases>] [--constraint <aliases>] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8] [--citations] [--asta]';
+    print({ commands: ['start [--idea <problem> [--observation <text> ...]] [--kind design|implementation]', 'directions --idea <problem> [--observation <text> ...]',
+      'search ' + search, 'study --proposal <id> ' + search + ' [--url <paper> ...] [--papers 3] [--candidate <name>]',
       'assess', 'brief', 'status', 'evidence import|fetch|read|excerpt',
       'advance --to design', 'review', 'review-report [--summary]', 'verdict --status approved|limited|revise|blocked [--limitation <text>]',
       'verify --final', 'complete', 'reset --confirm --reason <text>', 'pause', 'resume', 'cancel', 'archive', 'recover', 'attach'],
       selector: '--proposal <id>' });
     return;
   }
+  const input = command === 'start' || command === 'directions' ? parseArgs({ args: argv.slice(1), options: {
+    idea: { type: 'string' }, observation: { type: 'string', multiple: true },
+    kind: { type: 'string' }, host: { type: 'string' }, 'session-id': { type: 'string' },
+  } }).values : {};
+  const observations = input.observation?.map(text => text.trim()) ?? [];
+  if (observations.some(text => !text)) throw new Error('--observation 不能为空');
   if (command === 'directions') {
-    print(suggestDirections(flag('--idea') ?? ''));
+    print(suggestDirections(input.idea ?? '', observations));
     return;
   }
   if (command === 'search' || command === 'study') {
@@ -135,19 +140,22 @@ export async function runProposalCommand(): Promise<void> {
       proposal: { type: 'string' }, candidate: { type: 'string' }, papers: { type: 'string' },
       url: { type: 'string', multiple: true },
       method: { type: 'string', multiple: true }, structure: { type: 'string', multiple: true },
+      analogy: { type: 'string', multiple: true }, goal: { type: 'string', multiple: true },
+      constraint: { type: 'string', multiple: true }, citations: { type: 'boolean' }, asta: { type: 'boolean' },
     } });
     const options = { limit: Number(values.limit ?? 50), top: Number(values.top ?? 8),
-      methods: values.method, structures: values.structure };
+      methods: values.method, structures: values.structure, analogyQueries: values.analogy,
+      goals: values.goal, constraints: values.constraint, citations: values.citations, asta: values.asta };
     if (command === 'study') {
       const result = await study(projectPaths(process.cwd()), values.proposal, {
         ...options, queries: values.query ?? [], urls: values.url ?? [],
         papers: Number(values.papers ?? 3), candidate: values.candidate,
       });
       print(result);
-      if (!result.articles.length && !result.searches.some(row => !row.error || row.hits)) process.exitCode = 1;
+      if (!result.skipped && !result.articles.length && !result.searches.some(row => !row.error || row.hits)) process.exitCode = 1;
     } else {
       if (values.proposal || values.candidate || values.url || values.papers) throw new Error('提案全文检索请用 study');
-      const result = await searchWorks(values.query ?? [], fetch, options);
+      const result = await searchLiterature(values.query ?? [], options);
       print(result);
       if (!result.stats.retrieved && result.results.every(row => row.error)) process.exitCode = 1;
     }
@@ -192,14 +200,14 @@ export async function runProposalCommand(): Promise<void> {
   const target = command === 'start' ? undefined : getProposal(project, selected);
   withLock(target ? path.join(target.paths.directory, 'state.lock') : lock, () => {
     if (command === 'start') {
-      const kind = flag('--kind') ?? 'design';
+      const kind = input.kind ?? 'design';
       if (kind !== 'design' && kind !== 'implementation') throw new Error('--kind 必须是 design 或 implementation');
       if (flag('--session-id') && hostArg() === 'all') throw new Error('绑定需要 --host <宿主>');
-      const idea = flag('--idea')?.trim();
-      const { paths, state } = createProposal(project, kind, idea);
+      const idea = input.idea?.trim();
+      const { paths, state } = createProposal(project, kind, idea, observations);
       if (flag('--session-id')) bind(project, state);
       print({ state, research: paths.research, designs: paths.designs, design: path.join(paths.designs, 'design.yaml'),
-        ...(idea && { guidance: suggestDirections(idea) }) });
+        ...(idea && { guidance: suggestDirections(idea, observations) }) });
       return;
     }
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);

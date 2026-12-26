@@ -54,7 +54,8 @@ export function recoverProposal(paths: Paths, id: string): ProjectState {
   return state;
 }
 
-export function createProposal(project: Paths, kind: ProposalKind, idea?: string) {
+export function createProposal(project: Paths, kind: ProposalKind, idea?: string, observations: string[] = []) {
+  if (observations.length && !idea?.trim()) throw new Error('--observation 需要 --idea');
   const id = uuid();
   const paths = proposalPaths(project.root, id);
   const state: ProjectState = {
@@ -66,10 +67,12 @@ export function createProposal(project: Paths, kind: ProposalKind, idea?: string
     uncertainties: [{ question: idea ? '最接近的现有方案能否直接满足目标？' : '', fetch_event_ids: [], resolution: '' }],
     prior_work: [], gaps: [],
     ...(idea && { innovation: {
-      idea, goal: '', screening: { methods: [], structures: [] }, readings: [],
+      idea, goal: '', screening: { methods: [], structures: [], goals: [], constraints: [] }, readings: [],
+      observations: observations.map((text, i) => ({ id: 'O' + (i + 1), text, evidence_refs: [] })), hypotheses: [],
       model: { feasibility: '', variables: '', objective: '', constraints: '', assumptions: '', calibration: '', validation: '' },
       transfers: [{ domain: '', mechanism: '', adaptation: '', limit: '', evidence_refs: [] }],
       candidates: [{ name: '', option: 'pending', best_for: '', source_refs: [], baseline: '', change: '', tradeoff: '',
+        claims: [], hypothesis_ids: [],
         recheck: [{ query: '', finding: '', evidence_refs: [] }],
         revision: { closest: '', overlap: '', delta: '', decision: '', increment: null }, experiment: '' }],
       recommendation: '', selected_candidate: '',

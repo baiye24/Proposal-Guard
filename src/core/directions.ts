@@ -1,3 +1,5 @@
+import { investigate } from './inquiry.js';
+
 interface Direction {
   domain: string;
   reason: string;
@@ -7,11 +9,67 @@ interface Direction {
   queries: string[];
 }
 
+type Strategy = { name: string; reason: string; action: string };
+
+// Strategies are independent routes. Match the reported problem and the
+// available quantities, without requiring every project to fill nine slots.
+function selectStrategies(text: string, directions: Direction[], investigations: ReturnType<typeof investigate>[], budget: boolean) {
+  const result: Strategy[] = [];
+  function add(name: string, reason: string, action: string) {
+    result.push({ name, reason, action });
+  }
+  const observation = investigations.find(row => row.hypotheses.length);
+  const direction = directions[0];
+  const assumption = text.match(/独立同分布|条件独立|相互独立|独立性|独立假设|假设|线性|可加|已知参数|固定阈值|静态环境|完全可观测|同质|平稳|\b(iid|i\.i\.d|independen\w*|assum\w*|linearity|linear|additive|stationar\w*|fixed threshold|fully observable)\b/)?.[0];
+  if (assumption) {
+    const action = /独立|可加|independen|iid|i\.i\.d|additive/.test(assumption)
+      ? '允许对象之间共享信息或相互影响，比较联合估计与逐项估计在关联强弱不同的子集上的误差。'
+      : '把这一前提改为随条件变化的量，推导原模型何时可恢复，再用现有反例确定失效边界。';
+    add('放松假设', '考察结论对「' + assumption + '」这一前提的依赖。', action);
+  }
+  const conflict = /权衡|冲突|折中|取舍|代理指标|目标错位|问题重构|兼顾|同时降低|代价|准确率.{0,10}延迟|\b(trade ?offs?|conflicting|proxy (?:metric|objective)|multi objective|reformulat\w*)\b/.test(text)
+    || investigations.some(row => /提升|提高|上升|增加|↑|gain|higher|increas/.test(row.observation.toLowerCase())
+      && /下降|降低|减少|下滑|↓|drop|lower|decreas/.test(row.observation.toLowerCase()));
+  if (conflict) add('问题重构', '局部指标与最终目标可能给出不同排序。',
+    '把最终任务的可测收益作为目标，保留用户给出的成本约束。在相同资源下比较收益，同时列出受损指标。');
+  const mechanism = text.match(/机制替换|瓶颈|排序|重排|筛选|调度|分配|路由|采样|打分|匹配|检索|模块|算法替换|\b(bottleneck|mechanism|rank\w*|schedul\w*|routing|sampling|scoring|matching|retrieval|module)\b/)?.[0];
+  if (mechanism) add('机制替换', '可以考察与「' + mechanism + '」相关的步骤。',
+    observation ? '依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。'
+      : direction ? '保持输入、预算和评价口径，比较当前规则与下列替代机制。' + direction.model
+        : '固定该环节的输入和下游接口，以直接优化最终指标的规则替换当前代理规则，对比逐项决策差异。');
+  if (observation || /反例|失效|漏检|失败|失灵|例外|退化|\b(counterexamples?|fail\w*|regression|edge cases?)\b/.test(text)) {
+    add('反例驱动', observation ? '已有观察可以区分机制的适用范围。' : '问题涉及规则可能失效的情形。',
+      observation?.distinguish ?? '从失败记录中找到最相近的成功对象，逐项对齐条件，保留足以推翻原解释的最小差异。');
+  }
+  if (/冗余|复杂度|简化|删减|精简|轻量|去掉|去除|消融|移除|重复计算|压缩模型|额外开销|\b(redundan\w*|simplif\w*|remove|removing|ablat\w*|overhead|prun\w*|lightweight)\b/.test(text)) {
+    add('删减简化', '需要判断哪些步骤的贡献值得其开销。',
+      '沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。');
+  }
+  if (/理论|机理|为什么|为何|解释|规律|推导|拟合|收敛|相变|守恒|方差|\b(theor\w*|explain\w*|why|convergence|deriv\w*|variance|phase transition)\b/.test(text)) {
+    add('理论解释', '需要导出能被观察证伪的关系。',
+      (direction?.model ?? '写清输入、中间量和输出之间的关系。') + '推导改变一个条件后可观测量的方向与适用范围，列出与推导冲突的结果。');
+  }
+  if (budget || /上界|极限|天花板|瓶颈|饱和|平台期|边际递减|\b(upper bound|oracle|ceiling|bottleneck|saturat\w*|plateau|diminishing returns)\b/.test(text)) {
+    const action = /召回|排序|检索|候选池|\b(recall|ranking|retrieval)\b/.test(text)
+      ? '在同一候选池和名额下，用已有标注把可命中目标排到最前，分开报告池内排序余量和池外遗漏。'
+      : budget ? '在同一预算下放松一项可行性约束，求最大收益的乐观界，并和当前可行解比较剩余空间。'
+        : '把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。';
+    add('上界分析', '约束或平台现象提示可改进空间可能受限。', action);
+  }
+  if (direction) add('跨域迁移', direction.domain + '　' + direction.reason, direction.mapping + direction.limits);
+  if (/互补|协同|耦合|交互作用|组合创新|组合方法|联合优化|多阶段|多模块|融合|串联|\b(complement\w*|synerg\w*|interaction|hybrid|fusion|combin\w*|multi stage|joint optimization)\b/.test(text)) {
+    add('组合创新', '候选机制可能互补，也可能重复解决同一问题。',
+      '标出前一机制留下的错误及后一机制能修正的部分。按同等总开销比较基线、单用各机制和联合方案，区分独立收益与交互收益。');
+  }
+  return result;
+}
+
 // Offline hypotheses for a later search. Require structural cues before suggesting a transfer.
-export function suggestDirections(idea: string) {
+export function suggestDirections(idea: string, observations: string[] = []) {
   idea = idea.trim();
   if (!idea) throw new Error('请提供非空的选题描述');
-  const text = idea.normalize('NFKC').toLowerCase().replace(/[-_\s]+/g, ' ');
+  const investigations = observations.map(o => o.trim()).filter(Boolean).map(o => investigate(idea, o));
+  const text = [idea, ...investigations.map(o => o.observation)].join('。').normalize('NFKC').toLowerCase().replace(/[-_\s]+/g, ' ');
   const budget = /预算|限额|上限|至多|最多|只能|资源有限|\b(budget(s|ed)?|capacity|at most|up to|limited to|only (\w+ )?\d+|top \d+)\b/.test(text);
   const selection = /选择|挑选|抽取|筛选|选取|组合|分配|\b(select\w*|choos\w*|pick\w*|subset\w*|allocat\w*)\b/.test(text);
   const audit = /核查|核验|抽查|抽检|检查|审计|复核|复查|抽样|记忆维护|\b(audit\w*|checks?|rechecks?|checking|inspect\w*|review\w*|sampl\w*|verify|verification|memory maintenance)\b/.test(text);
@@ -138,10 +196,11 @@ export function suggestDirections(idea: string) {
     limits: '需要测量服务时长和到达突发性。长期到达率超过处理能力时，单改队列顺序无法消除积压。',
     queries: ['queueing theory waiting time distribution', 'discrete event simulation queue scheduling'],
   });
-  const questions = directions.length ? [] : [
+  const questions = directions.length || investigations.some(row => row.hypotheses.length) ? [] : [
     '可以选择、改变或连续观测哪些对象？它们之间有什么关系？',
     '希望改进哪个可测指标，当前基线是多少？',
     '有哪些硬约束，可用什么数据验证变化？',
   ];
-  return { idea, directions: directions.slice(0, 3), questions };
+  const strategies = selectStrategies(text, directions, investigations, budget);
+  return { idea, directions: directions.slice(0, 3), questions, strategies, investigations };
 }

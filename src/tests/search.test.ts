@@ -185,3 +185,140 @@ test('完全相同的长题名合并不同 DOI 的链接，短题名、不同主
   assert.ok(report.shortlist.some(work => work.title === titles[2]));
   assert.equal(report.shortlist.filter(work => work.title === 'Introduction').length, 2);
 });
+
+const paper = (id: string, sentence: string) => ({ id, title: 'Paper ' + id, abstract_inverted_index: abstract(sentence) });
+
+test('先例与类比交替，目标和约束匹配时优先不同机制，同等条件下优先尚未覆盖的方法组', async () => {
+  const requests: URL[] = [];
+  const sentence = 'We use dynamic programming to limit losses under a fixed budget.';
+  const request: typeof fetch = async input => {
+    const url = new URL(String(input));
+    requests.push(url);
+    const query = url.searchParams.get('search');
+    if (query === 'domain one' || query === 'domain two') return Response.json({ results: [
+      paper(query === 'domain one' ? 'W1' : 'W2', 'We use a greedy algorithm.'),
+    ] });
+    return Response.json({ results: [
+      paper('W3', 'We use a greedy algorithm to limit losses under a fixed budget.'),
+      paper('W4', 'We use Bayesian inference to limit losses.'),
+      paper('W5', sentence), paper('W6', sentence),
+      paper('W7', 'We use stratified sampling to limit losses under a fixed budget.'),
+      paper('W8', 'We use Bayesian inference under a fixed budget.'),
+    ] });
+  };
+  const options = { methods: ['greedy algorithm'], analogyQueries: ['sensor networks'],
+    goals: ['private goal|limit losses'], constraints: ['private constraint|fixed budget'] };
+  const report = await searchWorks(['domain one', 'domain two'], request, options);
+  assert.deepEqual(requests.map(url => url.searchParams.get('search')), ['domain one', 'domain two', 'sensor networks']);
+  assert.ok(requests.every(url => !/private|limit.losses|fixed.budget|greedy|referenced_works/.test(url.href)));
+  assert.deepEqual(report.shortlist.map(w => w.url), ['W1', 'W5', 'W2', 'W7', 'W6', 'W3', 'W4', 'W8']);
+  const [first, alternative] = report.shortlist;
+  assert.equal(first!.score, 25);
+  assert.deepEqual(first!.routes, ['prior']);
+  assert.deepEqual(alternative!.routes, ['analogy']);
+  assert.equal(alternative!.auto_read, true);
+  assert.equal(alternative!.score, null);
+  const info = alternative!.analogy!;
+  assert.equal(info.comparison, 'other_method');
+  assert.equal(info.goal[0]?.sentence, sentence);
+  assert.equal(info.mechanism[0]?.phrase, 'dynamic programming');
+  assert.equal(info.constraint[0]?.phrase, 'fixed budget');
+  assert.deepEqual(report.shortlist[6]!.analogy!.unverified_constraints, ['private constraint']);
+  assert.equal(report.shortlist[7]!.auto_read, false);
+  const subset = await searchWorks(['domain one', 'domain two'], request, { ...options, top: 3 });
+  assert.deepEqual(subset.shortlist, report.shortlist.slice(0, 3));
+});
+
+test('类比可独立检索，未给目标时只用本式的同句实词，不能从方法缺词推断差异', async () => {
+  const report = await searchWorks([], async () => Response.json({ results: [
+    { id: 'W1', title: 'Control the costs' },
+    paper('W2', 'Unlike prior work we control costs.'),
+    paper('W3', 'We control error. Costs are unknown.'),
+    paper('W4', 'We control operational costs.'),
+    paper('W5', 'We do not control costs.'),
+  ] }), { analogyQueries: ['control the costs'], methods: ['policy gradient'] });
+  assert.deepEqual(report.route_queries, { prior: [], analogy: ['control the costs'] });
+  assert.deepEqual(report.shortlist.filter(w => w.auto_read).map(w => w.url), ['W4']);
+  const match = report.shortlist[0]!.analogy!;
+  assert.equal(match.goal_source, 'query');
+  assert.equal(match.comparison, 'unknown');
+  assert.equal(match.goal[0]?.sentence, 'We control operational costs.');
+  assert.deepEqual(match.mechanism, []);
+  assert.equal(report.shortlist[1]?.analogy?.status, 'missing_abstract');
+});
+
+test('同式仅请求一次，合并版本保留两路归属，否定约束仅作待核线索', async () => {
+  const calls: string[] = [];
+  const report = await searchWorks(['规划'], async input => {
+    const query = new URL(String(input)).searchParams.get('search')!;
+    calls.push(query);
+    const shared = { ...paper('W1', '采用动态规划提高覆盖率，满足预算。'), doi: '10.10/abc' };
+    return Response.json({ results: query === '规划' ? [shared] : [
+      { ...shared, id: 'W2' }, paper('W3', '采用分层抽样提高覆盖率。不满足预算。'),
+    ] });
+  }, { analogyQueries: [' 规划 ', '抽样'], goals: ['提高覆盖率'], constraints: ['预算'], methods: ['动态规划'] });
+  assert.deepEqual(calls, ['规划', '抽样']);
+  assert.equal(report.shortlist.length, 2);
+  const [shared, uncertain] = report.shortlist;
+  assert.deepEqual(shared!.route_queries, { prior: ['规划'], analogy: ['规划', '抽样'] });
+  assert.deepEqual(shared!.routes, ['prior', 'analogy']);
+  assert.equal(shared!.analogy?.comparison, 'shared_method');
+  assert.equal(uncertain!.auto_read, false);
+  assert.equal(uncertain!.analogy?.constraint[0]?.points, 0);
+  assert.deepEqual(uncertain!.analogy?.unverified_constraints, ['预算']);
+});
+
+test('一跳追引按实际边归属原始检索式，参考文献轮取，多种子无法归属的引用仅展示', async () => {
+  const requests: URL[] = [];
+  const report = await searchWorks(['policy gradient'], async input => {
+    const url = new URL(String(input));
+    requests.push(url);
+    const query = url.searchParams.get('search');
+    if (query) return Response.json({ results: [query === 'policy gradient'
+      ? { ...paper('https://openalex.org/W1', 'We use policy gradient.'), referenced_works: ['https://openalex.org/W3', 'W99'] }
+      : { ...paper('W2', 'We use dynamic programming to reduce cost.'), referenced_works: ['W4'] }] });
+    if (url.searchParams.get('filter')!.startsWith('ids.openalex:')) return Response.json({ results: [
+      paper('W3', 'We use policy gradient.'), paper('W4', 'We use stratified sampling to reduce cost.'),
+    ] });
+    return Response.json({ results: [
+      { ...paper('W5', 'We use policy gradient.'), referenced_works: ['W1', 'W3'] },
+      { ...paper('W6', 'We use policy gradient.'), referenced_works: ['W91'] },
+    ] });
+  }, { analogyQueries: ['public'], goals: ['reduce cost'], citations: true, limit: 2 });
+  assert.equal(requests.length, 4);
+  assert.deepEqual(requests.slice(2).map(url => url.searchParams.get('filter')), ['ids.openalex:W3|W4', 'cites:W1|W2']);
+  assert.ok(requests.slice(2).every(url => !url.searchParams.has('search') && url.searchParams.get('per_page') === '2'));
+  assert.deepEqual(report.results.map(row => row.query), ['policy gradient', 'public']);
+  assert.equal(report.stats.queries, 2);
+  assert.equal(report.stats.unique, 5);
+  assert.equal(report.citations?.batches[1]?.unlinked, 1);
+  const ref = report.shortlist.find(w => w.url === 'W4')!;
+  assert.deepEqual(ref.routes, ['analogy']);
+  assert.deepEqual(ref.direct_queries, []);
+  assert.deepEqual(ref.citation_paths, [{ seed: 'W2', direction: 'references', queries: ['public'] }]);
+  const citing = report.shortlist.find(w => w.url === 'W5')!;
+  assert.deepEqual(citing.citation_paths, [{ seed: 'W1', direction: 'citing', queries: ['policy gradient'] }]);
+  assert.deepEqual(citing.queries, ['policy gradient']);
+  assert.ok(!report.shortlist.some(w => w.url === 'W6'));
+});
+
+test('追引默认关闭，开启后单向失败或缺失参考文献不影响原检索和总名额', async () => {
+  const requests: URL[] = [];
+  const request: typeof fetch = async input => {
+    const url = new URL(String(input));
+    requests.push(url);
+    if (url.searchParams.has('filter')) return new Response(null, { status: 429 });
+    return Response.json({ results: [paper('W1', 'We use policy gradient.'), paper('W2', 'We use policy gradient.')] });
+  };
+  const before = await searchWorks(['policy gradient'], request, { top: 1 });
+  assert.equal(requests.length, 1);
+  assert.equal(before.citations, undefined);
+  const after = await searchWorks(['policy gradient'], request, { citations: true, top: 1, limit: 500 });
+  assert.equal(requests.length, 3);
+  assert.equal(requests[2]!.searchParams.get('filter'), 'cites:W1');
+  assert.equal(requests[2]!.searchParams.get('per_page'), '100');
+  assert.ok(after.citations?.batches[0]?.skipped);
+  assert.equal(after.citations?.batches[1]?.error, 'HTTP 429');
+  assert.deepEqual(after.shortlist, before.shortlist);
+  assert.deepEqual(after.results, before.results);
+});

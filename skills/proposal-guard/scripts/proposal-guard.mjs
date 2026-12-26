@@ -560,26 +560,26 @@ var require_toJS = __commonJS({
   "node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
-    function toJS(value, arg, ctx) {
-      if (Array.isArray(value))
-        return value.map((v2, i2) => toJS(v2, String(i2), ctx));
-      if (value && typeof value.toJSON === "function") {
-        if (!ctx || !identity.hasAnchor(value))
-          return value.toJSON(arg, ctx);
+    function toJS(value2, arg, ctx) {
+      if (Array.isArray(value2))
+        return value2.map((v2, i2) => toJS(v2, String(i2), ctx));
+      if (value2 && typeof value2.toJSON === "function") {
+        if (!ctx || !identity.hasAnchor(value2))
+          return value2.toJSON(arg, ctx);
         const data = { aliasCount: 0, count: 1, res: void 0 };
-        ctx.anchors.set(value, data);
+        ctx.anchors.set(value2, data);
         ctx.onCreate = (res2) => {
           data.res = res2;
           delete ctx.onCreate;
         };
-        const res = value.toJSON(arg, ctx);
+        const res = value2.toJSON(arg, ctx);
         if (ctx.onCreate)
           ctx.onCreate(res);
         return res;
       }
-      if (typeof value === "bigint" && !ctx?.keep)
-        return Number(value);
-      return value;
+      if (typeof value2 === "bigint" && !ctx?.keep)
+        return Number(value2);
+      return value2;
     }
     exports.toJS = toJS;
   }
@@ -751,11 +751,11 @@ var require_Scalar = __commonJS({
     var identity = require_identity();
     var Node = require_Node();
     var toJS = require_toJS();
-    var isScalarValue = (value) => !value || typeof value !== "function" && typeof value !== "object";
+    var isScalarValue = (value2) => !value2 || typeof value2 !== "function" && typeof value2 !== "object";
     var Scalar = class extends Node.NodeBase {
-      constructor(value) {
+      constructor(value2) {
         super(identity.SCALAR);
-        this.value = value;
+        this.value = value2;
       }
       toJSON(arg, ctx) {
         return ctx?.keep ? this.value : toJS.toJS(this.value, arg, ctx);
@@ -782,7 +782,7 @@ var require_createNode = __commonJS({
     var identity = require_identity();
     var Scalar = require_Scalar();
     var defaultTagPrefix = "tag:yaml.org,2002:";
-    function findTagObject(value, tagName, tags) {
+    function findTagObject(value2, tagName, tags) {
       if (tagName) {
         const match = tags.filter((t2) => t2.tag === tagName);
         const tagObj = match.find((t2) => !t2.format) ?? match[0];
@@ -790,53 +790,53 @@ var require_createNode = __commonJS({
           throw new Error(`Tag ${tagName} not found`);
         return tagObj;
       }
-      return tags.find((t2) => t2.identify?.(value) && !t2.format);
+      return tags.find((t2) => t2.identify?.(value2) && !t2.format);
     }
-    function createNode(value, tagName, ctx) {
-      if (identity.isDocument(value))
-        value = value.contents;
-      if (identity.isNode(value))
-        return value;
-      if (identity.isPair(value)) {
+    function createNode(value2, tagName, ctx) {
+      if (identity.isDocument(value2))
+        value2 = value2.contents;
+      if (identity.isNode(value2))
+        return value2;
+      if (identity.isPair(value2)) {
         const map = ctx.schema[identity.MAP].createNode?.(ctx.schema, null, ctx);
-        map.items.push(value);
+        map.items.push(value2);
         return map;
       }
-      if (value instanceof String || value instanceof Number || value instanceof Boolean || typeof BigInt !== "undefined" && value instanceof BigInt) {
-        value = value.valueOf();
+      if (value2 instanceof String || value2 instanceof Number || value2 instanceof Boolean || typeof BigInt !== "undefined" && value2 instanceof BigInt) {
+        value2 = value2.valueOf();
       }
       const { aliasDuplicateObjects, onAnchor, onTagObj, schema, sourceObjects } = ctx;
       let ref = void 0;
-      if (aliasDuplicateObjects && value && typeof value === "object") {
-        ref = sourceObjects.get(value);
+      if (aliasDuplicateObjects && value2 && typeof value2 === "object") {
+        ref = sourceObjects.get(value2);
         if (ref) {
-          ref.anchor ?? (ref.anchor = onAnchor(value));
+          ref.anchor ?? (ref.anchor = onAnchor(value2));
           return new Alias.Alias(ref.anchor);
         } else {
           ref = { anchor: null, node: null };
-          sourceObjects.set(value, ref);
+          sourceObjects.set(value2, ref);
         }
       }
       if (tagName?.startsWith("!!"))
         tagName = defaultTagPrefix + tagName.slice(2);
-      let tagObj = findTagObject(value, tagName, schema.tags);
+      let tagObj = findTagObject(value2, tagName, schema.tags);
       if (!tagObj) {
-        if (value && typeof value.toJSON === "function") {
-          value = value.toJSON();
+        if (value2 && typeof value2.toJSON === "function") {
+          value2 = value2.toJSON();
         }
-        if (!value || typeof value !== "object") {
-          const node2 = new Scalar.Scalar(value);
+        if (!value2 || typeof value2 !== "object") {
+          const node2 = new Scalar.Scalar(value2);
           if (ref)
             ref.node = node2;
           return node2;
         }
-        tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
+        tagObj = value2 instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value2) ? schema[identity.SEQ] : schema[identity.MAP];
       }
       if (onTagObj) {
         onTagObj(tagObj);
         delete ctx.onTagObj;
       }
-      const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value, ctx) : new Scalar.Scalar(value);
+      const node = tagObj?.createNode ? tagObj.createNode(ctx.schema, value2, ctx) : typeof tagObj?.nodeClass?.from === "function" ? tagObj.nodeClass.from(ctx.schema, value2, ctx) : new Scalar.Scalar(value2);
       if (tagName)
         node.tag = tagName;
       else if (!tagObj.default)
@@ -856,8 +856,8 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path10, value) {
-      let v2 = value;
+    function collectionFromPath(schema, path10, value2) {
+      let v2 = value2;
       for (let i2 = path10.length - 1; i2 >= 0; --i2) {
         const k2 = path10[i2];
         if (typeof k2 === "number" && Number.isInteger(k2) && k2 >= 0) {
@@ -908,16 +908,16 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path10, value) {
+      addIn(path10, value2) {
         if (isEmptyPath(path10))
-          this.add(value);
+          this.add(value2);
         else {
           const [key, ...rest] = path10;
           const node = this.get(key, true);
           if (identity.isCollection(node))
-            node.addIn(rest, value);
+            node.addIn(rest, value2);
           else if (node === void 0 && this.schema)
-            this.set(key, collectionFromPath(this.schema, rest, value));
+            this.set(key, collectionFromPath(this.schema, rest, value2));
           else
             throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
         }
@@ -971,16 +971,16 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path10, value) {
+      setIn(path10, value2) {
         const [key, ...rest] = path10;
         if (rest.length === 0) {
-          this.set(key, value);
+          this.set(key, value2);
         } else {
           const node = this.get(key, true);
           if (identity.isCollection(node))
-            node.setIn(rest, value);
+            node.setIn(rest, value2);
           else if (node === void 0 && this.schema)
-            this.set(key, collectionFromPath(this.schema, rest, value));
+            this.set(key, collectionFromPath(this.schema, rest, value2));
           else
             throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
         }
@@ -1175,13 +1175,13 @@ var require_stringifyString = __commonJS({
       }
       return true;
     }
-    function doubleQuotedString(value, ctx) {
-      const json = JSON.stringify(value);
+    function doubleQuotedString(value2, ctx) {
+      const json = JSON.stringify(value2);
       if (ctx.options.doubleQuotedAsJSON)
         return json;
       const { implicitKey } = ctx;
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
-      const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
+      const indent = ctx.indent || (containsDocumentMarker(value2) ? "  " : "");
       let str = "";
       let start = 0;
       for (let i2 = 0, ch2 = json[i2]; ch2; ch2 = json[++i2]) {
@@ -1255,22 +1255,22 @@ var require_stringifyString = __commonJS({
       str = start ? str + json.slice(start) : json;
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
-    function singleQuotedString(value, ctx) {
-      if (ctx.options.singleQuote === false || ctx.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value))
-        return doubleQuotedString(value, ctx);
-      const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
-      const res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&
+    function singleQuotedString(value2, ctx) {
+      if (ctx.options.singleQuote === false || ctx.implicitKey && value2.includes("\n") || /[ \t]\n|\n[ \t]/.test(value2))
+        return doubleQuotedString(value2, ctx);
+      const indent = ctx.indent || (containsDocumentMarker(value2) ? "  " : "");
+      const res = "'" + value2.replace(/'/g, "''").replace(/\n+/g, `$&
 ${indent}`) + "'";
       return ctx.implicitKey ? res : foldFlowLines.foldFlowLines(res, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
     }
-    function quotedString(value, ctx) {
+    function quotedString(value2, ctx) {
       const { singleQuote } = ctx.options;
       let qs;
       if (singleQuote === false)
         qs = doubleQuotedString;
       else {
-        const hasDouble = value.includes('"');
-        const hasSingle = value.includes("'");
+        const hasDouble = value2.includes('"');
+        const hasSingle = value2.includes("'");
         if (hasDouble && !hasSingle)
           qs = singleQuotedString;
         else if (hasSingle && !hasDouble)
@@ -1278,7 +1278,7 @@ ${indent}`) + "'";
         else
           qs = singleQuote ? singleQuotedString : doubleQuotedString;
       }
-      return qs(value, ctx);
+      return qs(value2, ctx);
     }
     var blockEndNewlines;
     try {
@@ -1286,27 +1286,27 @@ ${indent}`) + "'";
     } catch {
       blockEndNewlines = /\n+(?!\n|$)/g;
     }
-    function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
+    function blockString({ comment, type, value: value2 }, ctx, onComment, onChompKeep) {
       const { blockQuote, commentString, lineWidth } = ctx.options;
-      if (!blockQuote || /\n[\t ]+$/.test(value)) {
-        return quotedString(value, ctx);
+      if (!blockQuote || /\n[\t ]+$/.test(value2)) {
+        return quotedString(value2, ctx);
       }
-      const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
-      const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
-      if (!value)
+      const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value2) ? "  " : "");
+      const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value2, lineWidth, indent.length);
+      if (!value2)
         return literal ? "|\n" : ">\n";
       let chomp;
       let endStart;
-      for (endStart = value.length; endStart > 0; --endStart) {
-        const ch2 = value[endStart - 1];
+      for (endStart = value2.length; endStart > 0; --endStart) {
+        const ch2 = value2[endStart - 1];
         if (ch2 !== "\n" && ch2 !== "	" && ch2 !== " ")
           break;
       }
-      let end = value.substring(endStart);
+      let end = value2.substring(endStart);
       const endNlPos = end.indexOf("\n");
       if (endNlPos === -1) {
         chomp = "-";
-      } else if (value === end || endNlPos !== end.length - 1) {
+      } else if (value2 === end || endNlPos !== end.length - 1) {
         chomp = "+";
         if (onChompKeep)
           onChompKeep();
@@ -1314,7 +1314,7 @@ ${indent}`) + "'";
         chomp = "";
       }
       if (end) {
-        value = value.slice(0, -end.length);
+        value2 = value2.slice(0, -end.length);
         if (end[end.length - 1] === "\n")
           end = end.slice(0, -1);
         end = end.replace(blockEndNewlines, `$&${indent}`);
@@ -1322,8 +1322,8 @@ ${indent}`) + "'";
       let startWithSpace = false;
       let startEnd;
       let startNlPos = -1;
-      for (startEnd = 0; startEnd < value.length; ++startEnd) {
-        const ch2 = value[startEnd];
+      for (startEnd = 0; startEnd < value2.length; ++startEnd) {
+        const ch2 = value2[startEnd];
         if (ch2 === " ")
           startWithSpace = true;
         else if (ch2 === "\n")
@@ -1331,9 +1331,9 @@ ${indent}`) + "'";
         else
           break;
       }
-      let start = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
+      let start = value2.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
       if (start) {
-        value = value.substring(start.length);
+        value2 = value2.substring(start.length);
         start = start.replace(/\n+/g, `$&${indent}`);
       }
       const indentSize = indent ? "2" : "1";
@@ -1344,7 +1344,7 @@ ${indent}`) + "'";
           onComment();
       }
       if (!literal) {
-        const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
+        const foldedValue = value2.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
         let literalFallback = false;
         const foldOptions = getFoldOptions(ctx, true);
         if (blockQuote !== "folded" && type !== Scalar.Scalar.BLOCK_FOLDED) {
@@ -1357,37 +1357,37 @@ ${indent}`) + "'";
           return `>${header}
 ${indent}${body}`;
       }
-      value = value.replace(/\n+/g, `$&${indent}`);
+      value2 = value2.replace(/\n+/g, `$&${indent}`);
       return `|${header}
-${indent}${start}${value}${end}`;
+${indent}${start}${value2}${end}`;
     }
     function plainString(item, ctx, onComment, onChompKeep) {
-      const { type, value } = item;
+      const { type, value: value2 } = item;
       const { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
-      if (implicitKey && value.includes("\n") || inFlow && /[[\]{},]/.test(value)) {
-        return quotedString(value, ctx);
+      if (implicitKey && value2.includes("\n") || inFlow && /[[\]{},]/.test(value2)) {
+        return quotedString(value2, ctx);
       }
-      if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
-        return implicitKey || inFlow || !value.includes("\n") ? quotedString(value, ctx) : blockString(item, ctx, onComment, onChompKeep);
+      if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value2)) {
+        return implicitKey || inFlow || !value2.includes("\n") ? quotedString(value2, ctx) : blockString(item, ctx, onComment, onChompKeep);
       }
-      if (!implicitKey && !inFlow && type !== Scalar.Scalar.PLAIN && value.includes("\n")) {
+      if (!implicitKey && !inFlow && type !== Scalar.Scalar.PLAIN && value2.includes("\n")) {
         return blockString(item, ctx, onComment, onChompKeep);
       }
-      if (containsDocumentMarker(value)) {
+      if (containsDocumentMarker(value2)) {
         if (indent === "") {
           ctx.forceBlockIndent = true;
           return blockString(item, ctx, onComment, onChompKeep);
         } else if (implicitKey && indent === indentStep) {
-          return quotedString(value, ctx);
+          return quotedString(value2, ctx);
         }
       }
-      const str = value.replace(/\n+/g, `$&
+      const str = value2.replace(/\n+/g, `$&
 ${indent}`);
       if (actualString) {
         const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
         const { compat, tags } = ctx.doc.schema;
         if (tags.some(test) || compat?.some(test))
-          return quotedString(value, ctx);
+          return quotedString(value2, ctx);
       }
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
     }
@@ -1560,7 +1560,7 @@ var require_stringifyPair = __commonJS({
     var Scalar = require_Scalar();
     var stringify = require_stringify();
     var stringifyComment = require_stringifyComment();
-    function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
+    function stringifyPair({ key, value: value2 }, ctx, onComment, onChompKeep) {
       const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
       let keyComment = identity.isNode(key) && key.comment || null;
       if (simpleKeys) {
@@ -1572,7 +1572,7 @@ var require_stringifyPair = __commonJS({
           throw new Error(msg);
         }
       }
-      let explicitKey = !simpleKeys && (!key || keyComment && value == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
+      let explicitKey = !simpleKeys && (!key || keyComment && value2 == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
       ctx = Object.assign({}, ctx, {
         allNullValues: false,
         implicitKey: !explicitKey && (simpleKeys || !allNullValues),
@@ -1587,12 +1587,12 @@ var require_stringifyPair = __commonJS({
         explicitKey = true;
       }
       if (ctx.inFlow) {
-        if (allNullValues || value == null) {
+        if (allNullValues || value2 == null) {
           if (keyCommentDone && onComment)
             onComment();
           return str === "" ? "?" : explicitKey ? `? ${str}` : str;
         }
-      } else if (allNullValues && !simpleKeys || value == null && explicitKey) {
+      } else if (allNullValues && !simpleKeys || value2 == null && explicitKey) {
         str = `? ${str}`;
         if (keyComment && !keyCommentDone) {
           str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
@@ -1613,26 +1613,26 @@ ${indent}:`;
           str += stringifyComment.lineComment(str, ctx.indent, commentString(keyComment));
       }
       let vsb, vcb, valueComment;
-      if (identity.isNode(value)) {
-        vsb = !!value.spaceBefore;
-        vcb = value.commentBefore;
-        valueComment = value.comment;
+      if (identity.isNode(value2)) {
+        vsb = !!value2.spaceBefore;
+        vcb = value2.commentBefore;
+        valueComment = value2.comment;
       } else {
         vsb = false;
         vcb = null;
         valueComment = null;
-        if (value && typeof value === "object")
-          value = doc.createNode(value);
+        if (value2 && typeof value2 === "object")
+          value2 = doc.createNode(value2);
       }
       ctx.implicitKey = false;
-      if (!explicitKey && !keyComment && identity.isScalar(value))
+      if (!explicitKey && !keyComment && identity.isScalar(value2))
         ctx.indentAtStart = str.length + 1;
       chompKeep = false;
-      if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value) && !value.flow && !value.tag && !value.anchor) {
+      if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity.isSeq(value2) && !value2.flow && !value2.tag && !value2.anchor) {
         ctx.indent = ctx.indent.substring(2);
       }
       let valueCommentDone = false;
-      const valueStr = stringify.stringify(value, ctx, () => valueCommentDone = true, () => chompKeep = true);
+      const valueStr = stringify.stringify(value2, ctx, () => valueCommentDone = true, () => chompKeep = true);
       let ws = " ";
       if (keyComment || vsb || vcb) {
         ws = vsb ? "\n" : "";
@@ -1648,11 +1648,11 @@ ${stringifyComment.indentComment(cs2, ctx.indent)}`;
           ws += `
 ${ctx.indent}`;
         }
-      } else if (!explicitKey && identity.isCollection(value)) {
+      } else if (!explicitKey && identity.isCollection(value2)) {
         const vs0 = valueStr[0];
         const nl0 = valueStr.indexOf("\n");
         const hasNewline = nl0 !== -1;
-        const flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
+        const flow = ctx.inFlow ?? value2.flow ?? value2.items.length === 0;
         if (hasNewline || !flow) {
           let hasPropsLine = false;
           if (hasNewline && (vs0 === "&" || vs0 === "!")) {
@@ -1715,7 +1715,7 @@ var require_merge = __commonJS({
     var Scalar = require_Scalar();
     var MERGE_KEY = "<<";
     var merge = {
-      identify: (value) => value === MERGE_KEY || typeof value === "symbol" && value.description === MERGE_KEY,
+      identify: (value2) => value2 === MERGE_KEY || typeof value2 === "symbol" && value2.description === MERGE_KEY,
       default: "key",
       tag: "tag:yaml.org,2002:merge",
       test: /^<<$/,
@@ -1725,8 +1725,8 @@ var require_merge = __commonJS({
       stringify: () => MERGE_KEY
     };
     var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
-    function addMergeToJSMap(ctx, map, value) {
-      const source = resolveAliasValue(ctx, value);
+    function addMergeToJSMap(ctx, map, value2) {
+      const source = resolveAliasValue(ctx, value2);
       if (identity.isSeq(source))
         for (const it2 of source.items)
           mergeValue(ctx, map, it2);
@@ -1736,20 +1736,20 @@ var require_merge = __commonJS({
       else
         mergeValue(ctx, map, source);
     }
-    function mergeValue(ctx, map, value) {
-      const source = resolveAliasValue(ctx, value);
+    function mergeValue(ctx, map, value2) {
+      const source = resolveAliasValue(ctx, value2);
       if (!identity.isMap(source))
         throw new Error("Merge sources must be maps or map aliases");
       const srcMap = source.toJSON(null, ctx, Map);
-      for (const [key, value2] of srcMap) {
+      for (const [key, value3] of srcMap) {
         if (map instanceof Map) {
           if (!map.has(key))
-            map.set(key, value2);
+            map.set(key, value3);
         } else if (map instanceof Set) {
           map.add(key);
         } else if (!Object.prototype.hasOwnProperty.call(map, key)) {
           Object.defineProperty(map, key, {
-            value: value2,
+            value: value3,
             writable: true,
             enumerable: true,
             configurable: true
@@ -1758,8 +1758,8 @@ var require_merge = __commonJS({
       }
       return map;
     }
-    function resolveAliasValue(ctx, value) {
-      return ctx && identity.isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
+    function resolveAliasValue(ctx, value2) {
+      return ctx && identity.isAlias(value2) ? value2.resolve(ctx.doc, ctx) : value2;
     }
     exports.addMergeToJSMap = addMergeToJSMap;
     exports.isMergeKey = isMergeKey;
@@ -1776,20 +1776,20 @@ var require_addPairToJSMap = __commonJS({
     var stringify = require_stringify();
     var identity = require_identity();
     var toJS = require_toJS();
-    function addPairToJSMap(ctx, map, { key, value }) {
+    function addPairToJSMap(ctx, map, { key, value: value2 }) {
       if (identity.isNode(key) && key.addToJSMap)
-        key.addToJSMap(ctx, map, value);
+        key.addToJSMap(ctx, map, value2);
       else if (merge.isMergeKey(ctx, key))
-        merge.addMergeToJSMap(ctx, map, value);
+        merge.addMergeToJSMap(ctx, map, value2);
       else {
         const jsKey = toJS.toJS(key, "", ctx);
         if (map instanceof Map) {
-          map.set(jsKey, toJS.toJS(value, jsKey, ctx));
+          map.set(jsKey, toJS.toJS(value2, jsKey, ctx));
         } else if (map instanceof Set) {
           map.add(jsKey);
         } else {
           const stringKey = stringifyKey(key, jsKey, ctx);
-          const jsValue = toJS.toJS(value, stringKey, ctx);
+          const jsValue = toJS.toJS(value2, stringKey, ctx);
           if (stringKey in map)
             Object.defineProperty(map, stringKey, {
               value: jsValue,
@@ -1839,24 +1839,24 @@ var require_Pair = __commonJS({
     var stringifyPair = require_stringifyPair();
     var addPairToJSMap = require_addPairToJSMap();
     var identity = require_identity();
-    function createPair(key, value, ctx) {
+    function createPair(key, value2, ctx) {
       const k2 = createNode.createNode(key, void 0, ctx);
-      const v2 = createNode.createNode(value, void 0, ctx);
+      const v2 = createNode.createNode(value2, void 0, ctx);
       return new Pair(k2, v2);
     }
     var Pair = class _Pair {
-      constructor(key, value = null) {
+      constructor(key, value2 = null) {
         Object.defineProperty(this, identity.NODE_TYPE, { value: identity.PAIR });
         this.key = key;
-        this.value = value;
+        this.value = value2;
       }
       clone(schema) {
-        let { key, value } = this;
+        let { key, value: value2 } = this;
         if (identity.isNode(key))
           key = key.clone(schema);
-        if (identity.isNode(value))
-          value = value.clone(schema);
-        return new _Pair(key, value);
+        if (identity.isNode(value2))
+          value2 = value2.clone(schema);
+        return new _Pair(key, value2);
       }
       toJSON(_2, ctx) {
         const pair = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
@@ -2059,17 +2059,17 @@ var require_YAMLMap = __commonJS({
       static from(schema, obj, ctx) {
         const { keepUndefined, replacer } = ctx;
         const map = new this(schema);
-        const add = (key, value) => {
+        const add = (key, value2) => {
           if (typeof replacer === "function")
-            value = replacer.call(obj, key, value);
+            value2 = replacer.call(obj, key, value2);
           else if (Array.isArray(replacer) && !replacer.includes(key))
             return;
-          if (value !== void 0 || keepUndefined)
-            map.items.push(Pair.createPair(key, value, ctx));
+          if (value2 !== void 0 || keepUndefined)
+            map.items.push(Pair.createPair(key, value2, ctx));
         };
         if (obj instanceof Map) {
-          for (const [key, value] of obj)
-            add(key, value);
+          for (const [key, value2] of obj)
+            add(key, value2);
         } else if (obj && typeof obj === "object") {
           for (const key of Object.keys(obj))
             add(key, obj[key]);
@@ -2127,8 +2127,8 @@ var require_YAMLMap = __commonJS({
       has(key) {
         return !!findPair(this.items, key);
       }
-      set(key, value) {
-        this.add(new Pair.Pair(key, value), true);
+      set(key, value2) {
+        this.add(new Pair.Pair(key, value2), true);
       }
       /**
        * @param ctx - Conversion context, originally set in Document#toJS()
@@ -2206,8 +2206,8 @@ var require_YAMLSeq = __commonJS({
         super(identity.SEQ, schema);
         this.items = [];
       }
-      add(value) {
-        this.items.push(value);
+      add(value2) {
+        this.items.push(value2);
       }
       /**
        * Removes a value from the collection.
@@ -2248,15 +2248,15 @@ var require_YAMLSeq = __commonJS({
        * If `key` does not contain a representation of an integer, this will throw.
        * It may be wrapped in a `Scalar`.
        */
-      set(key, value) {
+      set(key, value2) {
         const idx = asItemIndex(key);
         if (typeof idx !== "number")
           throw new Error(`Expected a valid index, not ${key}.`);
         const prev = this.items[idx];
-        if (identity.isScalar(prev) && Scalar.isScalarValue(value))
-          prev.value = value;
+        if (identity.isScalar(prev) && Scalar.isScalarValue(value2))
+          prev.value = value2;
         else
-          this.items[idx] = value;
+          this.items[idx] = value2;
       }
       toJSON(_2, ctx) {
         const seq = [];
@@ -2332,7 +2332,7 @@ var require_string = __commonJS({
     "use strict";
     var stringifyString = require_stringifyString();
     var string = {
-      identify: (value) => typeof value === "string",
+      identify: (value2) => typeof value2 === "string",
       default: true,
       tag: "tag:yaml.org,2002:str",
       resolve: (str) => str,
@@ -2351,7 +2351,7 @@ var require_null = __commonJS({
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
-      identify: (value) => value == null,
+      identify: (value2) => value2 == null,
       createNode: () => new Scalar.Scalar(null),
       default: true,
       tag: "tag:yaml.org,2002:null",
@@ -2369,18 +2369,18 @@ var require_bool = __commonJS({
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
-      identify: (value) => typeof value === "boolean",
+      identify: (value2) => typeof value2 === "boolean",
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
       resolve: (str) => new Scalar.Scalar(str[0] === "t" || str[0] === "T"),
-      stringify({ source, value }, ctx) {
+      stringify({ source, value: value2 }, ctx) {
         if (source && boolTag.test.test(source)) {
           const sv = source[0] === "t" || source[0] === "T";
-          if (value === sv)
+          if (value2 === sv)
             return source;
         }
-        return value ? ctx.options.trueStr : ctx.options.falseStr;
+        return value2 ? ctx.options.trueStr : ctx.options.falseStr;
       }
     };
     exports.boolTag = boolTag;
@@ -2391,13 +2391,13 @@ var require_bool = __commonJS({
 var require_stringifyNumber = __commonJS({
   "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
-    function stringifyNumber({ format, minFractionDigits, tag, value }) {
-      if (typeof value === "bigint")
-        return String(value);
-      const num = typeof value === "number" ? value : Number(value);
+    function stringifyNumber({ format, minFractionDigits, tag, value: value2 }) {
+      if (typeof value2 === "bigint")
+        return String(value2);
+      const num = typeof value2 === "number" ? value2 : Number(value2);
       if (!isFinite(num))
         return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
-      let n2 = Object.is(value, -0) ? "-0" : JSON.stringify(value);
+      let n2 = Object.is(value2, -0) ? "-0" : JSON.stringify(value2);
       if (!format && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n2) && !n2.includes("e")) {
         let i2 = n2.indexOf(".");
         if (i2 < 0) {
@@ -2421,7 +2421,7 @@ var require_float = __commonJS({
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
     var floatNaN = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
@@ -2429,7 +2429,7 @@ var require_float = __commonJS({
       stringify: stringifyNumber.stringifyNumber
     };
     var floatExp = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       format: "EXP",
@@ -2441,7 +2441,7 @@ var require_float = __commonJS({
       }
     };
     var float = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
@@ -2465,16 +2465,16 @@ var require_int = __commonJS({
   "node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
-    var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
+    var intIdentify = (value2) => typeof value2 === "bigint" || Number.isInteger(value2);
     var intResolve = (str, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix);
     function intStringify(node, radix, prefix) {
-      const { value } = node;
-      if (intIdentify(value) && value >= 0)
-        return prefix + value.toString(radix);
+      const { value: value2 } = node;
+      if (intIdentify(value2) && value2 >= 0)
+        return prefix + value2.toString(radix);
       return stringifyNumber.stringifyNumber(node);
     }
     var intOct = {
-      identify: (value) => intIdentify(value) && value >= 0,
+      identify: (value2) => intIdentify(value2) && value2 >= 0,
       default: true,
       tag: "tag:yaml.org,2002:int",
       format: "OCT",
@@ -2491,7 +2491,7 @@ var require_int = __commonJS({
       stringify: stringifyNumber.stringifyNumber
     };
     var intHex = {
-      identify: (value) => intIdentify(value) && value >= 0,
+      identify: (value2) => intIdentify(value2) && value2 >= 0,
       default: true,
       tag: "tag:yaml.org,2002:int",
       format: "HEX",
@@ -2540,20 +2540,20 @@ var require_schema2 = __commonJS({
     var Scalar = require_Scalar();
     var map = require_map();
     var seq = require_seq();
-    function intIdentify(value) {
-      return typeof value === "bigint" || Number.isInteger(value);
+    function intIdentify(value2) {
+      return typeof value2 === "bigint" || Number.isInteger(value2);
     }
-    var stringifyJSON = ({ value }) => JSON.stringify(value);
+    var stringifyJSON = ({ value: value2 }) => JSON.stringify(value2);
     var jsonScalars = [
       {
-        identify: (value) => typeof value === "string",
+        identify: (value2) => typeof value2 === "string",
         default: true,
         tag: "tag:yaml.org,2002:str",
         resolve: (str) => str,
         stringify: stringifyJSON
       },
       {
-        identify: (value) => value == null,
+        identify: (value2) => value2 == null,
         createNode: () => new Scalar.Scalar(null),
         default: true,
         tag: "tag:yaml.org,2002:null",
@@ -2562,7 +2562,7 @@ var require_schema2 = __commonJS({
         stringify: stringifyJSON
       },
       {
-        identify: (value) => typeof value === "boolean",
+        identify: (value2) => typeof value2 === "boolean",
         default: true,
         tag: "tag:yaml.org,2002:bool",
         test: /^true$|^false$/,
@@ -2575,10 +2575,10 @@ var require_schema2 = __commonJS({
         tag: "tag:yaml.org,2002:int",
         test: /^-?(?:0|[1-9][0-9]*)$/,
         resolve: (str, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str, 10),
-        stringify: ({ value }) => intIdentify(value) ? value.toString() : JSON.stringify(value)
+        stringify: ({ value: value2 }) => intIdentify(value2) ? value2.toString() : JSON.stringify(value2)
       },
       {
-        identify: (value) => typeof value === "number",
+        identify: (value2) => typeof value2 === "number",
         default: true,
         tag: "tag:yaml.org,2002:float",
         test: /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/,
@@ -2608,7 +2608,7 @@ var require_binary = __commonJS({
     var Scalar = require_Scalar();
     var stringifyString = require_stringifyString();
     var binary = {
-      identify: (value) => value instanceof Uint8Array,
+      identify: (value2) => value2 instanceof Uint8Array,
       // Buffer inherits from Uint8Array
       default: false,
       tag: "tag:yaml.org,2002:binary",
@@ -2634,10 +2634,10 @@ var require_binary = __commonJS({
           return src;
         }
       },
-      stringify({ comment, type, value }, ctx, onComment, onChompKeep) {
-        if (!value)
+      stringify({ comment, type, value: value2 }, ctx, onComment, onChompKeep) {
+        if (!value2)
           return "";
-        const buf = value;
+        const buf = value2;
         let str;
         if (typeof node_buffer.Buffer === "function") {
           str = buf instanceof node_buffer.Buffer ? buf.toString("base64") : node_buffer.Buffer.from(buf.buffer).toString("base64");
@@ -2709,25 +2709,25 @@ ${cn2.comment}` : item.comment;
         for (let it2 of iterable) {
           if (typeof replacer === "function")
             it2 = replacer.call(iterable, String(i2++), it2);
-          let key, value;
+          let key, value2;
           if (Array.isArray(it2)) {
             if (it2.length === 2) {
               key = it2[0];
-              value = it2[1];
+              value2 = it2[1];
             } else
               throw new TypeError(`Expected [key, value] tuple: ${it2}`);
           } else if (it2 && it2 instanceof Object) {
             const keys = Object.keys(it2);
             if (keys.length === 1) {
               key = keys[0];
-              value = it2[key];
+              value2 = it2[key];
             } else {
               throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
             }
           } else {
             key = it2;
           }
-          pairs2.items.push(Pair.createPair(key, value, ctx));
+          pairs2.items.push(Pair.createPair(key, value2, ctx));
         }
       return pairs2;
     }
@@ -2774,16 +2774,16 @@ var require_omap = __commonJS({
         if (ctx?.onCreate)
           ctx.onCreate(map);
         for (const pair of this.items) {
-          let key, value;
+          let key, value2;
           if (identity.isPair(pair)) {
             key = toJS.toJS(pair.key, "", ctx);
-            value = toJS.toJS(pair.value, key, ctx);
+            value2 = toJS.toJS(pair.value, key, ctx);
           } else {
             key = toJS.toJS(pair, "", ctx);
           }
           if (map.has(key))
             throw new Error("Ordered maps must not include duplicate keys");
-          map.set(key, value);
+          map.set(key, value2);
         }
         return map;
       }
@@ -2797,7 +2797,7 @@ var require_omap = __commonJS({
     YAMLOMap.tag = "tag:yaml.org,2002:omap";
     var omap = {
       collection: "seq",
-      identify: (value) => value instanceof Map,
+      identify: (value2) => value2 instanceof Map,
       nodeClass: YAMLOMap,
       default: false,
       tag: "tag:yaml.org,2002:omap",
@@ -2827,14 +2827,14 @@ var require_bool2 = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
-    function boolStringify({ value, source }, ctx) {
-      const boolObj = value ? trueTag : falseTag;
+    function boolStringify({ value: value2, source }, ctx) {
+      const boolObj = value2 ? trueTag : falseTag;
       if (source && boolObj.test.test(source))
         return source;
-      return value ? ctx.options.trueStr : ctx.options.falseStr;
+      return value2 ? ctx.options.trueStr : ctx.options.falseStr;
     }
     var trueTag = {
-      identify: (value) => value === true,
+      identify: (value2) => value2 === true,
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:Y|y|[Yy]es|YES|[Tt]rue|TRUE|[Oo]n|ON)$/,
@@ -2842,7 +2842,7 @@ var require_bool2 = __commonJS({
       stringify: boolStringify
     };
     var falseTag = {
-      identify: (value) => value === false,
+      identify: (value2) => value2 === false,
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/,
@@ -2861,7 +2861,7 @@ var require_float2 = __commonJS({
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
     var floatNaN = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
@@ -2869,7 +2869,7 @@ var require_float2 = __commonJS({
       stringify: stringifyNumber.stringifyNumber
     };
     var floatExp = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       format: "EXP",
@@ -2881,7 +2881,7 @@ var require_float2 = __commonJS({
       }
     };
     var float = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
@@ -2908,7 +2908,7 @@ var require_int2 = __commonJS({
   "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
-    var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
+    var intIdentify = (value2) => typeof value2 === "bigint" || Number.isInteger(value2);
     function intResolve(str, offset, radix, { intAsBigInt }) {
       const sign = str[0];
       if (sign === "-" || sign === "+")
@@ -2933,10 +2933,10 @@ var require_int2 = __commonJS({
       return sign === "-" ? -1 * n2 : n2;
     }
     function intStringify(node, radix, prefix) {
-      const { value } = node;
-      if (intIdentify(value)) {
-        const str = value.toString(radix);
-        return value < 0 ? "-" + prefix + str.substr(1) : prefix + str;
+      const { value: value2 } = node;
+      if (intIdentify(value2)) {
+        const str = value2.toString(radix);
+        return value2 < 0 ? "-" + prefix + str.substr(1) : prefix + str;
       }
       return stringifyNumber.stringifyNumber(node);
     }
@@ -3014,13 +3014,13 @@ var require_set = __commonJS({
         const pair = YAMLMap.findPair(this.items, key);
         return !keepPair && identity.isPair(pair) ? identity.isScalar(pair.key) ? pair.key.value : pair.key : pair;
       }
-      set(key, value) {
-        if (typeof value !== "boolean")
-          throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value}`);
+      set(key, value2) {
+        if (typeof value2 !== "boolean")
+          throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value2}`);
         const prev = YAMLMap.findPair(this.items, key);
-        if (prev && !value) {
+        if (prev && !value2) {
           this.items.splice(this.items.indexOf(prev), 1);
-        } else if (!prev && value) {
+        } else if (!prev && value2) {
           this.items.push(new Pair.Pair(key));
         }
       }
@@ -3039,10 +3039,10 @@ var require_set = __commonJS({
         const { replacer } = ctx;
         const set2 = new this(schema);
         if (iterable && Symbol.iterator in Object(iterable))
-          for (let value of iterable) {
+          for (let value2 of iterable) {
             if (typeof replacer === "function")
-              value = replacer.call(iterable, value, value);
-            set2.items.push(Pair.createPair(value, null, ctx));
+              value2 = replacer.call(iterable, value2, value2);
+            set2.items.push(Pair.createPair(value2, null, ctx));
           }
         return set2;
       }
@@ -3050,7 +3050,7 @@ var require_set = __commonJS({
     YAMLSet.tag = "tag:yaml.org,2002:set";
     var set = {
       collection: "map",
-      identify: (value) => value instanceof Set,
+      identify: (value2) => value2 instanceof Set,
       nodeClass: YAMLSet,
       default: false,
       tag: "tag:yaml.org,2002:set",
@@ -3084,33 +3084,33 @@ var require_timestamp = __commonJS({
       return sign === "-" ? num(-1) * res : res;
     }
     function stringifySexagesimal(node) {
-      let { value } = node;
+      let { value: value2 } = node;
       let num = (n2) => n2;
-      if (typeof value === "bigint")
+      if (typeof value2 === "bigint")
         num = (n2) => BigInt(n2);
-      else if (isNaN(value) || !isFinite(value))
+      else if (isNaN(value2) || !isFinite(value2))
         return stringifyNumber.stringifyNumber(node);
       let sign = "";
-      if (value < 0) {
+      if (value2 < 0) {
         sign = "-";
-        value *= num(-1);
+        value2 *= num(-1);
       }
       const _60 = num(60);
-      const parts = [value % _60];
-      if (value < 60) {
+      const parts = [value2 % _60];
+      if (value2 < 60) {
         parts.unshift(0);
       } else {
-        value = (value - parts[0]) / _60;
-        parts.unshift(value % _60);
-        if (value >= 60) {
-          value = (value - parts[0]) / _60;
-          parts.unshift(value);
+        value2 = (value2 - parts[0]) / _60;
+        parts.unshift(value2 % _60);
+        if (value2 >= 60) {
+          value2 = (value2 - parts[0]) / _60;
+          parts.unshift(value2);
         }
       }
       return sign + parts.map((n2) => String(n2).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
     }
     var intTime = {
-      identify: (value) => typeof value === "bigint" || Number.isInteger(value),
+      identify: (value2) => typeof value2 === "bigint" || Number.isInteger(value2),
       default: true,
       tag: "tag:yaml.org,2002:int",
       format: "TIME",
@@ -3119,7 +3119,7 @@ var require_timestamp = __commonJS({
       stringify: stringifySexagesimal
     };
     var floatTime = {
-      identify: (value) => typeof value === "number",
+      identify: (value2) => typeof value2 === "number",
       default: true,
       tag: "tag:yaml.org,2002:float",
       format: "TIME",
@@ -3128,7 +3128,7 @@ var require_timestamp = __commonJS({
       stringify: stringifySexagesimal
     };
     var timestamp = {
-      identify: (value) => value instanceof Date,
+      identify: (value2) => value2 instanceof Date,
       default: true,
       tag: "tag:yaml.org,2002:timestamp",
       // If the time zone is omitted, the timestamp is assumed to be specified in UTC. The time part
@@ -3151,7 +3151,7 @@ var require_timestamp = __commonJS({
         }
         return new Date(date);
       },
-      stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
+      stringify: ({ value: value2 }) => value2?.toISOString().replace(/(T00:00:00)?\.000Z$/, "") ?? ""
     };
     exports.floatTime = floatTime;
     exports.intTime = intTime;
@@ -3425,7 +3425,7 @@ var require_Document = __commonJS({
     var createNode = require_createNode();
     var directives = require_directives();
     var Document = class _Document {
-      constructor(value, replacer, options) {
+      constructor(value2, replacer, options) {
         this.commentBefore = null;
         this.comment = null;
         this.errors = [];
@@ -3457,7 +3457,7 @@ var require_Document = __commonJS({
         } else
           this.directives = new directives.Directives({ version });
         this.setSchema(version, options);
-        this.contents = value === void 0 ? null : this.createNode(value, _replacer, options);
+        this.contents = value2 === void 0 ? null : this.createNode(value2, _replacer, options);
       }
       /**
        * Create a deep copy of this Document and its contents.
@@ -3482,14 +3482,14 @@ var require_Document = __commonJS({
         return copy;
       }
       /** Adds a value to the document. */
-      add(value) {
+      add(value2) {
         if (assertCollection(this.contents))
-          this.contents.add(value);
+          this.contents.add(value2);
       }
       /** Adds a value to the document. */
-      addIn(path10, value) {
+      addIn(path10, value2) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path10, value);
+          this.contents.addIn(path10, value2);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3508,10 +3508,10 @@ var require_Document = __commonJS({
         }
         return new Alias.Alias(node.anchor);
       }
-      createNode(value, replacer, options) {
+      createNode(value2, replacer, options) {
         let _replacer = void 0;
         if (typeof replacer === "function") {
-          value = replacer.call({ "": value }, "", value);
+          value2 = replacer.call({ "": value2 }, "", value2);
           _replacer = replacer;
         } else if (Array.isArray(replacer)) {
           const keyToStr = (v2) => typeof v2 === "number" || v2 instanceof String || v2 instanceof Number;
@@ -3538,7 +3538,7 @@ var require_Document = __commonJS({
           schema: this.schema,
           sourceObjects
         };
-        const node = createNode.createNode(value, tag, ctx);
+        const node = createNode.createNode(value2, tag, ctx);
         if (flow && identity.isCollection(node))
           node.flow = true;
         setAnchors();
@@ -3548,9 +3548,9 @@ var require_Document = __commonJS({
        * Convert a key and a value into a `Pair` using the current schema,
        * recursively wrapping all values as `Scalar` or `Collection` nodes.
        */
-      createPair(key, value, options = {}) {
+      createPair(key, value2, options = {}) {
         const k2 = this.createNode(key, null, options);
-        const v2 = this.createNode(value, null, options);
+        const v2 = this.createNode(value2, null, options);
         return new Pair.Pair(k2, v2);
       }
       /**
@@ -3609,24 +3609,24 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      set(key, value) {
+      set(key, value2) {
         if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, [key], value);
+          this.contents = Collection.collectionFromPath(this.schema, [key], value2);
         } else if (assertCollection(this.contents)) {
-          this.contents.set(key, value);
+          this.contents.set(key, value2);
         }
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path10, value) {
+      setIn(path10, value2) {
         if (Collection.isEmptyPath(path10)) {
-          this.contents = value;
+          this.contents = value2;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value2);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path10, value);
+          this.contents.setIn(path10, value2);
         }
       }
       /**
@@ -4012,7 +4012,7 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep, value } = collItem;
+        const { start, key, sep, value: value2 } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
           next: key ?? sep?.[0],
@@ -4055,7 +4055,7 @@ var require_resolve_block_map = __commonJS({
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
         const valueProps = resolveProps.resolveProps(sep ?? [], {
           indicator: "map-value-ind",
-          next: value,
+          next: value2,
           offset: keyNode.range[2],
           onError,
           parentIndent: bm.indent,
@@ -4064,14 +4064,14 @@ var require_resolve_block_map = __commonJS({
         offset = valueProps.end;
         if (valueProps.found) {
           if (implicitKey) {
-            if (value?.type === "block-map" && !valueProps.hasNewline)
+            if (value2?.type === "block-map" && !valueProps.hasNewline)
               onError(offset, "BLOCK_AS_IMPLICIT_KEY", "Nested mappings are not allowed in compact mappings");
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep, null, valueProps, onError);
+          const valueNode = value2 ? composeNode(ctx, value2, valueProps, onError) : composeEmptyNode(ctx, offset, sep, null, valueProps, onError);
           if (ctx.schema.compat)
-            utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
+            utilFlowIndentCheck.flowIndentCheck(bm.indent, value2, onError);
           offset = valueNode.range[2];
           const pair = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
@@ -4117,18 +4117,18 @@ var require_resolve_block_seq = __commonJS({
         ctx.atKey = false;
       let offset = bs2.offset;
       let commentEnd = null;
-      for (const { start, value } of bs2.items) {
+      for (const { start, value: value2 } of bs2.items) {
         const props = resolveProps.resolveProps(start, {
           indicator: "seq-item-ind",
-          next: value,
+          next: value2,
           offset,
           onError,
           parentIndent: bs2.indent,
           startOnNewline: true
         });
         if (!props.found) {
-          if (props.anchor || props.tag || value) {
-            if (value?.type === "block-seq")
+          if (props.anchor || props.tag || value2) {
+            if (value2?.type === "block-seq")
               onError(props.end, "BAD_INDENT", "All sequence items must start at the same column");
             else
               onError(offset, "MISSING_CHAR", "Sequence item without - indicator");
@@ -4139,9 +4139,9 @@ var require_resolve_block_seq = __commonJS({
             continue;
           }
         }
-        const node = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, start, null, props, onError);
+        const node = value2 ? composeNode(ctx, value2, props, onError) : composeEmptyNode(ctx, props.end, start, null, props, onError);
         if (ctx.schema.compat)
-          utilFlowIndentCheck.flowIndentCheck(bs2.indent, value, onError);
+          utilFlowIndentCheck.flowIndentCheck(bs2.indent, value2, onError);
         offset = node.range[2];
         seq.items.push(node);
       }
@@ -4223,7 +4223,7 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i2 = 0; i2 < fc.items.length; ++i2) {
         const collItem = fc.items[i2];
-        const { start, key, sep, value } = collItem;
+        const { start, key, sep, value: value2 } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
@@ -4234,7 +4234,7 @@ var require_resolve_flow_collection = __commonJS({
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep && !value) {
+          if (!props.anchor && !props.tag && !sep && !value2) {
             if (i2 === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i2 < fc.items.length - 1)
@@ -4289,10 +4289,10 @@ var require_resolve_flow_collection = __commonJS({
           }
         }
         if (!isMap && !sep && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep, null, props, onError);
+          const valueNode = value2 ? composeNode(ctx, value2, props, onError) : composeEmptyNode(ctx, props.end, sep, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
-          if (isBlock(value))
+          if (isBlock(value2))
             onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
         } else {
           ctx.atKey = true;
@@ -4304,7 +4304,7 @@ var require_resolve_flow_collection = __commonJS({
           const valueProps = resolveProps.resolveProps(sep ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
-            next: value,
+            next: value2,
             offset: keyNode.range[2],
             onError,
             parentIndent: fc.indent,
@@ -4324,15 +4324,15 @@ var require_resolve_flow_collection = __commonJS({
               if (props.start < valueProps.found.offset - 1024)
                 onError(valueProps.found, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit flow sequence key");
             }
-          } else if (value) {
-            if ("source" in value && value.source?.[0] === ":")
-              onError(value, "MISSING_CHAR", `Missing space after : in ${fcName}`);
+          } else if (value2) {
+            if ("source" in value2 && value2.source?.[0] === ":")
+              onError(value2, "MISSING_CHAR", `Missing space after : in ${fcName}`);
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep, null, valueProps, onError) : null;
+          const valueNode = value2 ? composeNode(ctx, value2, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep, null, valueProps, onError) : null;
           if (valueNode) {
-            if (isBlock(value))
+            if (isBlock(value2))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
           } else if (valueProps.comment) {
             if (keyNode.comment)
@@ -4475,11 +4475,11 @@ var require_resolve_block_scalar = __commonJS({
           break;
       }
       if (chompStart === 0) {
-        const value2 = header.chomp === "+" && lines.length > 0 ? "\n".repeat(Math.max(1, lines.length - 1)) : "";
+        const value3 = header.chomp === "+" && lines.length > 0 ? "\n".repeat(Math.max(1, lines.length - 1)) : "";
         let end2 = start + header.length;
         if (scalar.source)
           end2 += scalar.source.length;
-        return { value: value2, type, comment: header.comment, range: [start, end2, end2] };
+        return { value: value3, type, comment: header.comment, range: [start, end2, end2] };
       }
       let trimIndent = scalar.indent + header.indent;
       let offset = scalar.offset + header.length;
@@ -4509,11 +4509,11 @@ var require_resolve_block_scalar = __commonJS({
         if (lines[i2][0].length > trimIndent)
           chompStart = i2 + 1;
       }
-      let value = "";
+      let value2 = "";
       let sep = "";
       let prevMoreIndented = false;
       for (let i2 = 0; i2 < contentStart; ++i2)
-        value += lines[i2][0].slice(trimIndent) + "\n";
+        value2 += lines[i2][0].slice(trimIndent) + "\n";
       for (let i2 = contentStart; i2 < chompStart; ++i2) {
         let [indent, content] = lines[i2];
         offset += indent.length + content.length + 1;
@@ -4527,23 +4527,23 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep + indent.slice(trimIndent) + content;
+          value2 += sep + indent.slice(trimIndent) + content;
           sep = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
           if (sep === " ")
             sep = "\n";
           else if (!prevMoreIndented && sep === "\n")
             sep = "\n\n";
-          value += sep + indent.slice(trimIndent) + content;
+          value2 += sep + indent.slice(trimIndent) + content;
           sep = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
           if (sep === "\n")
-            value += "\n";
+            value2 += "\n";
           else
             sep = "\n";
         } else {
-          value += sep + content;
+          value2 += sep + content;
           sep = " ";
           prevMoreIndented = false;
         }
@@ -4553,15 +4553,15 @@ var require_resolve_block_scalar = __commonJS({
           break;
         case "+":
           for (let i2 = chompStart; i2 < lines.length; ++i2)
-            value += "\n" + lines[i2][0].slice(trimIndent);
-          if (value[value.length - 1] !== "\n")
-            value += "\n";
+            value2 += "\n" + lines[i2][0].slice(trimIndent);
+          if (value2[value2.length - 1] !== "\n")
+            value2 += "\n";
           break;
         default:
-          value += "\n";
+          value2 += "\n";
       }
       const end = start + header.length + scalar.source.length;
-      return { value, type, comment: header.comment, range: [start, end, end] };
+      return { value: value2, type, comment: header.comment, range: [start, end, end] };
     }
     function parseBlockScalarHeader({ offset, props }, strict, onError) {
       if (props[0].type !== "block-scalar-header") {
@@ -4646,20 +4646,20 @@ var require_resolve_flow_scalar = __commonJS({
     function resolveFlowScalar(scalar, strict, onError) {
       const { offset, type, source, end } = scalar;
       let _type;
-      let value;
+      let value2;
       const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
-          value = plainValue(source, _onError);
+          value2 = plainValue(source, _onError);
           break;
         case "single-quoted-scalar":
           _type = Scalar.Scalar.QUOTE_SINGLE;
-          value = singleQuotedValue(source, _onError);
+          value2 = singleQuotedValue(source, _onError);
           break;
         case "double-quoted-scalar":
           _type = Scalar.Scalar.QUOTE_DOUBLE;
-          value = doubleQuotedValue(source, _onError);
+          value2 = doubleQuotedValue(source, _onError);
           break;
         /* istanbul ignore next should not happen */
         default:
@@ -4674,7 +4674,7 @@ var require_resolve_flow_scalar = __commonJS({
       const valueEnd = offset + source.length;
       const re2 = resolveEnd.resolveEnd(end, valueEnd, strict, onError);
       return {
-        value,
+        value: value2,
         type: _type,
         comment: re2.comment,
         range: [offset, valueEnd, re2.offset]
@@ -4867,28 +4867,28 @@ var require_compose_scalar = __commonJS({
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
     function composeScalar(ctx, token, tagToken, onError) {
-      const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
+      const { value: value2, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
       const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
       let tag;
       if (ctx.options.stringKeys && ctx.atKey) {
         tag = ctx.schema[identity.SCALAR];
       } else if (tagName)
-        tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
+        tag = findScalarTagByName(ctx.schema, value2, tagName, tagToken, onError);
       else if (token.type === "scalar")
-        tag = findScalarTagByTest(ctx, value, token, onError);
+        tag = findScalarTagByTest(ctx, value2, token, onError);
       else
         tag = ctx.schema[identity.SCALAR];
       let scalar;
       try {
-        const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
+        const res = tag.resolve(value2, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
         scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
         onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
-        scalar = new Scalar.Scalar(value);
+        scalar = new Scalar.Scalar(value2);
       }
       scalar.range = range;
-      scalar.source = value;
+      scalar.source = value2;
       if (type)
         scalar.type = type;
       if (tagName)
@@ -4899,7 +4899,7 @@ var require_compose_scalar = __commonJS({
         scalar.comment = comment;
       return scalar;
     }
-    function findScalarTagByName(schema, value, tagName, tagToken, onError) {
+    function findScalarTagByName(schema, value2, tagName, tagToken, onError) {
       if (tagName === "!")
         return schema[identity.SCALAR];
       const matchWithTest = [];
@@ -4912,7 +4912,7 @@ var require_compose_scalar = __commonJS({
         }
       }
       for (const tag of matchWithTest)
-        if (tag.test?.test(value))
+        if (tag.test?.test(value2))
           return tag;
       const kt2 = schema.knownTags[tagName];
       if (kt2 && !kt2.collection) {
@@ -4922,10 +4922,10 @@ var require_compose_scalar = __commonJS({
       onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, tagName !== "tag:yaml.org,2002:str");
       return schema[identity.SCALAR];
     }
-    function findScalarTagByTest({ atKey, directives, schema }, value, token, onError) {
-      const tag = schema.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value)) || schema[identity.SCALAR];
+    function findScalarTagByTest({ atKey, directives, schema }, value2, token, onError) {
+      const tag = schema.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value2)) || schema[identity.SCALAR];
       if (schema.compat) {
-        const compat = schema.compat.find((tag2) => tag2.default && tag2.test?.test(value)) ?? schema[identity.SCALAR];
+        const compat = schema.compat.find((tag2) => tag2.default && tag2.test?.test(value2)) ?? schema[identity.SCALAR];
         if (tag.tag !== compat.tag) {
           const ts2 = directives.tagString(tag.tag);
           const cs2 = directives.tagString(compat.tag);
@@ -5083,7 +5083,7 @@ var require_compose_doc = __commonJS({
     var composeNode = require_compose_node();
     var resolveEnd = require_resolve_end();
     var resolveProps = require_resolve_props();
-    function composeDoc(options, directives, { offset, start, value, end }, onError) {
+    function composeDoc(options, directives, { offset, start, value: value2, end }, onError) {
       const opts = Object.assign({ _directives: directives }, options);
       const doc = new Document.Document(void 0, opts);
       const ctx = {
@@ -5095,7 +5095,7 @@ var require_compose_doc = __commonJS({
       };
       const props = resolveProps.resolveProps(start, {
         indicator: "doc-start",
-        next: value ?? end?.[0],
+        next: value2 ?? end?.[0],
         offset,
         onError,
         parentIndent: 0,
@@ -5103,10 +5103,10 @@ var require_compose_doc = __commonJS({
       });
       if (props.found) {
         doc.directives.docStart = true;
-        if (value && (value.type === "block-map" || value.type === "block-seq") && !props.hasNewline)
+        if (value2 && (value2.type === "block-map" || value2.type === "block-seq") && !props.hasNewline)
           onError(props.end, "MISSING_CHAR", "Block collection cannot start on same line with directives-end marker");
       }
-      doc.contents = value ? composeNode.composeNode(ctx, value, props, onError) : composeNode.composeEmptyNode(ctx, props.end, start, null, props, onError);
+      doc.contents = value2 ? composeNode.composeNode(ctx, value2, props, onError) : composeNode.composeEmptyNode(ctx, props.end, start, null, props, onError);
       const contentEnd = doc.contents.range[2];
       const re2 = resolveEnd.resolveEnd(end, contentEnd, false, onError);
       if (re2.comment)
@@ -5354,9 +5354,9 @@ var require_cst_scalar = __commonJS({
       }
       return null;
     }
-    function createScalarToken(value, context) {
+    function createScalarToken(value2, context) {
       const { implicitKey = false, indent, inFlow = false, offset = -1, type = "PLAIN" } = context;
-      const source = stringifyString.stringifyString({ type, value }, {
+      const source = stringifyString.stringifyString({ type, value: value2 }, {
         implicitKey,
         indent: indent > 0 ? " ".repeat(indent) : "",
         inFlow,
@@ -5386,7 +5386,7 @@ var require_cst_scalar = __commonJS({
           return { type: "scalar", offset, indent, source, end };
       }
     }
-    function setScalarValue(token, value, context = {}) {
+    function setScalarValue(token, value2, context = {}) {
       let { afterKey = false, implicitKey = false, inFlow = false, type } = context;
       let indent = "indent" in token ? token.indent : null;
       if (afterKey && typeof indent === "number")
@@ -5409,7 +5409,7 @@ var require_cst_scalar = __commonJS({
           default:
             type = "PLAIN";
         }
-      const source = stringifyString.stringifyString({ type, value }, {
+      const source = stringifyString.stringifyString({ type, value: value2 }, {
         implicitKey: implicitKey || indent === null,
         indent: indent !== null && indent > 0 ? " ".repeat(indent) : "",
         inFlow,
@@ -5555,7 +5555,7 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep, value }) {
+    function stringifyItem({ start, key, sep, value: value2 }) {
       let res = "";
       for (const st2 of start)
         res += st2.source;
@@ -5564,8 +5564,8 @@ var require_cst_stringify = __commonJS({
       if (sep)
         for (const st2 of sep)
           res += st2.source;
-      if (value)
-        res += stringifyToken(value);
+      if (value2)
+        res += stringifyToken(value2);
       return res;
     }
     exports.stringify = stringify;
@@ -7298,7 +7298,7 @@ var require_public_api = __commonJS({
       }
       return doc.toJS(Object.assign({ reviver: _reviver }, options));
     }
-    function stringify(value, replacer, options) {
+    function stringify(value2, replacer, options) {
       let _replacer = null;
       if (typeof replacer === "function" || Array.isArray(replacer)) {
         _replacer = replacer;
@@ -7311,14 +7311,14 @@ var require_public_api = __commonJS({
         const indent = Math.round(options);
         options = indent < 1 ? void 0 : indent > 8 ? { indent: 8 } : { indent };
       }
-      if (value === void 0) {
+      if (value2 === void 0) {
         const { keepUndefined } = options ?? replacer ?? {};
         if (!keepUndefined)
           return void 0;
       }
-      if (identity.isDocument(value) && !_replacer)
-        return value.toString(options);
-      return new Document.Document(value, _replacer, options).toString(options);
+      if (identity.isDocument(value2) && !_replacer)
+        return value2.toString(options);
+      return new Document.Document(value2, _replacer, options).toString(options);
     }
     exports.parse = parse2;
     exports.parseAllDocuments = parseAllDocuments;
@@ -12420,7 +12420,7 @@ var init_formatting_element_list = __esm({
       }
       _addToIndex(index, entry) {
         const { tagName, attrs } = entry.token;
-        const key = tagName + attrs.map(({ name, value }) => `\0${name}\0${value}`).sort().join("");
+        const key = tagName + attrs.map(({ name, value: value2 }) => `\0${name}\0${value2}`).sort().join("");
         let ark = index.arks.get(key);
         if (ark === void 0) {
           ark = { entries: [], key };
@@ -12600,10 +12600,10 @@ var init_default = __esm({
           parentNode: null
         };
       },
-      createTextNode(value) {
+      createTextNode(value2) {
         return {
           nodeName: "#text",
-          value,
+          value: value2,
           parentNode: null
         };
       },
@@ -12944,8 +12944,8 @@ function isHtmlIntegrationPoint(tn2, ns2, attrs) {
   if (ns2 === NS.MATHML && tn2 === TAG_ID.ANNOTATION_XML) {
     for (let i2 = 0; i2 < attrs.length; i2++) {
       if (attrs[i2].name === ATTRS.ENCODING) {
-        const value = attrs[i2].value.toLowerCase();
-        return value === MIME_TYPES.TEXT_HTML || value === MIME_TYPES.APPLICATION_XML;
+        const value2 = attrs[i2].value.toLowerCase();
+        return value2 === MIME_TYPES.TEXT_HTML || value2 === MIME_TYPES.APPLICATION_XML;
       }
     }
   }
@@ -43216,12 +43216,12 @@ var init_pdfjs = __esm({
         }
       }
       #w(e2) {
-        let collect2 = (e3, t2, n2) => {
-          for (let r2 of e3) typeof r2.dest == `string` && t2?.has(r2.dest) && n2.add(r2.dest), r2.items.length > 0 && collect2(r2.items, t2, n2);
+        let collect3 = (e3, t2, n2) => {
+          for (let r2 of e3) typeof r2.dest == `string` && t2?.has(r2.dest) && n2.add(r2.dest), r2.items.length > 0 && collect3(r2.items, t2, n2);
         };
         for (let t2 of e2) {
           let { outline: e3, destinations: n2, usedNamedDestinations: r2 } = t2;
-          e3?.length && collect2(e3, n2, r2);
+          e3?.length && collect3(e3, n2, r2);
         }
       }
       #T(e2, t2) {
@@ -48957,13 +48957,13 @@ function withLock(file, operation) {
     fs.unlinkSync(file);
   }
 }
-function writeJson(file, value) {
+function writeJson(file, value2) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${uuid()}.tmp`;
   const descriptor = fs.openSync(tmp, "wx", 384);
   try {
     try {
-      fs.writeFileSync(descriptor, `${JSON.stringify(value, null, 2)}
+      fs.writeFileSync(descriptor, `${JSON.stringify(value2, null, 2)}
 `);
       fs.fsyncSync(descriptor);
     } finally {
@@ -49081,24 +49081,24 @@ var sourceMetadata = [
   "upstream_artifact",
   "process_kind"
 ];
-function isProjectPath(value) {
-  return typeof value === "string" && !path3.win32.parse(value).root && !value.includes("\\") && value.split("/").every((part) => part && part !== "." && part !== "..");
+function isProjectPath(value2) {
+  return typeof value2 === "string" && !path3.win32.parse(value2).root && !value2.includes("\\") && value2.split("/").every((part) => part && part !== "." && part !== "..");
 }
-function webUrl(value) {
-  const url = new URL(value);
+function webUrl(value2) {
+  const url = new URL(value2);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
     throw new Error("证据 URL 必须使用 HTTP(S) 且不包含用户名或密码");
   }
   return url;
 }
-function ipv4(value) {
-  const parts = value.split(".");
+function ipv4(value2) {
+  const parts = value2.split(".");
   if (parts.length !== 4) return null;
   const octets = parts.map((part) => /^\d{1,3}$/.test(part) ? Number(part) : Number.NaN);
   return octets.every((octet) => Number.isInteger(octet) && octet >= 0 && octet <= 255) ? octets : null;
 }
-function publicIPv4(value) {
-  const octets = ipv4(value);
+function publicIPv4(value2) {
+  const octets = ipv4(value2);
   if (!octets) return false;
   const [a2, b2, c2] = octets;
   if (a2 === 0 || a2 === 10 || a2 === 127 || a2 >= 224) return false;
@@ -49112,8 +49112,8 @@ function publicIPv4(value) {
   if (a2 === 203 && b2 === 0 && c2 === 113) return false;
   return true;
 }
-function publicIPv6(value) {
-  const address = value.toLowerCase().split("%")[0];
+function publicIPv6(value2) {
+  const address = value2.toLowerCase().split("%")[0];
   if (address === "::" || address === "::1" || address.startsWith("::ffff:")) return false;
   const first = Number.parseInt(address.split(":")[0] || "0", 16);
   if (!Number.isInteger(first) || (first & 57344) !== 8192) return false;
@@ -49125,10 +49125,10 @@ function publicIPv6(value) {
   }
   return true;
 }
-function publicAddress(value) {
-  const family = isIP(value);
-  if (family === 4) return publicIPv4(value);
-  if (family === 6) return publicIPv6(value);
+function publicAddress(value2) {
+  const family = isIP(value2);
+  if (family === 4) return publicIPv4(value2);
+  if (family === 6) return publicIPv6(value2);
   return false;
 }
 async function assertPublicTarget(url, allowPrivate) {
@@ -49149,8 +49149,8 @@ async function assertPublicTarget(url, allowPrivate) {
     throw new Error("证据 URL 解析到了非公网地址");
   }
 }
-function safeUrl(value) {
-  const url = webUrl(value);
+function safeUrl(value2) {
+  const url = webUrl(value2);
   url.hash = "";
   for (const key of [...url.searchParams.keys()]) {
     if (/token|secret|password|credential|signature|session|auth|^key$|api[-_]?key|^sig$|^x-amz-|^x-goog-/i.test(key)) {
@@ -49185,11 +49185,11 @@ async function fetchEvidenceSource(url, options = {}) {
     if (Number(response.headers.get("content-length")) > limit) throw tooLarge();
     if (reader) {
       for (; ; ) {
-        const { done, value } = await reader.read();
+        const { done, value: value2 } = await reader.read();
         if (done) break;
-        length += value.byteLength;
+        length += value2.byteLength;
         if (length > limit) throw tooLarge();
-        chunks.push(value);
+        chunks.push(value2);
       }
     }
   } catch (error) {
@@ -49310,8 +49310,8 @@ function saveEvidence(root, proposalId, input) {
   });
   return { event, source };
 }
-function object(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+function object(value2) {
+  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2) ? value2 : {};
 }
 function evidenceRecords(root, proposalId) {
   const ledger = new Ledger(projectPaths(root).ledger).snapshot();
@@ -49363,11 +49363,11 @@ function parseEvidenceOptions(args) {
   const options = /* @__PURE__ */ new Map();
   for (let index = 0; index < args.length; index += 2) {
     const key = args[index];
-    const value = args[index + 1];
-    if (!key?.startsWith("--") || options.has(key) || !value?.trim() || value.startsWith("--") && key !== "--text" && key !== "--quote") {
+    const value2 = args[index + 1];
+    if (!key?.startsWith("--") || options.has(key) || !value2?.trim() || value2.startsWith("--") && key !== "--text" && key !== "--quote") {
       throw new Error("证据命令参数必须使用 --选项 值");
     }
-    options.set(key, value);
+    options.set(key, value2);
   }
   return options;
 }
@@ -49485,11 +49485,11 @@ function evidenceCommand(root, proposalId, args, cwd = root) {
   });
   return { event, content: bytes.toString("utf8") };
 }
-function isText(value) {
-  return typeof value === "string" && value.trim().length > 0;
+function isText(value2) {
+  return typeof value2 === "string" && value2.trim().length > 0;
 }
-function rows(value) {
-  return Array.isArray(value) ? value.map(object) : [];
+function rows(value2) {
+  return Array.isArray(value2) ? value2.map(object) : [];
 }
 function researchEvidenceIds(input) {
   const research = object(input);
@@ -49497,9 +49497,11 @@ function researchEvidenceIds(input) {
   const references = [
     ...rows(research.gaps),
     ...rows(innovation.transfers),
+    ...rows(innovation.observations),
     ...rows(innovation.candidates).flatMap((candidate) => rows(candidate.recheck))
   ];
   return [...new Set([
+    ...rows(innovation.candidates).flatMap((c2) => rows(c2.recheck).flatMap((r2) => rows(r2.comparisons).map((item) => item.ref))),
     ...rows(innovation.readings).map((item) => item.fetch_event_id),
     ...rows(innovation.candidates).flatMap((item) => Array.isArray(item.source_refs) ? item.source_refs : []),
     ...rows(research.prior_work).map((item) => item.fetch_event_id),
@@ -49543,32 +49545,32 @@ function researchProcessStatus(records, input, verifiedMaterials) {
   };
   return { search: status("search"), skill: status("skill") };
 }
-function structuredRows(value) {
-  if (Array.isArray(value)) return value.map((item) => object(item));
-  const fields = object(value);
+function structuredRows(value2) {
+  if (Array.isArray(value2)) return value2.map((item) => object(item));
+  const fields = object(value2);
   for (const key of ["papers", "reviews", "fulltext", "items"]) {
     if (Array.isArray(fields[key])) return fields[key].map((item) => object(item));
   }
   return Object.values(fields).filter((item) => typeof item === "object" && item !== null).map((item) => object(item));
 }
-function validateUpstreamArtifact(name, value) {
+function validateUpstreamArtifact(name, value2) {
   let entries;
   if (name === "04_fulltext.json") {
-    entries = structuredRows(value);
+    entries = structuredRows(value2);
     if (!entries.length || entries.some((row) => !isText(row.paper_id) || !isText(row.status) && !isText(row.text_path) && row.pages === void 0 && !isText(row.error))) {
       return ["04_fulltext.json 必须逐篇记录论文编号、全文状态或失败原因"];
     }
     return [];
   }
   if (name === "05_reviews.json") {
-    entries = structuredRows(value);
+    entries = structuredRows(value2);
     if (!entries.length || entries.some((row) => !isText(row.paper_id) || !Object.keys(object(row.quality)).length || !Array.isArray(row.limitations) || (row.page_evidence ?? row.pages ?? row.locator ?? row.evidence) === void 0)) {
       return ["05_reviews.json 必须逐篇记录正文精读、页码证据、质量档位和局限"];
     }
     return [];
   }
   if (name === "06_landscape.json") {
-    const gaps = rows(object(value).gaps);
+    const gaps = rows(object(value2).gaps);
     if (!gaps.length) return ["06_landscape.json 必须包含研究空白"];
     for (const gap of gaps) {
       if (!isText(gap.title) || !isText(gap.description) || !gapSources.includes(gap.source) || !isText(gap.why_it_matters) || !rows(gap.evidence).length || !rows(gap.closest_read).length || !Array.isArray(gap.check_queries) || gap.check_queries.length < 2 || gap.check_queries.some((query) => !isText(query))) {
@@ -49578,7 +49580,7 @@ function validateUpstreamArtifact(name, value) {
     return [];
   }
   if (name === "09_meta_reviews.json") {
-    entries = structuredRows(value);
+    entries = structuredRows(value2);
     if (!entries.length) return ["09_meta_reviews.json 必须包含元评审记录"];
     for (const row of entries) {
       const review2 = object(row.review);
@@ -49589,7 +49591,7 @@ function validateUpstreamArtifact(name, value) {
     return [];
   }
   if (name === "10_chair.json") {
-    entries = structuredRows(value);
+    entries = structuredRows(value2);
     if (!entries.length) return ["10_chair.json 必须包含综合评审记录"];
     for (const row of entries) {
       const summary = object(row.summary);
@@ -49745,17 +49747,17 @@ var import_yaml = __toESM(require_dist(), 1);
 import { isUtf8 as isUtf82 } from "node:buffer";
 import fs4 from "node:fs";
 import path4 from "node:path";
-function isText2(value) {
-  return typeof value === "string" && value.trim().length > 0;
+function isText2(value2) {
+  return typeof value2 === "string" && value2.trim().length > 0;
 }
-function isId(value) {
-  return isText2(value) && value === value.trim();
+function isId(value2) {
+  return isText2(value2) && value2 === value2.trim();
 }
-function ids(value) {
-  return Array.isArray(value) && value.every(isId) && new Set(value).size === value.length ? value : void 0;
+function ids(value2) {
+  return Array.isArray(value2) && value2.every(isId) && new Set(value2).size === value2.length ? value2 : void 0;
 }
-function isForce(value) {
-  const fields = object(value);
+function isForce(value2) {
+  const fields = object(value2);
   return Object.keys(fields).length === AXES.length && AXES.every((axis) => {
     const level = fields[axis];
     return level === null || level === "unknown" || typeof level === "number" && Number.isInteger(level) && level >= 0 && level <= 3;
@@ -49781,8 +49783,8 @@ function validQuote(quote, evidence) {
 function designEvidenceIds(input) {
   const pack = object(input);
   const references = /* @__PURE__ */ new Set();
-  for (const value of Array.isArray(pack.claims) ? pack.claims : []) {
-    const claim = object(value);
+  for (const value2 of Array.isArray(pack.claims) ? pack.claims : []) {
+    const claim = object(value2);
     const axes = object(claim.evidence_by_axis);
     for (const axis of AXES) for (const id of ids(axes[axis]) ?? []) references.add(id);
     for (const counter of Array.isArray(claim.counter_evidence) ? claim.counter_evidence : []) {
@@ -49794,8 +49796,8 @@ function designEvidenceIds(input) {
 }
 function indexRows(rows2, kind, issues) {
   const entries = /* @__PURE__ */ new Map();
-  for (const [index, value] of rows2.entries()) {
-    const row = object(value);
+  for (const [index, value2] of rows2.entries()) {
+    const row = object(value2);
     if (!isId(row.id)) issues.push(`${kind}[${index}] 缺少有效 ID`);
     else if (entries.has(row.id)) issues.push(`${kind} ID 重复：${row.id}`);
     else entries.set(row.id, row);
@@ -49910,11 +49912,11 @@ function validateDesignBytes(bytes, root, proposalId) {
         if (previous) issues.push(`证据 ${id} 重复使用 ${previous} 的快照原文位置，请直接引用该证据`);
         else excerpts.set(key, id);
       }
-      const labels = Array.isArray(ev.labels) ? ev.labels.map(object) : [];
+      const labels2 = Array.isArray(ev.labels) ? ev.labels.map(object) : [];
       const accepted = /* @__PURE__ */ new Map();
       const sessions = /* @__PURE__ */ new Set();
-      if (labels.length !== 2) issues.push(`证据 ${id} 必须恰好两条标签`);
-      for (const label of labels) {
+      if (labels2.length !== 2) issues.push(`证据 ${id} 必须恰好两条标签`);
+      for (const label of labels2) {
         const read = reads.get(label.read_event_id);
         if (!isId(label.annotator) || accepted.has(label.annotator) || !isId(label.read_event_id) || !isForce(label.force_by_axis)) {
           issues.push(`证据 ${id} 标签必须包含不同标注者、读取事件及有效五轴力度`);
@@ -49951,7 +49953,7 @@ function validateDesignBytes(bytes, root, proposalId) {
     if (claim.load_bearing && category !== void 0 && category !== "load_bearing") {
       issues.push(`关键主张 ${id} 的 category 必须是 load_bearing`);
     }
-    if (category === "background_fact" && Object.values(object(claim.evidence_by_axis)).flatMap((value) => ids(value) ?? []).length === 0) {
+    if (category === "background_fact" && Object.values(object(claim.evidence_by_axis)).flatMap((value2) => ids(value2) ?? []).length === 0) {
       issues.push(`背景事实 ${id} 必须引用至少一条证据`);
     }
     if (category === "assumption" && !isText2(claim.verification)) issues.push(`假设 ${id} 必须写明 verification`);
@@ -50048,7 +50050,7 @@ function validateDesignBytes(bytes, root, proposalId) {
           evidence_levels: evidenceLevels
         });
       };
-      if (requiredCeilings.some((value) => value === void 0) || supportingCeilings.some((value) => value === void 0)) {
+      if (requiredCeilings.some((value2) => value2 === void 0) || supportingCeilings.some((value2) => value2 === void 0)) {
         flag2("soft", "必要证据或任一独立支持证据的标注力度未知、维度不适用或存在分歧");
         continue;
       }
@@ -50177,8 +50179,8 @@ var instructions = `# 评审说明
 - 汇总时检查意见分歧、已有工作和引证、需要核实的事实以及多个 minor 是否共同削弱关键主张。可保留 research-idea-review 的 09_meta_reviews.json、10_chair.json，只导入与本次审查对应的上游记录。
 - chair.json 使用本批次 design.json 的 proposal_id、review_batch、design_hash、input_digest，以及 review-report 输出的 validation.reviews_digest。填写 summary、findings、claim_resolutions。findings 的每项写 review_batch、design_hash、reviewer_id、finding_id、status（resolved / open）及 resolution。关闭非 minor 发现时还需给出属于该主张的 evidence_refs，或 design_refs、counterexample、boundary 之一；只有结论理由不算关闭依据。claim_resolutions 的每项写 claim_id、status（resolved / limited / open）、rationale 和 evidence_refs。引用上游材料时，填写 upstream: { proposal_id, mapping }，其中 mapping 说明它与本提案设计、主张和评审记录的对应关系。
 `;
-function jsonBytes(value) {
-  return Buffer.from(`${JSON.stringify(value, null, 2)}
+function jsonBytes(value2) {
+  return Buffer.from(`${JSON.stringify(value2, null, 2)}
 `);
 }
 function materialDigest(files) {
@@ -50315,17 +50317,17 @@ function verifyLiveReviewInputs(paths, state, currentDesignBytes) {
   }
   return frozen;
 }
-function nonempty(value) {
-  return typeof value === "string" && value.trim().length > 0;
+function nonempty(value2) {
+  return typeof value2 === "string" && value2.trim().length > 0;
 }
-function oneOf(value, choices2) {
-  return typeof value === "string" && choices2.includes(value);
+function oneOf(value2, choices2) {
+  return typeof value2 === "string" && choices2.includes(value2);
 }
-function normalize(value) {
-  return value.trim().toLowerCase();
+function normalize(value2) {
+  return value2.trim().toLowerCase();
 }
-function refs(value, knownIds) {
-  return Array.isArray(value) && value.every((id) => nonempty(id) && knownIds.has(id)) && new Set(value).size === value.length;
+function refs(value2, knownIds) {
+  return Array.isArray(value2) && value2.every((id) => nonempty(id) && knownIds.has(id)) && new Set(value2).size === value2.length;
 }
 function bound(record, frozen) {
   return ["proposal_id", "review_batch", "design_hash", "input_digest"].every((key) => record[key] === frozen[key]);
@@ -50726,8 +50728,8 @@ function git(root, args) {
   });
 }
 function samePath2(left, right) {
-  const normalize2 = (value) => {
-    const real = fs6.realpathSync.native(value);
+  const normalize2 = (value2) => {
+    const real = fs6.realpathSync.native(value2);
     return process.platform === "win32" ? real.toLowerCase() : real;
   };
   return normalize2(left) === normalize2(right);
@@ -50848,10 +50850,10 @@ function reconcileDelivery(paths, state, note) {
     created_at: now()
   };
 }
-function assertLedgerAnchor(paths, kind, field, value) {
+function assertLedgerAnchor(paths, kind, field, value2) {
   const ledger = new Ledger(paths.ledger);
   const { ok, records } = ledger.snapshot();
-  if (!ok || !records.some((record) => record.kind === kind && record.payload && JSON.stringify(record.payload[field]) === JSON.stringify(value))) {
+  if (!ok || !records.some((record) => record.kind === kind && record.payload && JSON.stringify(record.payload[field]) === JSON.stringify(value2))) {
     throw new Error("账本中缺少对应裁决或对账记录");
   }
 }
@@ -50886,8 +50888,470 @@ function completeDelivery(paths, state) {
 // src/core/brief.ts
 import fs7 from "node:fs";
 
-// src/core/assessment.ts
+// src/core/claims.ts
 import path6 from "node:path";
+var labels = { full: "完整覆盖", partial: "部分重合", different: "机制有别", unknown: "证据不足" };
+function lookupRuns(paths, id) {
+  const cache = /* @__PURE__ */ new Map();
+  return (key) => {
+    if (!key || !/^[0-9a-f-]{36}$/i.test(key)) return null;
+    if (!cache.has(key)) {
+      const data = readJsonIfExists(path6.join(paths.directory, "literature", key + ".json"));
+      cache.set(key, data?.proposal_id === id && data.run_id === key ? {
+        proposal_id: id,
+        run_id: key,
+        candidate: data.candidate,
+        change: data.change,
+        signatures: data.signatures,
+        searches: data.searches,
+        articles: data.articles
+      } : null);
+    }
+    return cache.get(key);
+  };
+}
+var cleanQuery = (s2) => s2.trim().replace(/\s+/g, " ");
+var queryKey = (s2) => cleanQuery(s2).normalize("NFKC").toLowerCase();
+function planClaims(candidate, lookup2) {
+  const claims = candidate.claims ?? [];
+  const byId = new Map(claims.map((c2) => [c2.id, c2]));
+  const signatures = /* @__PURE__ */ new Map();
+  const visiting = /* @__PURE__ */ new Set();
+  function signature(id) {
+    const done = signatures.get(id);
+    if (done) return done;
+    if (visiting.has(id)) throw new Error("创新点依赖成环：" + id);
+    const claim = byId.get(id);
+    if (!claim) throw new Error("未找到依赖的创新点：" + id);
+    visiting.add(id);
+    const deps = [...new Set(claim.depends_on)].sort().map((dep) => [dep, signature(dep)]);
+    const stamp = sha256(JSON.stringify([candidate.baseline, claim.text.trim(), claim.conditions?.trim() ?? "", deps]));
+    visiting.delete(id);
+    signatures.set(id, stamp);
+    return stamp;
+  }
+  if (byId.size !== claims.length || claims.some((c2) => !c2.id?.trim() || !c2.text?.trim())) {
+    throw new Error("创新点需要非空且不重复的 id 和非空的 text");
+  }
+  for (const claim of claims) signature(claim.id);
+  const pending = /* @__PURE__ */ new Map();
+  const entries = claims.map((claim) => {
+    const queries = new Map((claim.queries ?? []).filter((q2) => q2.trim()).map((q2) => [queryKey(q2), cleanQuery(q2)]));
+    const checks = [...queries].map(([key, query]) => {
+      const history = (candidate.recheck ?? []).filter((r2) => {
+        if (!r2.run_id || queryKey(r2.query) !== key) return false;
+        const run = lookup2(r2.run_id);
+        return run?.candidate === candidate.name && run.signatures?.[claim.id] === signatures.get(claim.id) && run.searches.some((s2) => queryKey(s2.query) === key && s2.prior && !s2.error && s2.claim_ids?.includes(claim.id));
+      });
+      const row = history.at(-1);
+      if (!row) pending.set(key, query);
+      return { query, row, history: history.map((r2) => ({ row: r2, run: lookup2(r2.run_id) })) };
+    });
+    return { claim, checks };
+  });
+  return { entries, signatures: Object.fromEntries(signatures), pending: [...pending.values()] };
+}
+function assessClaims(plan, complete, titles) {
+  const rows2 = plan.entries.map(({ claim, checks }) => {
+    const comparisons = [];
+    const missing = [];
+    const pending = [];
+    const findings = [];
+    for (const { query, row, history } of checks) {
+      if (!row) {
+        missing.push(query);
+        continue;
+      }
+      if (!row.finding?.trim()) pending.push(query);
+      else findings.push({ query, text: row.finding, run_id: row.run_id });
+      const latest = /* @__PURE__ */ new Map();
+      for (const { row: previous, run } of history) for (const item of previous.comparisons ?? []) {
+        if (item.claim_id !== claim.id) continue;
+        const same = (q2) => queryKey(q2) === queryKey(query);
+        const article = run.articles?.find((a2) => a2.note_id === item.ref && a2.prior_queries?.some(same));
+        let origin = "未对应本轮命中";
+        if (article) {
+          origin = article.direct_queries?.some(same) ? "本式命中" : "一跳追引";
+          if (article.via === "url") origin += "、指定链接补读";
+          if (article.note_id !== article.source.fetch_event_id) origin += "、复用笔记";
+        } else if (item.supplement === true) origin = "另行补读";
+        const issue = !article && item.supplement !== true ? origin : !complete.has(item.ref) ? "缺少可核对的全文笔记" : !item.locator?.trim() || !item.reason?.trim() || !Object.hasOwn(labels, item.coverage) ? "缺少原文位置、覆盖判断或理由" : void 0;
+        latest.set(item.ref, {
+          ...item,
+          query,
+          title: titles.get(item.ref),
+          origin,
+          issue,
+          run_id: run.run_id,
+          historical: previous !== row
+        });
+      }
+      for (const m2 of latest.values()) if (!m2.historical || m2.coverage === "full") comparisons.push(m2);
+    }
+    const valid = comparisons.filter((m2) => !m2.issue && m2.coverage !== "unknown");
+    const full = valid.filter((m2) => m2.coverage === "full");
+    const matched = valid.some((m2) => m2.origin !== "另行补读");
+    const ready2 = checks.length > 0 && !missing.length && !pending.length && matched && !comparisons.some((m2) => m2.issue) && (full.length > 0 || !!claim.delta?.trim());
+    return {
+      id: claim.id,
+      text: claim.text,
+      conditions: claim.conditions,
+      depends_on: claim.depends_on ?? [],
+      queries: checks.map((c2) => c2.query),
+      missing,
+      pending,
+      comparisons,
+      findings,
+      ready: ready2,
+      covered_by: [...new Set(full.map((m2) => m2.ref))],
+      delta: full.length ? "" : claim.delta?.trim() ?? "",
+      status: full.length ? "单篇已覆盖" : !checks.length ? "待填写检索式" : missing.length ? "待补查" : pending.length ? "待判读" : !matched ? "证据不足" : ready2 ? "尚有可测差异" : "待补齐对照或差异"
+    };
+  });
+  const index = new Map(rows2.map((row) => [row.id, row]));
+  for (const row of rows2) {
+    if (row.covered_by.length || row.depends_on.length < 2) continue;
+    const components = row.depends_on.map((id) => index.get(id).covered_by);
+    if (components.every((refs2) => refs2.length)) {
+      const shared = components[0].some((ref) => components.every((refs2) => refs2.includes(ref)));
+      row.status = (shared ? "同一来源含各组件" : "组件分散已有") + "，组合" + row.status;
+    }
+  }
+  const remaining = rows2.filter((row) => !row.covered_by.length);
+  const ready = rows2.every((row) => row.ready);
+  return {
+    rows: rows2,
+    pending_queries: plan.pending,
+    ready,
+    reuse: ready && !remaining.length,
+    remaining: remaining.filter((row) => row.ready).map((r2) => ({ id: r2.id, delta: r2.delta }))
+  };
+}
+function claimBrief(matrix, cite) {
+  const cell = (text) => text.replaceAll("|", "\\|").replace(/\s+/g, " ").trim();
+  const out = [
+    "",
+    "#### 创新点与先例",
+    "",
+    "| 编号 | 主张与适用条件 | 依赖 | 判读 | 剩余差异 |",
+    "| --- | --- | --- | --- | --- |"
+  ];
+  for (const row of matrix.rows) {
+    out.push("| " + [
+      row.id,
+      [row.text, row.conditions].filter(Boolean).join(" · "),
+      row.depends_on.join("、") || "—",
+      row.status,
+      row.covered_by.length ? "复用" : row.ready ? row.delta : "待确认"
+    ].map(cell).join(" | ") + " |");
+  }
+  out.push("");
+  for (const row of matrix.rows) {
+    for (const finding of row.findings) out.push("- " + row.id + " 补查「" + finding.query + "」　" + finding.text);
+    for (const m2 of row.comparisons) {
+      out.push("- " + row.id + "「" + m2.query + "」" + (m2.historical ? "历史批次 · " : "") + m2.origin + " · " + (m2.title || m2.ref) + "（" + (m2.locator || "位置待补") + "）" + (m2.issue || labels[m2.coverage]) + "　" + m2.reason + "　" + cite([m2.ref]));
+    }
+    if (row.missing.length) out.push("- " + row.id + " 待补查　" + row.missing.join("、"));
+    if (row.pending.length) out.push("- " + row.id + " 待判读　" + row.pending.join("、"));
+  }
+  if (matrix.reuse) out.push("- 已有先例覆盖所列贡献，建议直接复用。");
+  else if (matrix.remaining.length) out.push("- 可保留的差异　" + matrix.remaining.map((r2) => r2.id + " " + r2.delta).join("、"));
+  return out;
+}
+
+// src/core/inquiry.ts
+var relations = { support: "支持", refute: "反驳", neutral: "中性", unresolved: "待判" };
+function possible(explanation, prediction, evidence, query, change) {
+  return { explanation, prediction, evidence, query, change };
+}
+var value = String.raw`[+−-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+−-]?\d+)?`;
+var measured = value + String.raw`(?:\s*(?:%|‰|个百分点|毫秒|秒|分钟|倍|°c|ms|s|gb|mb|hz|mpa|pp|x))?`;
+var readings = new RegExp("(?<![a-z0-9@])" + measured, "gi");
+var contrast = new RegExp(measured + String.raw`\s*(?:→|->|⇒|=>|降至|升至|降到|增至|提高到|下降到|到|至|vs\.?|to)\s*` + measured, "gi");
+var shift = /增[加长大]|[增降升]至|上[涨升]|下降|下滑|减少|变[小大好差慢快]|提高|提升|降低|翻倍|持平|不变|无变化|无效|失效|失败|反而|仅在|只在|超过|落后|异常|漏[报检]|波动|饱和|突变|[↑↓]|\b(rose|rises?|grew|gains?|improv\w*|increas\w*|decreas\w*|drops?|dropped|falls?|fell|higher|lower|worse|better|faster|slower|unchanged|flat|same (?:number|rate|value|result)|no (?:effect|change|gain)|failed|fails?|only (?:on|in|when)|doubled|plateau\w*|varies|fluctuat\w*)\b/;
+var conditions = /只有|仅在|只在|换成|切换|改为|相比|分组|子群|长尾|头部|尾部|工况|域外|分布|训练集|验证集|测试集|高温|低温|[开启关停]用|关闭|开启|移除|去掉|加入|添加|条件下|时.{0,12}(?:而|但)|\b(only|when|versus|vs|with(?:out)?|after|before|under|switch\w*|enabl\w*|disabl\w*|subgroups?|cohorts?|domain shift|long tail|rare|common|train|test|validation)\b/;
+var ranking = /召回|排序|检索|候选[池集]|命中率|\b(recall|rank\w*|rerank\w*|retriev\w*|top ?k|hit rate|m?r@\d+)\b/;
+function investigate(idea, observation) {
+  const normalized3 = observation.normalize("NFKC");
+  const text = normalized3.toLowerCase();
+  const pairs = normalized3.match(contrast) ?? [];
+  const conditional = conditions.test(text);
+  const numbers = text.match(readings) ?? [];
+  const reported = pairs.length || shift.test(text) || numbers.length > 1 || numbers.some((n2) => /^[+−-]/.test(n2));
+  if (!reported || /^(?:计划|希望|目标|预期|假设|拟将|想要|如果|能否|aim\b|goal\b|target\b|expect\w*\b|what if\b)/.test(text) || /^(?:提升|提高|降低|改进|优化|improve |increase |decrease )/.test(text) && !numbers.length && !conditional) {
+    return {
+      observation,
+      status: "待补实际观察",
+      hypotheses: [],
+      distinguish: "在哪些条件下，相对什么基线，哪个可测量的结果发生了变化或保持不变？"
+    };
+  }
+  const propose = (distinguish, ...hypotheses) => ({
+    observation,
+    status: "竞争假设，尚未核实",
+    hypotheses,
+    distinguish: (pairs.length ? "围绕「" + pairs.join("」「") + "」，" : "") + distinguish
+  });
+  if (/延迟|耗时|时延|排队|积压|等待|吞吐|变慢|\b(latency|throughput|slower|runtime|queue\w*|waiting time)\b/.test(text)) {
+    return propose(
+      "按请求拆分排队时间和实际处理时间，找出差异集中在哪一段。",
+      possible(
+        "请求到达更集中，等待时间改变。",
+        "同负载下处理时间接近，变化主要出现在并发高峰。",
+        "到达、开始处理时间和并发数",
+        "queueing delay bursty arrivals",
+        "按突发程度调度请求，比较相同处理能力下的尾延迟。"
+      ),
+      possible(
+        "每个请求的关键步骤开销改变。",
+        "在低并发下仍有差异，耗时集中在同一处理阶段。",
+        "分阶段计时和单次请求的工作量",
+        "critical path analysis service time profiling",
+        "替换或复用占时最多的步骤，保持请求内容和输出要求一致。"
+      )
+    );
+  }
+  if (/核查|复查|核验|抽检|检查|审计|\b(checks?|audit\w*|inspect\w*|reviews?)\b/.test(text) && /决策|错误|遗漏|失误|风险|漏报|\b(decisions?|errors?|miss\w*|risk)\b/.test(text + " " + idea.toLowerCase())) {
+    return propose(
+      "按决策追踪核查覆盖、事实修正和最终动作，区分没有新增信息与有信息却未改变动作。",
+      possible(
+        "额外核查覆盖了重复或与决策无关的事实。",
+        "重复率高，新增核查很少修正影响决策的事实。",
+        "核查对象、共享依赖、事实版本及其对应决策",
+        "redundant information marginal value of inspection",
+        "按新增决策覆盖分配核查额度，合并重复事实。"
+      ),
+      possible(
+        "核查修正了事实，但决策未及时采用新信息。",
+        "关键事实已经更正，最终动作仍依赖旧版本或早于更新。",
+        "核查结果、更新时间、决策时刻及实际引用版本",
+        "decision making delayed information updates",
+        "在决策前优先刷新关键依赖，更新时重算受影响的动作。"
+      )
+    );
+  }
+  if (/随机种子|重复运行|方差|波动|不稳定|\b(seeds?|variance|unstable|fluctuat\w*|replicates?)\b/.test(text)) {
+    return propose(
+      "按相同输入对齐已有重复记录，分开计算同一输入内部和不同输入之间的波动。",
+      possible(
+        "过程本身对初始状态敏感。",
+        "固定输入后，结果仍随初始化而变化。",
+        "同一输入的种子、初始化和输出记录",
+        "variance decomposition random initialization",
+        "控制初始状态或采用多次估计的均值，计入额外开销。"
+      ),
+      possible(
+        "各批次纳入的对象难度不同。",
+        "按同一难度分层并固定比例后，波动缩小。",
+        "批次清单、难度分层和逐项结果",
+        "stratified sampling case mix variability",
+        "按难度分层分配样本，沿用总体权重报告结果。"
+      )
+    );
+  }
+  if (/删[除去]|去掉|取消|消融|移除|关闭|加[入上]|新增|替换|\b(remov\w*|ablat\w*|replac\w*|disabl\w*|add(?:ed|ing)?)\b/.test(text)) {
+    return propose(
+      "在相同输入和资源条件下，比较受改动直接影响的对象与未经过该步骤的对象。",
+      possible(
+        "该步骤改变了下游实际接收的信息。",
+        "差异集中在中间输出发生变化的对象上。",
+        "改动前后的逐项中间输出、调用记录和最终结果",
+        "component ablation mediation analysis",
+        "保留产生有效差异的变换，旁路对结果无贡献的部分。"
+      ),
+      possible(
+        "改动同时改变了其他步骤能用的资源。",
+        "中间输出相同的对象也会变化，按总开销对齐后差异减弱。",
+        "各步骤的工作量、资源分配及未受改动对象的结果",
+        "resource matched ablation confounding",
+        "保留原流程，只重分配受限资源，对照相同总开销下的效果。"
+      )
+    );
+  }
+  const grouped = /分组|子群|长尾|头部|尾部|少数|多数|类别|宏平均|微平均|\b(rare|common|head|tail|macro|micro|subgroups?|cohorts?)\b|\bmr@\d+/.test(text);
+  if (grouped || conditional && !ranking.test(text)) {
+    return propose(
+      "固定各组权重并按相同对象或起始条件配对，比较组内差异与汇总差异。",
+      possible(
+        "条件改变了同一对象的响应。",
+        "按原比例重算后，差异仍集中在特定条件内。",
+        "同一对象在不同条件下的配对记录、分组结果",
+        "effect modification subgroup interaction",
+        "只在受影响条件下切换处理规则，保留其他条件的原策略。"
+      ),
+      possible(
+        "比较组的样本构成或汇总权重不同。",
+        "各组内部差异较小，统一权重后总体差异缩小或逆转。",
+        "各组分母、缺失样本和指标的聚合公式",
+        "Simpson paradox composition effect standardization",
+        "对齐抽样框并按目标总体加权，保留各组单独结果。"
+      )
+    );
+  }
+  if (ranking.test(text) || /\bk\s*(?:=|从|\d)|候选数量/.test(text) && ranking.test(idea.toLowerCase())) {
+    return propose(
+      "把漏掉的目标按“从未进入候选”和“已进入但排在截断位之后”分开计数。",
+      possible(
+        "候选生成限制了可命中的目标。",
+        "即使把池内正确项排到最前，仍有目标无法命中。",
+        "截断前的候选清单、目标标注和池内覆盖率",
+        "candidate generation oracle recall coverage",
+        "调整候选来源与去重规则，固定最终名额比较覆盖率。"
+      ),
+      possible(
+        "候选已覆盖目标，但打分使正确项被截断。",
+        "正确项常在截断位之后，池内理想排序能恢复这些命中。",
+        "完整名次、正确项得分和截断位置",
+        "ranking cutoff error reranking recall",
+        "固定同一候选池，替换排序目标或重排规则。"
+      )
+    );
+  }
+  if (/平台|饱和|阈值|突变|临界|不再|不变|持平|翻倍|\b(plateau\w*|saturat\w*|threshold|unchanged|flat|doubled)\b/.test(text)) {
+    return propose(
+      "把原始连续读数、有效输入和汇总结果放在同一尺度上，查找变化在哪一步消失或出现。",
+      possible(
+        "真实响应在某个输入区间受到限制。",
+        "有效输入仍在变化，原始响应曲线已出现拐点或平台。",
+        "不同输入水平下的未截断读数和约束占用情况",
+        "saturation response curve limiting factor",
+        "按响应区间分配投入，改动实际限制响应的环节。"
+      ),
+      possible(
+        "记录或汇总过程压缩了响应范围。",
+        "原始响应连续变化，取整、裁剪或分箱后才出现平台或跳变。",
+        "原始记录、记录精度和汇总规则",
+        "measurement ceiling effect quantization bias",
+        "保留连续量并报告分布，同时沿用原口径作对照。"
+      )
+    );
+  }
+  return propose(
+    "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。",
+    possible(
+      "被研究过程本身改变了单个对象的响应。",
+      "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+      "对象标识、输入条件、关键步骤前后的原始读数",
+      "paired observations within subject change",
+      "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+    ),
+    possible(
+      "测量方式或统计口径改变了报告值。",
+      "原始读数相近，差异只在换算或汇总后出现。",
+      "测量版本、单位、分母与原始值到报告值的换算过程",
+      "measurement invariance calibration bias",
+      "固定校准与统计口径，保留原始值以分离测量偏差。"
+    )
+  );
+}
+function analyzeInquiry(observations, hypotheses, sources) {
+  const issues = /* @__PURE__ */ new Set();
+  const next = [];
+  function ids2(rows3, kind) {
+    const unique = /* @__PURE__ */ new Set();
+    const duplicate = /* @__PURE__ */ new Set();
+    for (const { id } of rows3) {
+      if (!id?.trim()) issues.add(kind + "缺少编号。");
+      else if (unique.has(id)) duplicate.add(id);
+      else unique.add(id);
+    }
+    for (const id of duplicate) {
+      issues.add(kind + "编号重复，无法唯一引用 " + id + "。");
+      unique.delete(id);
+    }
+    return unique;
+  }
+  const known = ids2(observations, "观察");
+  const identifiable = ids2(hypotheses, "假设");
+  const rows2 = hypotheses.map((h2) => {
+    const judgments2 = /* @__PURE__ */ new Map();
+    for (const link of h2.links ?? []) {
+      const id = link.observation_id;
+      if (!known.has(id)) {
+        issues.add(h2.id + " 无法定位观察 " + id + "。");
+        continue;
+      }
+      const entries = judgments2.get(id) ?? /* @__PURE__ */ new Set();
+      if (!Object.hasOwn(relations, link.relation) || !link.reason?.trim()) {
+        issues.add(h2.id + " 对 " + id + " 的判断或理由不完整。");
+        entries.add("unresolved");
+      } else entries.add(link.relation);
+      judgments2.set(id, entries);
+    }
+    const byRelation = { support: [], refute: [], neutral: [], unresolved: [] };
+    for (const id of known) {
+      const entries = judgments2.get(id);
+      if (entries && entries.size > 1) issues.add(h2.id + " 对 " + id + " 的判断互相矛盾，保留原始记录并待核对。");
+      const relation = entries?.size === 1 ? [...entries][0] : "unresolved";
+      byRelation[relation].push(id);
+    }
+    const { support, refute } = byRelation;
+    if (refute.length) {
+      issues.add(h2.id + (support.length ? " 获 " + support.join("、") + " 支持，但受到 " : " 受到 ") + refute.join("、") + " 反驳。");
+      next.push("核对 " + h2.id + " 在 " + refute.join("、") + " 上的失效条件，保留反例或缩小解释范围。");
+    }
+    if (!h2.explanation?.trim() || !h2.prediction?.trim() || !h2.change?.trim()) {
+      issues.add(h2.id + " 尚缺解释、可区分的预测或对应改法。");
+    }
+    return { ...h2, ...byRelation, unexplained: [...known].filter((id) => !support.includes(id)) };
+  });
+  const usable = rows2.filter((row) => identifiable.has(row.id) && row.explanation?.trim());
+  let contrastFound = false;
+  const observed = observations.map((o2) => {
+    const missing_refs = (o2.evidence_refs ?? []).filter((ref) => !sources.has(ref));
+    if (missing_refs.length) issues.add(o2.id + " 找不到来源 " + missing_refs.join("、") + "。");
+    const supporting = usable.filter((h2) => h2.support.includes(o2.id)).map((h2) => h2.id);
+    const opposing = usable.filter((h2) => h2.refute.includes(o2.id)).map((h2) => h2.id);
+    if (supporting.length && opposing.length) {
+      contrastFound = true;
+      next.unshift("优先复核 " + o2.id + " 的原始记录与适用条件，区分 " + supporting.join("、") + "（支持）和 " + opposing.join("、") + "（反驳）。");
+    }
+    return { ...o2, missing_refs, unexplained: !supporting.length };
+  });
+  const open = observed.filter((o2) => o2.unexplained).map((o2) => o2.id);
+  if (usable.length && open.length) next.push(open.join("、") + " 尚无假设能解释，检查遗漏条件或寻找其他机制。");
+  if (usable.length <= 1 && (observed.length || usable.length)) {
+    next.push("从已有记录寻找不同机制，对照它们在同一条件下的不同预测。");
+  } else if (!contrastFound && usable.length > 1) {
+    const predictions = usable.filter((h2) => h2.prediction?.trim());
+    const a2 = predictions[0];
+    const b2 = predictions.find((h2) => h2.prediction.trim() !== a2?.prediction.trim());
+    next.unshift(a2 && b2 ? "在同一条件下查找能区分 " + a2.id + " 和 " + b2.id + " 预测的记录，避免仅凭支持条数取舍。" : "当前预测无法区分机制，找出使各假设预期不同的条件或观测量。");
+  }
+  return { observations: observed, hypotheses: rows2, issues: [...issues], next };
+}
+function inquiryBrief(idea, observations, hypotheses, sources) {
+  if (!observations.length && !hypotheses.length) return [];
+  const report = analyzeInquiry(observations, hypotheses, sources);
+  const lines = ["", "## 观察与竞争假设", ""];
+  for (const o2 of report.observations) {
+    const refs2 = o2.evidence_refs?.length ? "来源 " + o2.evidence_refs.join("、") : "未附来源";
+    lines.push("- " + o2.id + "　" + o2.text + "（" + refs2 + "）");
+    if (!report.hypotheses.some((h2) => h2.links?.some((link) => link.observation_id === o2.id))) {
+      const hint = investigate(idea, o2.text);
+      if (hint.hypotheses.length) lines.push("  - 待检验　" + hint.hypotheses.map((h2) => h2.explanation).join(" "));
+      lines.push("  - 区分方向　" + hint.distinguish);
+    }
+  }
+  for (const h2 of report.hypotheses) {
+    lines.push("", "**" + h2.id + "（假设）**　" + h2.explanation);
+    if (h2.prediction) lines.push("- 预测　" + h2.prediction);
+    if (h2.change) lines.push("- 对应改法　" + h2.change);
+    for (const link of h2.links ?? []) {
+      lines.push("- " + link.observation_id + " " + (relations[link.relation] ?? "待判") + "　" + link.reason);
+    }
+    if (h2.unexplained.length) lines.push("- 尚未解释　" + h2.unexplained.join("、"));
+  }
+  if (report.issues.length || report.next.length) lines.push(
+    "",
+    "**待核对与区分方向**",
+    "",
+    ...[...report.issues, ...report.next].map((item) => "- " + item)
+  );
+  return lines;
+}
+
+// src/core/assessment.ts
 var weights = { structure: 25, technique: 25, mapping: 20, feasibility: 15, evidence: 5 };
 function emptyTransfer() {
   return {
@@ -50900,6 +51364,8 @@ var defined = (s2) => !!s2?.trim();
 var rated = (n2) => typeof n2 === "number" && Number.isInteger(n2) && n2 >= 0 && n2 <= 5;
 function assess(paths, id, research = readJson(paths.research), sources = snapshotsById(evidenceRecords(paths.root, id))) {
   const draft = research.innovation;
+  const sourceIds = new Set([...sources.keys()].map(String));
+  const inquiry = analyzeInquiry(draft?.observations ?? [], draft?.hypotheses ?? [], sourceIds);
   const papers = (draft?.readings ?? []).map((note) => {
     const source = object(sources.get(note.fetch_event_id)?.payload);
     const ref = { title: note.title, id: note.fetch_event_id };
@@ -50916,6 +51382,11 @@ function assess(paths, id, research = readJson(paths.research), sources = snapsh
     ].every(defined)) {
       return { ...ref, transfer: null, status: "待核对全文和映射" };
     }
+    try {
+      snapshotBytes(paths.root, sources.get(note.fetch_event_id));
+    } catch {
+      return { ...ref, transfer: null, status: "全文快照缺失或已变更" };
+    }
     let transfer = 0;
     for (const key of Object.keys(weights)) {
       const rating = check.ratings?.[key];
@@ -50927,46 +51398,77 @@ function assess(paths, id, research = readJson(paths.research), sources = snapsh
   });
   const complete = new Set(papers.filter((p) => p.transfer !== null).map((p) => p.id));
   const transferable = new Set(papers.filter((p) => p.status === "已评估").map((p) => p.id));
-  const history = /* @__PURE__ */ new Map();
+  const lookup2 = lookupRuns(paths, id);
+  const titles = new Map(papers.map((p) => [p.id, p.title]));
   const candidates = (draft?.candidates ?? []).filter((c2) => defined(c2.name)).map((c2) => {
-    const pending = (status) => ({ name: c2.name, innovation: null, status });
-    if (!c2.source_refs?.length || !c2.source_refs.every((ref) => transferable.has(ref))) {
+    const hypotheses = (c2.hypothesis_ids ?? []).map((key) => {
+      const links = inquiry.hypotheses.filter((h2) => h2.id === key);
+      return { id: key, status: links.length !== 1 ? "假设编号缺失或重复" : links[0].refute.length ? "存在反例" : links[0].support.length ? "有支持记录" : "待解释" };
+    });
+    let matrix;
+    if (c2.claims?.length) {
+      try {
+        matrix = assessClaims(planClaims(c2, lookup2), complete, titles);
+      } catch (error) {
+        return { name: c2.name, hypotheses, matrix: void 0, eligible: false, innovation: null, status: error instanceof Error ? error.message : String(error) };
+      }
+    }
+    const canTransfer = !!c2.source_refs?.length && c2.source_refs.every((ref) => transferable.has(ref));
+    const detail = { name: c2.name, matrix, hypotheses, eligible: !!matrix?.ready && (canTransfer || matrix.reuse && !c2.source_refs?.length) };
+    const pending = (status) => ({ ...detail, innovation: null, status });
+    if (matrix && !matrix.ready) return pending(matrix.pending_queries.length ? "待补查受影响的创新点" : "待逐项核对原文及剩余差异");
+    if (matrix?.reuse) return { ...detail, innovation: 0, status: "所列贡献已覆盖，建议复用" };
+    if (!canTransfer) {
       return pending("待确认融合来源的可迁移性");
     }
-    const rows2 = [...new Map((c2.recheck ?? []).filter((row) => defined(row.query)).map((row) => [row.query, row])).values()];
+    const revision = c2.revision;
+    const canRate = revision && [revision.closest, revision.overlap, revision.delta, revision.decision, c2.experiment].every(defined) && rated(revision.increment);
+    if (matrix) {
+      if (!canRate) return pending("已逐项对照，未给出完整的整体评价");
+      return {
+        ...detail,
+        innovation: 2 * revision.increment,
+        status: "本轮差异评估",
+        runs: [...new Set(matrix.rows.flatMap((r2) => r2.comparisons.map((m2) => m2.run_id)))]
+      };
+    }
+    const rows2 = [...new Map((c2.recheck ?? []).filter((row) => defined(row.query)).map((row) => [queryKey(row.query), row])).values()];
     if (!rows2.length) return pending("待检索融合后的机制");
     const runs = /* @__PURE__ */ new Set();
     let hasComparison = false;
     for (const row of rows2) {
       if (!row.run_id || !/^[0-9a-f-]{36}$/i.test(row.run_id) || !defined(row.finding)) return pending("待二次检索或判读");
-      if (!history.has(row.run_id)) {
-        const record = readJsonIfExists(path6.join(paths.directory, "literature", row.run_id + ".json"));
-        history.set(row.run_id, record && { candidate: record.candidate, change: record.change, searches: record.searches });
-      }
-      const run = history.get(row.run_id);
-      const result = run?.searches.find((search) => search.query === row.query);
+      const run = lookup2(row.run_id);
+      const result = run?.searches.find((search) => queryKey(search.query) === queryKey(row.query) && search.prior !== false);
       if (run?.candidate !== c2.name || run.change !== c2.change || !result || result.error) return pending("待补查当前方案");
-      if (result.hits > 0 && row.evidence_refs?.length) hasComparison = true;
+      if (result.hits > 0 && row.evidence_refs?.length) {
+        if (result.prior === void 0 || run.articles?.some((a2) => row.evidence_refs.includes(a2.note_id) && a2.prior_queries?.some((q2) => queryKey(q2) === queryKey(row.query)))) hasComparison = true;
+      }
       runs.add(row.run_id);
     }
     const references = rows2.flatMap((row) => row.evidence_refs ?? []);
-    const revision = c2.revision;
-    if (!hasComparison || !references.every((ref) => complete.has(ref)) || !revision || ![revision.closest, revision.overlap, revision.delta, revision.decision, c2.experiment].every(defined) || !rated(revision.increment)) return pending("待精读近邻、说明差异及对照实验");
-    return { name: c2.name, innovation: 2 * revision.increment, status: "本轮差异评估", runs: [...runs] };
+    if (!hasComparison || !references.every((ref) => complete.has(ref)) || !canRate) return pending("待精读近邻、说明差异及对照实验");
+    return { ...detail, eligible: true, innovation: 2 * revision.increment, status: "本轮差异评估", runs: [...runs] };
   });
-  return { papers, candidates };
+  return { papers, candidates, inquiry };
 }
 
 // src/core/brief.ts
 function eligible(candidate) {
-  return (candidate.option === "recommended" || candidate.option === "alternative") && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every((value) => value?.trim()) && !(candidate.recheck ?? []).some((row) => row.query?.trim() && !row.finding?.trim());
+  return (candidate.option === "recommended" || candidate.option === "alternative") && [candidate.name, candidate.best_for, candidate.change, candidate.tradeoff].every((value2) => value2?.trim()) && (!!candidate.claims?.length || !(candidate.recheck ?? []).some((row) => row.query?.trim() && !row.finding?.trim()));
 }
 function choices(draft, ready) {
   const options = (draft.candidates ?? []).filter(eligible).filter((c2) => ready.has(c2.name)).sort((a2, b2) => Number(b2.option === "recommended") - Number(a2.option === "recommended"));
   const lines = [];
-  if (draft.recommendation || !options.length) lines.push("", "## 建议", "", draft.recommendation || "尚未选定方案。");
+  const stale = draft.candidates.some((c2) => c2.option === "recommended" && c2.name && !options.some((option) => option === c2));
+  if (draft.recommendation || !options.length) lines.push(
+    "",
+    stale ? "## 原建议（待核对）" : "## 建议",
+    "",
+    draft.recommendation || "尚未选定方案。"
+  );
   if (!options.length) return lines;
-  const cell = (value) => value.trim().replace(/\s*\r?\n\s*/g, " ").replaceAll("|", "\\|");
+  const cell = (value2) => value2.trim().replace(/\s*\r?\n\s*/g, " ").replaceAll("|", "\\|");
   lines.push(
     "",
     "## 可选方向",
@@ -50988,9 +51490,9 @@ function designBrief(paths, id) {
   const draft = research.innovation;
   const sources = snapshotsById(evidenceRecords(paths.root, id));
   const evaluation = assess(paths, id, research, sources);
-  const ready = new Set(evaluation.candidates.filter((c2) => c2.innovation !== null).map((c2) => c2.name));
+  const ready = new Set(evaluation.candidates.filter((c2) => c2.eligible).map((c2) => c2.name));
   for (const item of draft?.candidates ?? []) {
-    if (!item.source_refs?.length && item.revision?.increment == null) ready.add(item.name);
+    if (!item.claims?.length && !item.source_refs?.length && item.revision?.increment == null) ready.add(item.name);
   }
   const cite = (refs2 = []) => refs2.map((ref) => {
     const source = object(sources.get(ref)?.payload);
@@ -50998,6 +51500,12 @@ function designBrief(paths, id) {
   }).join("、");
   const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || ""];
   if (draft) lines.push(...choices(draft, ready));
+  if (draft) lines.push(...inquiryBrief(
+    draft.idea,
+    draft.observations ?? [],
+    draft.hypotheses ?? [],
+    new Set([...sources.keys()].map(String))
+  ));
   lines.push("", "## 已有方案与可改进之处");
   for (const work of research.prior_work ?? []) {
     lines.push(
@@ -51047,7 +51555,7 @@ function designBrief(paths, id) {
     const model = draft.model;
     if (model && Object.values(model).some(Boolean)) {
       lines.push("", "## 建模与可检验性", "", model.feasibility);
-      for (const [label, value] of [
+      for (const [label, value2] of [
         ["变量", model.variables],
         ["目标", model.objective],
         ["约束", model.constraints],
@@ -51055,7 +51563,7 @@ function designBrief(paths, id) {
         ["参数估计", model.calibration],
         ["验证", model.validation]
       ]) {
-        if (value) lines.push("- " + label + "　" + value);
+        if (value2) lines.push("- " + label + "　" + value2);
       }
     }
     lines.push("", "## 跨领域借鉴");
@@ -51080,19 +51588,25 @@ function designBrief(paths, id) {
         "- 改动　" + candidate.change,
         "- 代价　" + candidate.tradeoff
       );
-      for (const row of candidate.recheck ?? []) {
+      const score = evaluation.candidates.find((row) => row.name === candidate.name);
+      if (score.hypotheses.length) lines.push("- 对应假设　" + score.hypotheses.map((h2) => h2.id + "（" + h2.status + "）").join("、"));
+      if (score.matrix) lines.push(...claimBrief(score.matrix, cite), "");
+      if (!candidate.claims?.length) for (const row of candidate.recheck ?? []) {
         if (row.query) lines.push("- 补查「" + row.query + "」　" + (row.finding || (row.run_id ? "已检索，待判读" : "待查")) + " " + cite(row.evidence_refs));
       }
       const revision = candidate.revision;
       if (candidate.source_refs?.length) lines.push("- 融合来源　" + cite(candidate.source_refs));
-      if (revision?.closest) lines.push(
-        "- 最接近的先例　" + revision.closest,
-        "- 已有部分　" + revision.overlap,
-        "- 剩余改进　" + revision.delta
-      );
-      if (revision?.decision) lines.push("- 取舍　" + revision.decision);
-      if (candidate.source_refs?.length || revision?.increment != null) {
-        const score = evaluation.candidates.find((row) => row.name === candidate.name);
+      if (candidate.claims?.length && !score.eligible && (revision?.closest || revision?.decision)) {
+        lines.push("- 原方案的对照和取舍待核对，见 research.json 中的 revision。");
+      } else if (!score.matrix?.reuse) {
+        if (revision?.closest) lines.push(
+          "- 最接近的先例　" + revision.closest,
+          "- 已有部分　" + revision.overlap,
+          "- 剩余改进　" + revision.delta
+        );
+        if (revision?.decision) lines.push("- 取舍　" + revision.decision);
+      }
+      if (candidate.claims?.length || candidate.source_refs?.length || revision?.increment != null) {
         lines.push("- 创新增量　" + (score.innovation === null ? score.status : score.innovation + "/10（限本轮对照，未证明首创）"));
       }
       lines.push("- 对照实验　" + (candidate.experiment || "待设计"));
@@ -51101,294 +51615,71 @@ function designBrief(paths, id) {
   return lines.join("\n").replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
-// src/core/screen.ts
-var methods = [
-  "policy gradient|policy gradients|reinforce algorithm|score function estimator|self critical sequence training|SCST|策略梯度|自批评序列训练",
-  "Rao Blackwellization|Rao Blackwell|Rao Blackwellized|marginalization|marginalisation|marginalizing|marginalize|marginalise|边缘化|条件期望",
-  "variance reduction|reduce variance|reduce the variance|control variate|control variates|方差缩减|降低方差|控制变量",
-  "counterfactual baseline|counterfactual critic|counterfactual advantage|credit assignment|反事实基线|信用分配",
-  "relationship proposal|relation proposal|relationship proposals|relation proposals|relation pruning|关系提议|关系筛选|关系候选",
-  "message passing|graph convolution|graph convolutional|graph neural network|消息传递|图卷积|图神经网络",
-  "greedy algorithm|greedy algorithms|greedy optimization|greedy selection|lazy greedy|贪心算法|贪心选择",
-  "stratified sampling|stratified random sampling|分层抽样",
-  "dynamic programming|Bellman recursion|动态规划",
-  "Bayesian inference|Bayesian updating|Bayesian estimation|贝叶斯推断|贝叶斯估计",
-  "parameter estimation|parameter identification|system identification|参数估计|参数辨识",
-  "finite element|finite elements|有限元",
-  "change point detection|change point analysis|change detection|变点检测",
-  "discrete event simulation|离散事件仿真",
-  "finite size scaling|有限尺寸标度",
-  "experimental design|design of experiments|实验设计",
-  "memory invalidation|cache invalidation|记忆失效|缓存失效"
-];
-var structures = [
-  "sampling without replacement|without replacement|Plackett Luce|Gumbel top k|无放回|不放回",
-  "conditional expectation|conditional independence|conditionally independent|law of total variance|条件期望|条件独立|全方差",
-  "discrete distribution|discrete distributions|discrete random variable|discrete random variables|categorical distribution|离散分布|离散随机变量",
-  "submodularity|submodular|diminishing returns|次模|边际递减",
-  "maximum coverage|max coverage|probabilistic coverage|coverage function|set cover|最大覆盖|概率覆盖|集合覆盖|重复覆盖",
-  "directed graph|directed graphs|directed edges|ordered pairs|subject object pairs|有向图|有向边|有序对",
-  "Markov decision process|Markov decision processes|MDP|POMDP|马尔可夫决策",
-  "value of information|information gain|expected utility|信息价值|信息增益|期望效用",
-  "knapsack|cardinality constraint|cardinality constrained|背包问题|基数约束",
-  "queueing model|queuing model|queueing theory|queueing network|排队论|排队模型",
-  "transitive closure|graph reachability|传递闭包|可达性",
-  "diffusion equation|heat equation|heat conduction|扩散方程|热传导",
-  "percolation|critical threshold|phase transition|渗流|临界阈值|相变",
-  "inverse problem|inverse problems|identifiability|反问题|参数反演|可辨识",
-  "energy release rate|fracture toughness|stress intensity factor|能量释放率|断裂韧度|应力强度因子"
-];
-function normalized(text) {
-  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-function contains(text, alias) {
-  return new RegExp("\\p{Script=Han}", "u").test(alias) ? text.includes(alias) : (" " + text + " ").includes(" " + alias + " ");
-}
-function groups(hints, available, explicit = []) {
-  const group = (entry) => [...new Set(entry.split("|").map(normalized).filter(Boolean))];
-  const inferred = available.map(group).filter((aliases) => aliases.some((term) => hints.some((hint) => contains(hint, term))));
-  return [...inferred, ...explicit.map(group).filter((row) => row.length)];
-}
-var active = /\b(we (?:use|propose|derive|apply|develop|introduce|present|design|formulate|model|adapt|estimate|leverage)|our (?:approach|framework|method|model)|based on|using|via|by applying|we show|we prove)\b|提出|采用|引入|利用|推导|构建|证明/;
-var contrast = /\b(compared (?:with|to)|unlike|instead of|without using|rather than|prior work|existing methods|previous work|we do not use)\b|不同于|不采用|未使用|已有工作|此前工作/;
-function makeScreen(hints, profile = {}) {
-  const text = hints.map(normalized);
-  const technical = groups(text, methods, profile.methods);
-  const mathematical = groups(text, structures, profile.structures);
-  const profileUsed = { methods: technical, structures: mathematical };
-  function evaluate(abstract) {
-    const sentences = (abstract ?? "").split(/(?<=[.!?。！？;；])\s*|\n+/u).map((sentence) => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter((row) => row.lower);
-    function matches(concepts) {
-      const signals = [];
-      for (const aliases of concepts) {
-        let match;
-        for (const { sentence, lower } of sentences) {
-          const phrase = aliases.find((word) => contains(lower, word));
-          if (!phrase) continue;
-          const points = contrast.test(lower) ? 0 : active.test(lower) ? 25 : 12.5;
-          if (!match || points > match.points) match = { concept: aliases[0], phrase, sentence, points };
-        }
-        if (match) signals.push(match);
-      }
-      return signals;
-    }
-    const method = matches(technical);
-    const structure = matches(mathematical);
-    const strongest = (signals) => Math.max(0, ...signals.map((s2) => s2.points));
-    const score = strongest(method) + strongest(structure);
-    return {
-      method,
-      structure,
-      score: score || null,
-      status: score ? "abstract_signal" : abstract ? "needs_review" : "missing_abstract"
-    };
-  }
-  return { profile: profileUsed, evaluate };
-}
-
-// src/core/search.ts
-function restoreAbstract(index) {
-  if (!index) return;
-  const words = /* @__PURE__ */ new Map();
-  for (const [word, positions] of Object.entries(index)) {
-    if (!Array.isArray(positions)) continue;
-    for (const position of positions) if (Number.isSafeInteger(position) && position >= 0) words.set(position, word);
-  }
-  return [...words].sort(([a2], [b2]) => a2 - b2).map(([, word]) => word).join(" ") || void 0;
-}
-function fulltextUrls(row) {
-  const best = row.best_oa_location;
-  const locations = (Array.isArray(row.locations) ? row.locations : []).filter((location) => location?.is_oa);
-  if (best && best.is_oa !== false) locations.unshift(best);
-  const pdfs = locations.map((location) => location.pdf_url);
-  const pages = [
-    row.open_access?.is_oa !== false ? row.open_access?.oa_url : void 0,
-    ...locations.map((location) => location.landing_page_url)
-  ];
-  const arxiv = /* @__PURE__ */ new Set();
-  const other = /* @__PURE__ */ new Set();
-  for (const address of [row.ids?.arxiv, row.doi, ...pdfs, ...pages]) {
-    if (typeof address !== "string") continue;
-    const match = address.match(/^(?:https?:\/\/(?:www\.|export\.)?arxiv\.org\/(?:abs|html|pdf)\/|(?:https?:\/\/doi\.org\/)?10\.48550\/arxiv\.)(\d{4}\.\d{4,5}|[a-z.-]+\/\d{7})(v\d+)?(?:\.pdf)?(?:[?#].*)?$/i);
-    if (match) {
-      const id = match[1] + (match[2] ?? "");
-      arxiv.add("https://arxiv.org/html/" + id);
-      arxiv.add("https://arxiv.org/pdf/" + id);
-      continue;
-    }
-    const url = URL.parse(address);
-    if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || ["doi.org", "dx.doi.org"].includes(url.hostname)) continue;
-    if (pdfs.includes(address) || /(?:\.pdf$|\/(?:pdf|full|fulltext)(?:\/|$))/i.test(url.pathname) || url.hostname === "pmc.ncbi.nlm.nih.gov" && url.pathname.startsWith("/articles/")) other.add(url.href);
-  }
-  return [...arxiv, ...other];
-}
-async function collect(batch, limit, request) {
-  const pageSize = Math.min(limit, 100);
-  const url = new URL("https://api.openalex.org/works");
-  url.searchParams.set("search", batch.query);
-  url.searchParams.set("per_page", String(pageSize));
-  url.searchParams.set("select", "id,title,doi,publication_year,abstract_inverted_index,ids,open_access,best_oa_location,locations");
-  for (let offset = 0; offset < limit; offset += pageSize) {
-    url.searchParams.set("page", String(1 + offset / pageSize));
-    const response = await request(url.href, { signal: AbortSignal.timeout(2e4) });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const data = await response.json();
-    if (!Array.isArray(data?.results)) throw new Error("OpenAlex 响应缺少结果列表");
-    const rows2 = data.results.slice(0, Math.min(pageSize, limit - offset));
-    for (const [i2, row] of rows2.entries()) {
-      if (typeof row?.title !== "string" || !row.title.trim() || typeof row.id !== "string" || !row.id.trim()) continue;
-      const work = {
-        title: row.title.trim(),
-        url: row.id.trim(),
-        year: typeof row.publication_year === "number" && Number.isInteger(row.publication_year) ? row.publication_year : null,
-        ...typeof row.doi === "string" && row.doi.trim() ? { doi: row.doi.trim() } : {}
-      };
-      batch.hits.push({
-        work,
-        rank: offset + i2 + 1,
-        query: batch.query,
-        abstract: restoreAbstract(row.abstract_inverted_index),
-        fulltext_urls: fulltextUrls(row)
-      });
-    }
-    if (rows2.length < pageSize || (data.meta?.count ?? Infinity) <= offset + pageSize) break;
-  }
-}
-function longTitleKey(title) {
-  const key = normalized2(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
-  const letters = key.match(/[\p{L}\p{N}]/gu) ?? [];
-  const han = key.match(new RegExp("\\p{Script=Han}", "gu")) ?? [];
-  if (han.length >= 14 || letters.length >= 28 && key.split(" ").length >= 4) return key;
-}
-function groupWorks(hits) {
-  const doiById = /* @__PURE__ */ new Map();
-  for (const { work } of hits) {
-    if (work.doi) doiById.set(work.url, work.doi.toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, ""));
-  }
-  const groups2 = /* @__PURE__ */ new Map();
-  for (const hit of hits) {
-    const key = doiById.get(hit.work.url) ?? hit.work.url;
-    if (!groups2.has(key)) groups2.set(key, []);
-    groups2.get(key).push(hit);
-  }
-  const titles = /* @__PURE__ */ new Map();
-  for (const [id, group] of groups2) {
-    const title = longTitleKey(group[0].work.title);
-    const key = title ? "title:" + title : id;
-    const previous = titles.get(key);
-    if (previous) previous.push(...group);
-    else titles.set(key, group);
-  }
-  return [...titles.values()];
-}
-function normalized2(text) {
-  return text.normalize("NFKC").toLowerCase();
-}
-function terms(query) {
-  const words = normalized2(query).match(/[\p{L}\p{N}]+/gu) ?? [];
-  return [...new Set(words.filter((term) => !/^(?:the|a|an|in|of|to|for|on|and|or|not|with)$/.test(term)))];
-}
-function containsTerm(text) {
-  const lower = normalized2(text);
-  const words = new Set(lower.match(/[\p{L}\p{N}]+/gu));
-  return (term) => new RegExp("\\p{Script=Han}", "u").test(term) ? lower.includes(term) : words.has(term);
-}
-function shortlistWorks(groups2, batches, top, screen) {
-  const termsByQuery = new Map(batches.map(({ query }) => [query, terms(query)]));
-  const queues = new Map(batches.map(({ query }) => [query, []]));
-  const unverified = [];
-  for (const group of groups2) {
-    const { work, abstract } = group.find((hit) => hit.abstract) ?? group[0];
-    const signals = screen.evaluate(abstract);
-    const best = group.reduce((a2, b2) => a2.rank <= b2.rank ? a2 : b2);
-    const words = termsByQuery.get(best.query);
-    const inTitle = containsTerm(work.title);
-    const inAbstract = containsTerm(abstract ?? "");
-    const urls = [...new Set(group.flatMap((hit) => hit.fulltext_urls))];
-    const arxiv = (url) => Number(url.startsWith("https://arxiv.org/"));
-    const ranked = {
-      ...work,
-      doi: work.doi ?? group.find((h2) => h2.work.url === work.url && h2.work.doi)?.work.doi,
-      ...abstract ? { abstract } : {},
-      fulltext_urls: urls.sort((a2, b2) => arxiv(b2) - arxiv(a2)),
-      queries: [...new Set(group.map((hit) => hit.query))],
-      score: signals.score,
-      signals,
-      best_query: best.query,
-      best_rank: best.rank,
-      query_terms: words,
-      title_terms: words.filter(inTitle),
-      matched_terms: words.filter((word) => inTitle(word) || inAbstract(word))
-    };
-    if (ranked.score === null) unverified.push(ranked);
-    else for (const hit of group) queues.get(hit.query).push({ work: ranked, rank: hit.rank });
-  }
-  const order = (a2, b2) => (b2.work.score ?? 0) - (a2.work.score ?? 0) || a2.rank - b2.rank;
-  const cursors = [...queues.values()].map((queue) => queue.sort(order).values());
-  const selected = /* @__PURE__ */ new Set();
-  while (selected.size < top) {
-    const round = cursors.flatMap((queue) => {
-      for (let next = queue.next(); !next.done; next = queue.next()) {
-        if (!selected.has(next.value.work)) return [next.value];
-      }
-      return [];
-    });
-    if (!round.length) break;
-    for (const { work } of round.sort(order)) selected.add(work);
-  }
-  return [...selected, ...unverified.sort((a2, b2) => a2.best_rank - b2.best_rank)].slice(0, top);
-}
-async function searchWorks(queries, request = fetch, options = {}) {
-  const { limit = 50, top = 8 } = options;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error("--limit 需要 1–500 的整数");
-  if (!Number.isInteger(top) || top < 1 || top > 50) throw new Error("--top 需要 1–50 的整数");
-  const seen = /* @__PURE__ */ new Set();
-  const batches = [];
-  for (const raw of queries) {
-    const query = raw.trim().replace(/\s+/g, " ");
-    const key = normalized2(query);
-    if (!query || seen.has(key)) continue;
-    seen.add(key);
-    batches.push({ query, hits: [] });
-  }
-  if (!batches.length) throw new Error("至少需要一个非空检索词");
-  const queue = batches.values();
-  async function worker() {
-    for (const batch of queue) {
-      try {
-        await collect(batch, limit, request);
-      } catch (error) {
-        batch.error = error instanceof Error ? error.message : String(error);
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(3, batches.length) }, worker));
-  const hits = batches.flatMap((batch) => batch.hits);
-  const groups2 = groupWorks(hits);
-  const screen = makeScreen([options.idea ?? "", ...batches.map((row) => row.query)], options);
-  const shortlist = shortlistWorks(groups2, batches, top, screen);
-  const results = batches.map(({ hits: rows2, ...batch }) => ({
-    ...batch,
-    works: rows2.map((hit) => hit.abstract ? { ...hit.work, abstract: hit.abstract } : hit.work)
-  }));
-  const failed = results.filter((row) => row.error !== void 0).length;
-  const stats = {
-    queries: results.length,
-    successful_queries: results.length - failed,
-    failed_queries: failed,
-    retrieved: hits.length,
-    unique: groups2.length,
-    duplicates: hits.length - groups2.length,
-    shortlisted: shortlist.length
-  };
-  return { provider: "OpenAlex", screening: screen.profile, results, shortlist, stats };
-}
-
 // src/core/directions.ts
-function suggestDirections(idea) {
+function selectStrategies(text, directions, investigations, budget) {
+  const result = [];
+  function add(name, reason, action) {
+    result.push({ name, reason, action });
+  }
+  const observation = investigations.find((row) => row.hypotheses.length);
+  const direction = directions[0];
+  const assumption = text.match(/独立同分布|条件独立|相互独立|独立性|独立假设|假设|线性|可加|已知参数|固定阈值|静态环境|完全可观测|同质|平稳|\b(iid|i\.i\.d|independen\w*|assum\w*|linearity|linear|additive|stationar\w*|fixed threshold|fully observable)\b/)?.[0];
+  if (assumption) {
+    const action = /独立|可加|independen|iid|i\.i\.d|additive/.test(assumption) ? "允许对象之间共享信息或相互影响，比较联合估计与逐项估计在关联强弱不同的子集上的误差。" : "把这一前提改为随条件变化的量，推导原模型何时可恢复，再用现有反例确定失效边界。";
+    add("放松假设", "考察结论对「" + assumption + "」这一前提的依赖。", action);
+  }
+  const conflict = /权衡|冲突|折中|取舍|代理指标|目标错位|问题重构|兼顾|同时降低|代价|准确率.{0,10}延迟|\b(trade ?offs?|conflicting|proxy (?:metric|objective)|multi objective|reformulat\w*)\b/.test(text) || investigations.some((row) => /提升|提高|上升|增加|↑|gain|higher|increas/.test(row.observation.toLowerCase()) && /下降|降低|减少|下滑|↓|drop|lower|decreas/.test(row.observation.toLowerCase()));
+  if (conflict) add(
+    "问题重构",
+    "局部指标与最终目标可能给出不同排序。",
+    "把最终任务的可测收益作为目标，保留用户给出的成本约束。在相同资源下比较收益，同时列出受损指标。"
+  );
+  const mechanism = text.match(/机制替换|瓶颈|排序|重排|筛选|调度|分配|路由|采样|打分|匹配|检索|模块|算法替换|\b(bottleneck|mechanism|rank\w*|schedul\w*|routing|sampling|scoring|matching|retrieval|module)\b/)?.[0];
+  if (mechanism) add(
+    "机制替换",
+    "可以考察与「" + mechanism + "」相关的步骤。",
+    observation ? "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。" : direction ? "保持输入、预算和评价口径，比较当前规则与下列替代机制。" + direction.model : "固定该环节的输入和下游接口，以直接优化最终指标的规则替换当前代理规则，对比逐项决策差异。"
+  );
+  if (observation || /反例|失效|漏检|失败|失灵|例外|退化|\b(counterexamples?|fail\w*|regression|edge cases?)\b/.test(text)) {
+    add(
+      "反例驱动",
+      observation ? "已有观察可以区分机制的适用范围。" : "问题涉及规则可能失效的情形。",
+      observation?.distinguish ?? "从失败记录中找到最相近的成功对象，逐项对齐条件，保留足以推翻原解释的最小差异。"
+    );
+  }
+  if (/冗余|复杂度|简化|删减|精简|轻量|去掉|去除|消融|移除|重复计算|压缩模型|额外开销|\b(redundan\w*|simplif\w*|remove|removing|ablat\w*|overhead|prun\w*|lightweight)\b/.test(text)) {
+    add(
+      "删减简化",
+      "需要判断哪些步骤的贡献值得其开销。",
+      "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+    );
+  }
+  if (/理论|机理|为什么|为何|解释|规律|推导|拟合|收敛|相变|守恒|方差|\b(theor\w*|explain\w*|why|convergence|deriv\w*|variance|phase transition)\b/.test(text)) {
+    add(
+      "理论解释",
+      "需要导出能被观察证伪的关系。",
+      (direction?.model ?? "写清输入、中间量和输出之间的关系。") + "推导改变一个条件后可观测量的方向与适用范围，列出与推导冲突的结果。"
+    );
+  }
+  if (budget || /上界|极限|天花板|瓶颈|饱和|平台期|边际递减|\b(upper bound|oracle|ceiling|bottleneck|saturat\w*|plateau|diminishing returns)\b/.test(text)) {
+    const action = /召回|排序|检索|候选池|\b(recall|ranking|retrieval)\b/.test(text) ? "在同一候选池和名额下，用已有标注把可命中目标排到最前，分开报告池内排序余量和池外遗漏。" : budget ? "在同一预算下放松一项可行性约束，求最大收益的乐观界，并和当前可行解比较剩余空间。" : "把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。";
+    add("上界分析", "约束或平台现象提示可改进空间可能受限。", action);
+  }
+  if (direction) add("跨域迁移", direction.domain + "　" + direction.reason, direction.mapping + direction.limits);
+  if (/互补|协同|耦合|交互作用|组合创新|组合方法|联合优化|多阶段|多模块|融合|串联|\b(complement\w*|synerg\w*|interaction|hybrid|fusion|combin\w*|multi stage|joint optimization)\b/.test(text)) {
+    add(
+      "组合创新",
+      "候选机制可能互补，也可能重复解决同一问题。",
+      "标出前一机制留下的错误及后一机制能修正的部分。按同等总开销比较基线、单用各机制和联合方案，区分独立收益与交互收益。"
+    );
+  }
+  return result;
+}
+function suggestDirections(idea, observations = []) {
   idea = idea.trim();
   if (!idea) throw new Error("请提供非空的选题描述");
-  const text = idea.normalize("NFKC").toLowerCase().replace(/[-_\s]+/g, " ");
+  const investigations = observations.map((o2) => o2.trim()).filter(Boolean).map((o2) => investigate(idea, o2));
+  const text = [idea, ...investigations.map((o2) => o2.observation)].join("。").normalize("NFKC").toLowerCase().replace(/[-_\s]+/g, " ");
   const budget = /预算|限额|上限|至多|最多|只能|资源有限|\b(budget(s|ed)?|capacity|at most|up to|limited to|only (\w+ )?\d+|top \d+)\b/.test(text);
   const selection = /选择|挑选|抽取|筛选|选取|组合|分配|\b(select\w*|choos\w*|pick\w*|subset\w*|allocat\w*)\b/.test(text);
   const audit = /核查|核验|抽查|抽检|检查|审计|复核|复查|抽样|记忆维护|\b(audit\w*|checks?|rechecks?|checking|inspect\w*|review\w*|sampl\w*|verify|verification|memory maintenance)\b/.test(text);
@@ -51506,12 +51797,13 @@ function suggestDirections(idea) {
     limits: "需要测量服务时长和到达突发性。长期到达率超过处理能力时，单改队列顺序无法消除积压。",
     queries: ["queueing theory waiting time distribution", "discrete event simulation queue scheduling"]
   });
-  const questions = directions.length ? [] : [
+  const questions = directions.length || investigations.some((row) => row.hypotheses.length) ? [] : [
     "可以选择、改变或连续观测哪些对象？它们之间有什么关系？",
     "希望改进哪个可测指标，当前基线是多少？",
     "有哪些硬约束，可用什么数据验证变化？"
   ];
-  return { idea, directions: directions.slice(0, 3), questions };
+  const strategies = selectStrategies(text, directions, investigations, budget);
+  return { idea, directions: directions.slice(0, 3), questions, strategies, investigations };
 }
 
 // src/core/study.ts
@@ -51667,7 +51959,8 @@ function recoverProposal(paths, id) {
   writeJson(paths.state, state);
   return state;
 }
-function createProposal(project, kind, idea) {
+function createProposal(project, kind, idea, observations = []) {
+  if (observations.length && !idea?.trim()) throw new Error("--observation 需要 --idea");
   const id = uuid();
   const paths = proposalPaths(project.root, id);
   const state = {
@@ -51688,8 +51981,10 @@ function createProposal(project, kind, idea) {
     ...idea && { innovation: {
       idea,
       goal: "",
-      screening: { methods: [], structures: [] },
+      screening: { methods: [], structures: [], goals: [], constraints: [] },
       readings: [],
+      observations: observations.map((text, i2) => ({ id: "O" + (i2 + 1), text, evidence_refs: [] })),
+      hypotheses: [],
       model: { feasibility: "", variables: "", objective: "", constraints: "", assumptions: "", calibration: "", validation: "" },
       transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
       candidates: [{
@@ -51700,6 +51995,8 @@ function createProposal(project, kind, idea) {
         baseline: "",
         change: "",
         tradeoff: "",
+        claims: [],
+        hypothesis_ids: [],
         recheck: [{ query: "", finding: "", evidence_refs: [] }],
         revision: { closest: "", overlap: "", delta: "", decision: "", increment: null },
         experiment: ""
@@ -51775,7 +52072,598 @@ function reopenProposal(paths, state, reason) {
   return next;
 }
 
+// src/core/screen.ts
+var methods = [
+  "policy gradient|policy gradients|reinforce algorithm|score function estimator|self critical sequence training|SCST|策略梯度|自批评序列训练",
+  "Rao Blackwellization|Rao Blackwell|Rao Blackwellized|marginalization|marginalisation|marginalizing|marginalize|marginalise|边缘化|条件期望",
+  "variance reduction|reduce variance|reduce the variance|control variate|control variates|方差缩减|降低方差|控制变量",
+  "counterfactual baseline|counterfactual critic|counterfactual advantage|credit assignment|反事实基线|信用分配",
+  "relationship proposal|relation proposal|relationship proposals|relation proposals|relation pruning|关系提议|关系筛选|关系候选",
+  "message passing|graph convolution|graph convolutional|graph neural network|消息传递|图卷积|图神经网络",
+  "greedy algorithm|greedy algorithms|greedy optimization|greedy selection|lazy greedy|贪心算法|贪心选择",
+  "stratified sampling|stratified random sampling|分层抽样",
+  "dynamic programming|Bellman recursion|动态规划",
+  "Bayesian inference|Bayesian updating|Bayesian estimation|贝叶斯推断|贝叶斯估计",
+  "parameter estimation|parameter identification|system identification|参数估计|参数辨识",
+  "finite element|finite elements|有限元",
+  "change point detection|change point analysis|change detection|变点检测",
+  "discrete event simulation|离散事件仿真",
+  "finite size scaling|有限尺寸标度",
+  "experimental design|design of experiments|实验设计",
+  "memory invalidation|cache invalidation|记忆失效|缓存失效"
+];
+var structures = [
+  "sampling without replacement|without replacement|Plackett Luce|Gumbel top k|无放回|不放回",
+  "conditional expectation|conditional independence|conditionally independent|law of total variance|条件期望|条件独立|全方差",
+  "discrete distribution|discrete distributions|discrete random variable|discrete random variables|categorical distribution|离散分布|离散随机变量",
+  "submodularity|submodular|diminishing returns|次模|边际递减",
+  "maximum coverage|max coverage|probabilistic coverage|coverage function|set cover|最大覆盖|概率覆盖|集合覆盖|重复覆盖",
+  "directed graph|directed graphs|directed edges|ordered pairs|subject object pairs|有向图|有向边|有序对",
+  "Markov decision process|Markov decision processes|MDP|POMDP|马尔可夫决策",
+  "value of information|information gain|expected utility|信息价值|信息增益|期望效用",
+  "knapsack|cardinality constraint|cardinality constrained|背包问题|基数约束",
+  "queueing model|queuing model|queueing theory|queueing network|排队论|排队模型",
+  "transitive closure|graph reachability|传递闭包|可达性",
+  "diffusion equation|heat equation|heat conduction|扩散方程|热传导",
+  "percolation|critical threshold|phase transition|渗流|临界阈值|相变",
+  "inverse problem|inverse problems|identifiability|反问题|参数反演|可辨识",
+  "energy release rate|fracture toughness|stress intensity factor|能量释放率|断裂韧度|应力强度因子"
+];
+function normalized(text) {
+  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function contains(text, alias) {
+  return new RegExp("\\p{Script=Han}", "u").test(alias) ? text.includes(alias) : (" " + text + " ").includes(" " + alias + " ");
+}
+function groups(hints, available, explicit = []) {
+  const group = (entry) => [...new Set(entry.split("|").map(normalized).filter(Boolean))];
+  const inferred = available.map(group).filter((aliases) => aliases.some((term) => hints.some((hint) => contains(hint, term))));
+  return [...inferred, ...explicit.map(group).filter((row) => row.length)];
+}
+var active = /\b(we (?:use|propose|derive|apply|develop|introduce|present|design|formulate|model|adapt|estimate|leverage)|our (?:approach|framework|method|model)|based on|using|via|by applying|we show|we prove)\b|提出|采用|引入|利用|推导|构建|证明/;
+var contrast2 = /\b(compared (?:with|to)|unlike|instead of|without using|rather than|prior work|existing methods|previous work|we do not use)\b|不同于|不采用|未使用|已有工作|此前工作/;
+var negative = /\b(not|cannot|never|fails? to|without (?!replacement\b)|no (?:fixed |budget |resource )?constraints?)\b|不满足|不考虑|不适用|无法|不能|未能|不使用|未采用/;
+function abstractMatches(abstract, analogy = false) {
+  const sentences = (abstract ?? "").split(/(?<=[.!?。！？;；])\s*|\n+/u).map((sentence) => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter((row) => row.lower);
+  return (concepts, allTerms = false) => {
+    const signals = [];
+    for (const aliases of concepts) {
+      let match;
+      for (const { sentence, lower } of sentences) {
+        const phrase = allTerms ? aliases.every((word) => contains(lower, word)) && aliases.join(" ") : aliases.find((word) => contains(lower, word));
+        if (!phrase) continue;
+        const points = contrast2.test(lower) || analogy && negative.test(lower) ? 0 : active.test(lower) ? 25 : 12.5;
+        if (!match || points > match.points) match = { concept: allTerms ? phrase : aliases[0], phrase, sentence, points };
+      }
+      if (match) signals.push(match);
+    }
+    return signals;
+  };
+}
+function makeScreen(hints, profile = {}) {
+  const text = hints.map(normalized);
+  const technical = groups(text, methods, profile.methods);
+  const mathematical = groups(text, structures, profile.structures);
+  const goals = groups([], [], profile.goals);
+  const constraints = groups([], [], profile.constraints);
+  const profileUsed = { methods: technical, structures: mathematical, goals, constraints };
+  function evaluate(abstract) {
+    const matches = abstractMatches(abstract);
+    const method = matches(technical);
+    const structure = matches(mathematical);
+    const strongest = (signals) => Math.max(0, ...signals.map((s2) => s2.points));
+    const score = strongest(method) + strongest(structure);
+    return {
+      method,
+      structure,
+      score: score || null,
+      status: score ? "abstract_signal" : abstract ? "needs_review" : "missing_abstract"
+    };
+  }
+  const baseline = new Set(technical.flat());
+  const vocabulary = groups([], [], methods);
+  const other = vocabulary.filter((aliases) => !aliases.some((term) => baseline.has(term)));
+  function analogy(abstract, queryTerms) {
+    const matches = abstractMatches(abstract, true);
+    const goal = goals.length ? matches(goals) : matches(queryTerms, true);
+    const constraint = matches(constraints);
+    const positive = (s2) => s2.points > 0;
+    const goalSentences = new Set(goal.filter(positive).map((s2) => s2.sentence));
+    const targetTerms = /* @__PURE__ */ new Set([...goals.flat(), ...constraints.flat(), ...goal.map((s2) => s2.phrase)]);
+    const named = (s2) => s2.points === 25 && !targetTerms.has(s2.phrase);
+    const known = matches(technical).filter(named);
+    const different = matches(other).filter(named);
+    const mechanism = [...different, ...known];
+    const unverified_constraints = constraints.map((group) => group[0]).filter((name) => !constraint.some((s2) => s2.concept === name && positive(s2)));
+    const status = !abstract ? "missing_abstract" : !goalSentences.size || constraint.some((s2) => !positive(s2)) ? "needs_review" : "goal_signal";
+    return {
+      goal,
+      constraint,
+      mechanism,
+      unverified_constraints,
+      status,
+      goal_source: goals.length ? "profile" : "query",
+      comparison: !baseline.size || !mechanism.length ? "unknown" : different.length ? "other_method" : "shared_method",
+      same_sentence: mechanism.some((s2) => goalSentences.has(s2.sentence))
+    };
+  }
+  return { profile: profileUsed, evaluate, analogy };
+}
+
+// src/core/search.ts
+function restoreAbstract(index) {
+  if (!index) return;
+  const words = /* @__PURE__ */ new Map();
+  for (const [word, positions] of Object.entries(index)) {
+    if (!Array.isArray(positions)) continue;
+    for (const position of positions) if (Number.isSafeInteger(position) && position >= 0) words.set(position, word);
+  }
+  return [...words].sort(([a2], [b2]) => a2 - b2).map(([, word]) => word).join(" ") || void 0;
+}
+function fulltextUrls(row) {
+  const best = row.best_oa_location;
+  const locations = (Array.isArray(row.locations) ? row.locations : []).filter((location) => location?.is_oa);
+  if (best && best.is_oa !== false) locations.unshift(best);
+  const pdfs = locations.map((location) => location.pdf_url);
+  const pages = [
+    row.open_access?.is_oa !== false ? row.open_access?.oa_url : void 0,
+    ...locations.map((location) => location.landing_page_url)
+  ];
+  const arxiv = /* @__PURE__ */ new Set();
+  const other = /* @__PURE__ */ new Set();
+  for (const address of [row.ids?.arxiv, row.doi, ...pdfs, ...pages]) {
+    if (typeof address !== "string") continue;
+    const match = address.match(/^(?:https?:\/\/(?:www\.|export\.)?arxiv\.org\/(?:abs|html|pdf)\/|(?:https?:\/\/doi\.org\/)?10\.48550\/arxiv\.)(\d{4}\.\d{4,5}|[a-z.-]+\/\d{7})(v\d+)?(?:\.pdf)?(?:[?#].*)?$/i);
+    if (match) {
+      const id = match[1] + (match[2] ?? "");
+      arxiv.add("https://arxiv.org/html/" + id);
+      arxiv.add("https://arxiv.org/pdf/" + id);
+      continue;
+    }
+    const url = URL.parse(address);
+    if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || ["doi.org", "dx.doi.org"].includes(url.hostname)) continue;
+    if (pdfs.includes(address) || /(?:\.pdf$|\/(?:pdf|full|fulltext)(?:\/|$))/i.test(url.pathname) || url.hostname === "pmc.ncbi.nlm.nih.gov" && url.pathname.startsWith("/articles/")) other.add(url.href);
+  }
+  return [...arxiv, ...other];
+}
+function workId(address) {
+  return typeof address === "string" && address.match(/^(?:https?:\/\/openalex\.org\/)?(W\d+)$/i)?.[1]?.toUpperCase() || "";
+}
+async function collect(batch, limit, request, references = false, filter) {
+  const pageSize = Math.min(limit, 100);
+  const url = new URL("https://api.openalex.org/works");
+  if (filter) url.searchParams.set("filter", filter);
+  else url.searchParams.set("search", batch.query);
+  url.searchParams.set("per_page", String(pageSize));
+  url.searchParams.set("select", "id,title,doi,publication_year,abstract_inverted_index,ids,open_access,best_oa_location,locations" + (references ? ",referenced_works" : ""));
+  for (let offset = 0; offset < limit; offset += pageSize) {
+    url.searchParams.set("page", String(1 + offset / pageSize));
+    const response = await request(url.href, { signal: AbortSignal.timeout(2e4) });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data?.results)) throw new Error("OpenAlex 响应缺少结果列表");
+    const rows2 = data.results.slice(0, Math.min(pageSize, limit - offset));
+    for (const [i2, row] of rows2.entries()) {
+      if (typeof row?.title !== "string" || !row.title.trim() || typeof row.id !== "string" || !row.id.trim()) continue;
+      const work = {
+        title: row.title.trim(),
+        url: row.id.trim(),
+        year: typeof row.publication_year === "number" && Number.isInteger(row.publication_year) ? row.publication_year : null,
+        ...typeof row.doi === "string" && row.doi.trim() ? { doi: row.doi.trim() } : {}
+      };
+      batch.hits.push({
+        work,
+        rank: offset + i2 + 1,
+        query: batch.query,
+        ...references && Array.isArray(row.referenced_works) && { references: row.referenced_works.map(workId).filter(Boolean) },
+        abstract: restoreAbstract(row.abstract_inverted_index),
+        fulltext_urls: fulltextUrls(row)
+      });
+    }
+    if (rows2.length < pageSize || (data.meta?.count ?? Infinity) <= offset + pageSize) break;
+  }
+}
+function longTitleKey(title) {
+  const key = normalized2(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
+  const letters = key.match(/[\p{L}\p{N}]/gu) ?? [];
+  const han = key.match(new RegExp("\\p{Script=Han}", "gu")) ?? [];
+  if (han.length >= 14 || letters.length >= 28 && key.split(" ").length >= 4) return key;
+}
+function groupWorks(hits) {
+  const doiById = /* @__PURE__ */ new Map();
+  for (const { work } of hits) {
+    if (work.doi) doiById.set(work.url, work.doi.toLowerCase().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/, ""));
+  }
+  const groups2 = /* @__PURE__ */ new Map();
+  for (const hit of hits) {
+    const key = doiById.get(hit.work.url) ?? hit.work.url;
+    if (!groups2.has(key)) groups2.set(key, []);
+    groups2.get(key).push(hit);
+  }
+  const titles = /* @__PURE__ */ new Map();
+  for (const [id, group] of groups2) {
+    const title = longTitleKey(group[0].work.title);
+    const key = title ? "title:" + title : id;
+    const previous = titles.get(key);
+    if (previous) previous.push(...group);
+    else titles.set(key, group);
+  }
+  return [...titles.values()];
+}
+function normalized2(text) {
+  return text.normalize("NFKC").toLowerCase();
+}
+function terms(query) {
+  const words = normalized2(query).match(/[\p{L}\p{N}]+/gu) ?? [];
+  return [...new Set(words.filter((term) => !/^(?:the|a|an|in|of|to|for|on|and|or|not|with)$/.test(term)))];
+}
+function containsTerm(text) {
+  const lower = normalized2(text);
+  const words = new Set(lower.match(/[\p{L}\p{N}]+/gu));
+  return (term) => new RegExp("\\p{Script=Han}", "u").test(term) ? lower.includes(term) : words.has(term);
+}
+var routes = ["prior", "analogy"];
+function* rotate(queues, selected, compare) {
+  while (true) {
+    const round = [];
+    for (const queue of queues.values()) {
+      let best;
+      for (const entry of queue) {
+        if (!selected.has(entry.work) && (!best || compare(entry, best) < 0)) best = entry;
+      }
+      if (best) round.push(best);
+    }
+    if (!round.length) return;
+    for (const { work } of round.sort(compare)) if (!selected.has(work)) yield work;
+  }
+}
+function shortlistWorks(groups2, queries, top, screen) {
+  const termsByQuery = new Map([...queries.prior, ...queries.analogy].map((query) => [query, terms(query)]));
+  const queue = (route) => new Map(queries[route].map((query) => [query, []]));
+  const prior = queue("prior");
+  const inspiration = queue("analogy");
+  const pending = { prior: [], analogy: [] };
+  for (const group of groups2) {
+    const { work, abstract } = group.find((hit) => hit.abstract) ?? group[0];
+    const signals = screen.evaluate(abstract);
+    const direct = group.filter((hit) => !hit.paths);
+    const citation_paths = group.flatMap((hit) => hit.paths ?? []);
+    const ranks = /* @__PURE__ */ new Map();
+    for (const hit of group) {
+      for (const query of hit.paths?.flatMap((p) => p.queries) ?? [hit.query]) {
+        ranks.set(query, Math.min(ranks.get(query) ?? Infinity, hit.rank));
+      }
+    }
+    const origins = [...ranks.keys()];
+    const route_queries = { prior: origins.filter((q2) => prior.has(q2)), analogy: origins.filter((q2) => inspiration.has(q2)) };
+    const analogy = route_queries.analogy.length ? screen.analogy(abstract, route_queries.analogy.map((q2) => termsByQuery.get(q2))) : void 0;
+    const priorMatch = route_queries.prior.length > 0 && signals.score !== null;
+    const analogyMatch = analogy?.status === "goal_signal";
+    const best = (direct.length ? direct : group).reduce((a2, b2) => a2.rank <= b2.rank ? a2 : b2);
+    const best_query = best.paths?.[0]?.queries[0] ?? best.query;
+    const words = termsByQuery.get(best_query);
+    const inTitle = containsTerm(work.title);
+    const inAbstract = containsTerm(abstract ?? "");
+    const urls = [...new Set(group.flatMap((hit) => hit.fulltext_urls))];
+    const arxiv = (url) => Number(url.startsWith("https://arxiv.org/"));
+    const ranked = {
+      ...work,
+      doi: work.doi ?? group.find((h2) => h2.work.url === work.url && h2.work.doi)?.work.doi,
+      ...abstract ? { abstract } : {},
+      fulltext_urls: urls.sort((a2, b2) => arxiv(b2) - arxiv(a2)),
+      routes: routes.filter((r2) => route_queries[r2].length),
+      route_queries,
+      queries: origins,
+      direct_queries: [...new Set(direct.map((hit) => hit.query))],
+      citation_paths,
+      auto_read: priorMatch || analogyMatch,
+      ...analogy && { analogy },
+      score: signals.score,
+      signals,
+      best_query,
+      best_rank: best.rank,
+      query_terms: words,
+      title_terms: words.filter(inTitle),
+      matched_terms: words.filter((word) => inTitle(word) || inAbstract(word))
+    };
+    if (priorMatch) for (const q2 of route_queries.prior) prior.get(q2).push({ work: ranked, rank: ranks.get(q2) });
+    if (analogyMatch) for (const q2 of route_queries.analogy) inspiration.get(q2).push({ work: ranked, rank: ranks.get(q2) });
+    if (!ranked.auto_read) for (const route of ranked.routes) pending[route].push({ work: ranked, rank: best.rank });
+  }
+  const selected = /* @__PURE__ */ new Set();
+  const seenMethods = /* @__PURE__ */ new Set();
+  const unseen = (item) => Number(item.mechanism.some((s2) => !seenMethods.has(s2.concept)));
+  const compareAnalogy = (a2, b2) => {
+    const x2 = a2.work.analogy, y2 = b2.work.analogy;
+    return x2.unverified_constraints.length - y2.unverified_constraints.length || Number(y2.same_sentence) - Number(x2.same_sentence) || Number(y2.comparison === "other_method") - Number(x2.comparison === "other_method") || unseen(y2) - unseen(x2) || a2.rank - b2.rank;
+  };
+  const comparePrior = (a2, b2) => b2.work.score - a2.work.score || a2.rank - b2.rank;
+  function interleave(cursors) {
+    while (selected.size < top) {
+      const before = selected.size;
+      for (const cursor of cursors) {
+        let next = cursor.next();
+        while (!next.done && selected.has(next.value)) next = cursor.next();
+        if (next.done) continue;
+        selected.add(next.value);
+        for (const signal of next.value.analogy?.mechanism ?? []) seenMethods.add(signal.concept);
+        if (selected.size >= top) break;
+      }
+      if (selected.size === before) break;
+    }
+  }
+  interleave([rotate(prior, selected, comparePrior), rotate(inspiration, selected, compareAnalogy)]);
+  interleave(routes.map((route) => pending[route].sort((a2, b2) => a2.rank - b2.rank).map((item) => item.work).values()));
+  return [...selected];
+}
+var rawWork = (hit) => hit.abstract ? { ...hit.work, abstract: hit.abstract } : hit.work;
+async function oneHop(shortlist, direct, limit, request) {
+  const perDirection = Math.min(100, limit);
+  const seeds = shortlist.map((work) => ({ id: workId(work.url), queries: work.queries })).filter((seed) => seed.id);
+  const references = new Map(seeds.map((seed) => [seed.id, /* @__PURE__ */ new Set()]));
+  for (const hit of direct) {
+    const set = references.get(workId(hit.work.url));
+    if (set) for (const id of hit.references ?? []) set.add(id);
+  }
+  const ids2 = /* @__PURE__ */ new Set();
+  const lists = [...references.values()].map((set) => set.values());
+  while (ids2.size < perDirection && lists.length) {
+    for (let i2 = 0; i2 < lists.length && ids2.size < perDirection; ) {
+      const next = lists[i2].next();
+      if (next.done) lists.splice(i2, 1);
+      else {
+        ids2.add(next.value);
+        i2++;
+      }
+    }
+  }
+  async function expand(direction, filter) {
+    const batch = { query: "", hits: [] };
+    if (filter) {
+      try {
+        await collect(batch, perDirection, request, direction === "citing", filter);
+      } catch (error) {
+        batch.error = error instanceof Error ? error.message : String(error);
+      }
+    }
+    for (const hit of batch.hits) {
+      const id = workId(hit.work.url);
+      const cited = new Set(hit.references);
+      hit.paths = seeds.filter((seed) => direction === "references" ? references.get(seed.id).has(id) : cited.has(seed.id) || seeds.length === 1).map((seed) => ({ seed: seed.id, direction, queries: seed.queries }));
+    }
+    const linked = batch.hits.filter((hit) => hit.paths.length);
+    const report = {
+      direction,
+      filter,
+      works: batch.hits.map((hit) => ({ ...rawWork(hit), citation_paths: hit.paths })),
+      unlinked: batch.hits.length - linked.length,
+      ...batch.error && { error: batch.error },
+      ...!filter && { skipped: seeds.length ? "种子未返回可用的参考文献 ID" : "无有效 OpenAlex 种子" }
+    };
+    return { linked, report };
+  }
+  const batches = await Promise.all([
+    expand("references", ids2.size ? "ids.openalex:" + [...ids2].join("|") : ""),
+    expand("citing", seeds.length ? "cites:" + seeds.map((seed) => seed.id).join("|") : "")
+  ]);
+  return {
+    linked: batches.flatMap((batch) => batch.linked),
+    report: {
+      seeds,
+      limit_per_direction: perDirection,
+      batches: batches.map((batch) => batch.report),
+      limitations: "仅追溯首轮短名单一跳。每方向一页，参考文献按种子轮取。索引可能缺漏，未能关联种子的结果仅供查看。"
+    }
+  };
+}
+async function searchWorks(queries, request = fetch, options = {}) {
+  const { limit = 50, top = 8 } = options;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error("--limit 需要 1–500 的整数");
+  if (!Number.isInteger(top) || top < 1 || top > 50) throw new Error("--top 需要 1–50 的整数");
+  const seen = /* @__PURE__ */ new Map();
+  function register(values) {
+    const result = /* @__PURE__ */ new Set();
+    for (const raw of values) {
+      const query = raw.trim().replace(/\s+/g, " ");
+      if (!query) continue;
+      const key = normalized2(query);
+      if (!seen.has(key)) seen.set(key, { query, hits: [] });
+      result.add(seen.get(key).query);
+    }
+    return [...result];
+  }
+  const route_queries = { prior: register(queries), analogy: register(options.analogyQueries ?? []) };
+  const batches = [...seen.values()];
+  if (!batches.length) throw new Error("至少需要一个非空检索词");
+  const queue = batches.values();
+  async function worker() {
+    for (const batch of queue) {
+      try {
+        await collect(batch, limit, request, options.citations);
+      } catch (error) {
+        batch.error = error instanceof Error ? error.message : String(error);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, batches.length) }, worker));
+  const hits = batches.flatMap((batch) => batch.hits);
+  const screen = makeScreen([options.idea ?? "", ...route_queries.prior], options);
+  let groups2 = groupWorks(hits);
+  let shortlist = shortlistWorks(groups2, route_queries, top, screen);
+  const expansion = options.citations ? await oneHop(shortlist, hits, limit, request) : void 0;
+  if (expansion?.linked.length) {
+    hits.push(...expansion.linked);
+    groups2 = groupWorks(hits);
+    shortlist = shortlistWorks(groups2, route_queries, top, screen);
+  }
+  const results = batches.map(({ hits: rows2, ...batch }) => ({ ...batch, works: rows2.map(rawWork) }));
+  const failed = results.filter((row) => row.error !== void 0).length;
+  const stats = {
+    queries: results.length,
+    successful_queries: results.length - failed,
+    failed_queries: failed,
+    retrieved: hits.length,
+    unique: groups2.length,
+    duplicates: hits.length - groups2.length,
+    shortlisted: shortlist.length
+  };
+  return {
+    provider: "OpenAlex",
+    screening: screen.profile,
+    route_queries,
+    results,
+    shortlist,
+    stats,
+    ...expansion && { citations: expansion.report }
+  };
+}
+
+// src/core/asta.ts
+var endpoint = "https://asta-tools.allen.ai/mcp/v1";
+var protocolVersion = "2025-06-18";
+function object2(value2) {
+  return value2 !== null && typeof value2 === "object" && !Array.isArray(value2);
+}
+var AstaError = class extends Error {
+};
+function diagnostic(error) {
+  if (error instanceof AstaError) return error.message;
+  if (error instanceof Error && error.name === "TimeoutError") return "Asta 请求超时";
+  return error instanceof SyntaxError ? "Asta 返回无效 JSON" : "Asta 请求失败";
+}
+async function readReply(response, id) {
+  if (!response.headers.get("content-type")?.includes("text/event-stream")) return response.json();
+  const reader = response.body?.getReader();
+  if (!reader) throw new AstaError("Asta 缺少事件流");
+  const decoder = new TextDecoder();
+  let pending = "";
+  try {
+    while (true) {
+      const { value: value2, done } = await reader.read();
+      pending += decoder.decode(value2, { stream: !done });
+      const events = pending.split(/\r?\n\r?\n/);
+      pending = done ? "" : events.pop();
+      for (const event of events) {
+        const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trimStart()).join("\n");
+        if (!data) continue;
+        const message = JSON.parse(data);
+        if (object2(message) && message.id === id) return message;
+      }
+      if (done) throw new AstaError("Asta 事件流缺少对应回复");
+    }
+  } finally {
+    await reader.cancel().catch(() => {
+    });
+  }
+}
+function collect2(result, batch, limit) {
+  if (result.isError) throw new AstaError("Asta snippet_search 调用失败");
+  function add(value2) {
+    if (batch.snippets.length >= limit) return;
+    if (Array.isArray(value2)) {
+      for (const row of value2) add(row);
+      return;
+    }
+    if (!object2(value2)) throw new AstaError("Asta 片段格式无效");
+    if ("data" in value2 || "result" in value2) return add(value2.data ?? value2.result);
+    const snippet = object2(value2.snippet) ? value2.snippet : value2;
+    const text = typeof value2.snippet === "string" ? value2.snippet : snippet.text;
+    if (typeof text !== "string" || !text.trim()) throw new AstaError("Asta 响应缺少片段文本");
+    const paper = object2(value2.paper) ? value2.paper : value2;
+    batch.snippets.push(text.trim());
+    batch.metadata.push({
+      ...typeof paper.paperId === "string" && { paper_id: paper.paperId },
+      ...(typeof paper.corpusId === "string" || typeof paper.corpusId === "number") && { corpus_id: String(paper.corpusId) },
+      ...typeof paper.title === "string" && { title: paper.title },
+      ...typeof snippet.snippetKind === "string" && { kind: snippet.snippetKind },
+      ...typeof snippet.section === "string" && { section: snippet.section }
+    });
+  }
+  if (result.structuredContent != null) return add(result.structuredContent);
+  if (!Array.isArray(result.content)) throw new AstaError("Asta 响应缺少结果列表");
+  for (const block2 of result.content) {
+    if (batch.snippets.length >= limit) break;
+    if (block2?.type !== "text" || typeof block2.text !== "string") throw new AstaError("Asta 片段格式无效");
+    add(JSON.parse(block2.text));
+  }
+}
+async function searchSnippets(queries, limit, request = fetch) {
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error("Asta 每式片段上限需要正整数");
+  const batches = queries.map((q2) => q2.trim()).filter(Boolean).map((query) => ({ query, snippets: [], metadata: [] }));
+  if (!batches.length) return [];
+  const headers = new Headers({ accept: "application/json, text/event-stream", "content-type": "application/json" });
+  let nextId = 1;
+  async function send(method, params, id) {
+    const response = await request(endpoint, {
+      method: "POST",
+      headers: new Headers(headers),
+      redirect: "error",
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (!response.ok || id === void 0) {
+      await response.body?.cancel();
+      if (!response.ok) throw new AstaError("HTTP " + response.status);
+      return {};
+    }
+    const session = response.headers.get("mcp-session-id");
+    if (method === "initialize" && session) headers.set("mcp-session-id", session);
+    const reply = await readReply(response, id);
+    if (!object2(reply) || reply.id !== id || reply.error || !object2(reply.result)) throw new AstaError("Asta MCP 回复异常");
+    return reply.result;
+  }
+  async function initialize() {
+    headers.delete("mcp-session-id");
+    headers.delete("mcp-protocol-version");
+    const result = await send("initialize", {
+      protocolVersion,
+      capabilities: {},
+      clientInfo: { name: "proposal-guard", version: "0.8.0" }
+    }, nextId++);
+    if (typeof result.protocolVersion !== "string") throw new AstaError("Asta 初始化缺少协议版本");
+    headers.set("mcp-protocol-version", result.protocolVersion);
+    await send("notifications/initialized", {});
+  }
+  try {
+    const key = process.env.ASTA_API_KEY?.trim();
+    if (key) headers.set("x-api-key", key);
+    await initialize();
+    for (const batch of batches) {
+      const call = () => send("tools/call", { name: "snippet_search", arguments: { query: batch.query, limit } }, nextId++);
+      try {
+        const result = await call().catch(async (error) => {
+          if (!(error instanceof AstaError && error.message === "HTTP 404" && headers.has("mcp-session-id"))) throw error;
+          await initialize();
+          return call();
+        });
+        collect2(result, batch, limit);
+      } catch (error) {
+        batch.error = diagnostic(error);
+      }
+    }
+  } catch (error) {
+    for (const batch of batches) batch.error = diagnostic(error);
+  } finally {
+    if (headers.has("mcp-session-id")) {
+      try {
+        const response = await request(endpoint, { method: "DELETE", headers, redirect: "error", signal: AbortSignal.timeout(3e3) });
+        await response.body?.cancel();
+      } catch {
+      }
+    }
+  }
+  return batches;
+}
+
 // src/core/study.ts
+async function searchLiterature(queries, options) {
+  const report = await searchWorks(queries, fetch, options);
+  const asta = options.asta ? await searchSnippets(
+    report.results.map((row) => row.query),
+    Math.min(options.top ?? 8, options.limit ?? 50)
+  ) : void 0;
+  return { ...report, asta };
+}
 function draftFor(paths, candidate) {
   const research = readJson(paths.research);
   const draft = research.innovation;
@@ -51799,17 +52687,44 @@ async function study(project, proposal, options) {
   if (!Number.isInteger(papers) || papers < 1 || papers > 20 || urls.length > papers) {
     throw new Error("--papers 为 1–20 的整数，且不能少于指定的 URL 数");
   }
-  const queries = options.queries.length || urls.length ? options.queries : design?.recheck.map((row) => row.query).filter(Boolean) ?? [];
-  if (!queries.length && !urls.length) throw new Error("请提供 --query、--url 或候选方案已填写的 recheck 检索式");
-  const report = queries.length ? await searchWorks(queries, fetch, {
+  const plan = design?.claims?.length ? planClaims(design, lookupRuns(paths, id)) : void 0;
+  const explicit = !!(options.queries.length || options.analogyQueries?.length || urls.length);
+  const queries = explicit ? options.queries : plan?.pending ?? design?.recheck.map((row) => row.query).filter(Boolean) ?? [];
+  const search = queries.length || options.analogyQueries?.length;
+  if (!search && !urls.length) {
+    if (plan && plan.entries.every((e2) => e2.checks.length)) {
+      return {
+        skipped: true,
+        proposal_id: id,
+        candidate: options.candidate,
+        research: paths.research,
+        searches: [],
+        articles: [],
+        failures: [],
+        guidance: "当前创新点已有检索记录。用 assess 查看待判读项，需要刷新时显式指定 --query。",
+        record: "",
+        run_id: "",
+        screened: 0,
+        stats: void 0
+      };
+    }
+    throw new Error("请提供 --query、--analogy、--url 或候选的公开检索式");
+  }
+  const report = search ? await searchLiterature(queries, {
     ...options,
     idea: [initial.idea, initial.goal, design?.change].join(" "),
     methods: [...initial.screening?.methods ?? [], ...options.methods ?? []],
-    structures: [...initial.screening?.structures ?? [], ...options.structures ?? []]
+    structures: [...initial.screening?.structures ?? [], ...options.structures ?? []],
+    goals: [...initial.screening?.goals ?? [], ...options.goals ?? []],
+    constraints: [...initial.screening?.constraints ?? [], ...options.constraints ?? []]
   }) : void 0;
   const queue = [
-    ...urls.map((url) => ({ title: "", url, fulltext_urls: paperUrls(url) })),
-    ...(report?.shortlist ?? []).filter((work) => work.score !== null)
+    ...urls.map((url) => {
+      const fulltext_urls = paperUrls(url);
+      const work = report?.shortlist.find((w2) => w2.fulltext_urls.some((link) => fulltext_urls.includes(link)));
+      return { title: work?.title ?? "", url, fulltext_urls, work, via: "url" };
+    }),
+    ...(report?.shortlist ?? []).filter((work) => work.auto_read).map((work) => ({ ...work, via: "search", work }))
   ];
   const failures = [];
   const acquired = [];
@@ -51824,7 +52739,7 @@ async function study(project, proposal, options) {
       try {
         const paper = await fetchPaper(address);
         if (!acquired.some((entry) => entry.paper.evidence.original_sha256 === paper.evidence.original_sha256)) {
-          acquired.push({ paper, title: item.title || paper.title || item.url });
+          acquired.push({ paper, title: item.title || paper.title || item.url, via: item.via, work: item.work });
         }
         for (const other of item.fulltext_urls) tried.add(other);
         success = true;
@@ -51841,8 +52756,8 @@ async function study(project, proposal, options) {
   const record = path8.join(paths.directory, "literature", runId + ".json");
   return withLock(path8.join(paths.directory, "state.lock"), () => {
     const { research, draft, design: candidate } = editable();
-    const readings = draft.readings ??= [];
-    const articles = acquired.map(({ paper, title }) => {
+    const readings2 = draft.readings ??= [];
+    const articles = acquired.map(({ paper, title, via, work }) => {
       const { source } = saveEvidence(project.root, id, paper.evidence);
       const note = {
         title,
@@ -51855,33 +52770,51 @@ async function study(project, proposal, options) {
         transfer: "",
         assessment: emptyTransfer()
       };
-      const previous = readings.find((row) => row.original_sha256 === source.original_sha256);
-      if (!previous) readings.push({ ...note, original_sha256: source.original_sha256 });
+      const previous = readings2.find((row) => row.original_sha256 === source.original_sha256);
+      if (!previous) readings2.push({ ...note, original_sha256: source.original_sha256 });
       return {
         title,
         source,
         note_id: previous?.fetch_event_id ?? source.fetch_event_id,
+        via,
+        work_id: work?.url,
+        prior_queries: work?.route_queries.prior ?? [],
+        analogy_queries: work?.route_queries.analogy ?? [],
+        direct_queries: work?.direct_queries ?? [],
+        citation_paths: work?.citation_paths ?? [],
         file: path8.join(project.root, source.snapshot_path),
         pages: paper.pages,
         sections: paper.sections
       };
     });
-    const searches = report?.results.map(({ query, works, error }) => ({ query, hits: works.length, error })) ?? [];
-    if (candidate) for (const { query, error, hits } of searches) {
-      if (error && !hits) continue;
-      const pending = candidate.recheck.find((row) => row.query === query && !row.run_id && !row.finding);
+    const searches = report?.results.map(({ query, works, error }) => ({
+      query,
+      hits: works.length,
+      error,
+      prior: report.route_queries.prior.includes(query),
+      analogy: report.route_queries.analogy.includes(query),
+      claim_ids: plan?.entries.filter((e2) => e2.checks.some((check) => queryKey(check.query) === queryKey(query) && (explicit || !check.row))).map((e2) => e2.claim.id)
+    })) ?? [];
+    if (candidate) for (const { query, error, hits, prior } of searches) {
+      if (!prior || error && !hits) continue;
+      candidate.recheck ??= [];
+      const pending = candidate.recheck.find((row) => queryKey(row.query) === queryKey(query) && !row.run_id && !row.finding);
       if (pending) pending.run_id = runId;
       else candidate.recheck.push({ query, run_id: runId, finding: "", evidence_refs: [] });
     }
-    const screened = report?.shortlist.filter((work) => work.score !== null).length;
+    const screened = report?.shortlist.filter((work) => work.auto_read).length;
     const summary = {
+      skipped: false,
       proposal_id: id,
       run_id: runId,
       candidate: options.candidate,
       change: design?.change,
       created_at: now(),
       screened,
-      ...screened === 0 && { guidance: "摘要未匹配技术或数学结构。检查 record 里的原始摘要，补充 --method、--structure 同义词或用 --url 指定原文。" },
+      ...screened === 0 && { guidance: "未找到符合自动选读条件的摘要。检查原句，补充目标或方法同义词，或用 --url 指定原文。" },
+      routes: report?.route_queries,
+      asta: report?.asta?.map(({ query, snippets, error }) => ({ query, count: snippets.length, error })),
+      citations: report?.citations?.batches.map(({ direction, works, error }) => ({ direction, count: works.length, error })),
       searches,
       stats: report?.stats,
       articles,
@@ -51889,7 +52822,7 @@ async function study(project, proposal, options) {
       record,
       research: paths.research
     };
-    writeJson(record, { ...summary, report });
+    writeJson(record, { ...summary, signatures: plan?.signatures, report });
     writeJson(paths.research, research);
     return summary;
   });
@@ -51943,17 +52876,17 @@ var command = argv[0] ?? "status";
 function flag(name) {
   const i2 = argv.indexOf(name);
   if (i2 < 0) return void 0;
-  const value = argv[i2 + 1];
-  if (!value || value.startsWith("--")) throw new Error(`${name} 缺少参数`);
-  return value;
+  const value2 = argv[i2 + 1];
+  if (!value2 || value2.startsWith("--")) throw new Error(`${name} 缺少参数`);
+  return value2;
 }
 function hostArg() {
-  const value = flag("--host") ?? "all";
-  if (value === "claude" || value === "codex" || value === "dsh" || value === "antigravity" || value === "all") return value;
-  throw new Error(`unknown host: ${value}`);
+  const value2 = flag("--host") ?? "all";
+  if (value2 === "claude" || value2 === "codex" || value2 === "dsh" || value2 === "antigravity" || value2 === "all") return value2;
+  throw new Error(`unknown host: ${value2}`);
 }
-function print(value) {
-  process.stdout.write(`${JSON.stringify(value, null, 2)}
+function print(value2) {
+  process.stdout.write(`${JSON.stringify(value2, null, 2)}
 `);
 }
 
@@ -52059,12 +52992,13 @@ async function runProposalCommand() {
     throw new Error("独立 Skill 不管理宿主或安装配置，请使用完整版 proposal-guard CLI。");
   }
   if (command === "--help" || command === "help") {
+    const search = "[--query <prior> ...] [--analogy <problem> ...] [--goal <aliases>] [--constraint <aliases>] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8] [--citations] [--asta]";
     print({
       commands: [
-        "start [--idea <problem>] [--kind design|implementation]",
-        "directions --idea <problem>",
-        "search --query <text> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8]",
-        "study --proposal <id> [--query <text> ...] [--method <aliases>] [--structure <aliases>] [--url <paper> ...] [--limit 50] [--top 8] [--papers 3] [--candidate <name>]",
+        "start [--idea <problem> [--observation <text> ...]] [--kind design|implementation]",
+        "directions --idea <problem> [--observation <text> ...]",
+        "search " + search,
+        "study --proposal <id> " + search + " [--url <paper> ...] [--papers 3] [--candidate <name>]",
         "assess",
         "brief",
         "status",
@@ -52087,8 +53021,17 @@ async function runProposalCommand() {
     });
     return;
   }
+  const input = command === "start" || command === "directions" ? parseArgs({ args: argv.slice(1), options: {
+    idea: { type: "string" },
+    observation: { type: "string", multiple: true },
+    kind: { type: "string" },
+    host: { type: "string" },
+    "session-id": { type: "string" }
+  } }).values : {};
+  const observations = input.observation?.map((text) => text.trim()) ?? [];
+  if (observations.some((text) => !text)) throw new Error("--observation 不能为空");
   if (command === "directions") {
-    print(suggestDirections(flag("--idea") ?? ""));
+    print(suggestDirections(input.idea ?? "", observations));
     return;
   }
   if (command === "search" || command === "study") {
@@ -52101,13 +53044,23 @@ async function runProposalCommand() {
       papers: { type: "string" },
       url: { type: "string", multiple: true },
       method: { type: "string", multiple: true },
-      structure: { type: "string", multiple: true }
+      structure: { type: "string", multiple: true },
+      analogy: { type: "string", multiple: true },
+      goal: { type: "string", multiple: true },
+      constraint: { type: "string", multiple: true },
+      citations: { type: "boolean" },
+      asta: { type: "boolean" }
     } });
     const options = {
       limit: Number(values.limit ?? 50),
       top: Number(values.top ?? 8),
       methods: values.method,
-      structures: values.structure
+      structures: values.structure,
+      analogyQueries: values.analogy,
+      goals: values.goal,
+      constraints: values.constraint,
+      citations: values.citations,
+      asta: values.asta
     };
     if (command === "study") {
       const result = await study(projectPaths(process.cwd()), values.proposal, {
@@ -52118,17 +53071,17 @@ async function runProposalCommand() {
         candidate: values.candidate
       });
       print(result);
-      if (!result.articles.length && !result.searches.some((row) => !row.error || row.hits)) process.exitCode = 1;
+      if (!result.skipped && !result.articles.length && !result.searches.some((row) => !row.error || row.hits)) process.exitCode = 1;
     } else {
       if (values.proposal || values.candidate || values.url || values.papers) throw new Error("提案全文检索请用 study");
-      const result = await searchWorks(values.query ?? [], fetch, options);
+      const result = await searchLiterature(values.query ?? [], options);
       print(result);
       if (!result.stats.retrieved && result.results.every((row) => row.error)) process.exitCode = 1;
     }
     return;
   }
   const evidenceArgs = argv.slice(1);
-  const selector = command === "evidence" ? evidenceArgs.findIndex((value, i2) => value === "--proposal" && (i2 === 0 || i2 % 2 === 1)) : -1;
+  const selector = command === "evidence" ? evidenceArgs.findIndex((value2, i2) => value2 === "--proposal" && (i2 === 0 || i2 % 2 === 1)) : -1;
   const selected = command !== "evidence" ? flag("--proposal") : selector < 0 ? void 0 : evidenceArgs[selector + 1];
   if (selector >= 0) {
     if (!selected || selected.startsWith("--")) throw new Error("--proposal 缺少参数");
@@ -52164,18 +53117,18 @@ async function runProposalCommand() {
   const target = command === "start" ? void 0 : getProposal(project, selected);
   withLock(target ? path9.join(target.paths.directory, "state.lock") : lock, () => {
     if (command === "start") {
-      const kind = flag("--kind") ?? "design";
+      const kind = input.kind ?? "design";
       if (kind !== "design" && kind !== "implementation") throw new Error("--kind 必须是 design 或 implementation");
       if (flag("--session-id") && hostArg() === "all") throw new Error("绑定需要 --host <宿主>");
-      const idea = flag("--idea")?.trim();
-      const { paths: paths2, state: state2 } = createProposal(project, kind, idea);
+      const idea = input.idea?.trim();
+      const { paths: paths2, state: state2 } = createProposal(project, kind, idea, observations);
       if (flag("--session-id")) bind(project, state2);
       print({
         state: state2,
         research: paths2.research,
         designs: paths2.designs,
         design: path9.join(paths2.designs, "design.yaml"),
-        ...idea && { guidance: suggestDirections(idea) }
+        ...idea && { guidance: suggestDirections(idea, observations) }
       });
       return;
     }

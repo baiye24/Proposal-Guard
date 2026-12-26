@@ -493,9 +493,10 @@ function rows(value: unknown): Record<string, unknown>[] {
 export function researchEvidenceIds(input: unknown): string[] {
   const research = object(input);
   const innovation = object(research.innovation);
-  const references = [ ...rows(research.gaps), ...rows(innovation.transfers),
+  const references = [ ...rows(research.gaps), ...rows(innovation.transfers), ...rows(innovation.observations),
     ...rows(innovation.candidates).flatMap(candidate => rows(candidate.recheck)) ];
   return [...new Set([
+    ...rows(innovation.candidates).flatMap(c => rows(c.recheck).flatMap(r => rows(r.comparisons).map(item => item.ref))),
     ...rows(innovation.readings).map((item) => item.fetch_event_id),
     ...rows(innovation.candidates).flatMap(item => Array.isArray(item.source_refs) ? item.source_refs : []),
     ...rows(research.prior_work).map((item) => item.fetch_event_id),

@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { designBrief, type Research } from '../core/brief.js';
 import { assess, emptyTransfer } from '../core/assessment.js';
-import { evidenceRecords, snapshotBytes, snapshotsById } from '../core/evidence.js';
+import { evidenceRecords, researchEvidenceIds, snapshotBytes, snapshotsById } from '../core/evidence.js';
 import { extractPaper } from '../core/paper.js';
 import { createProposal } from '../core/proposal.js';
 import { study } from '../core/study.js';
@@ -110,6 +110,111 @@ test('长摘要没有正文章节时记录失败，不写入证据或精读笔�
   assert.match(run.failures[0]!.reason, /摘要|正文/);
   assert.equal(snapshotsById(evidenceRecords(project.root, id)).size, 0);
   assert.deepEqual(research().innovation!.readings, []);
+});
+
+test('查新按组件和组合定位先例，复用笔记，改一个条件仅重查本项及相关组合', async t => {
+  const calls: string[] = [];
+  const { project, paths, id, research } = fixture(t, async input => {
+    const url = new URL(String(input));
+    if (url.hostname !== 'api.openalex.org') return new Response(paper.replace('Graph selection', url.pathname));
+    const q = url.searchParams.get('search')!;
+    calls.push(q);
+    const n = q === 'beta' && calls.filter(item => item === q).length > 1
+      ? 3 : ['alpha', 'beta', 'joint', 'inspiration'].indexOf(q);
+    return Response.json({ results: n < 0 ? [] : [{
+      id: 'W' + n, title: q, abstract_inverted_index: { 'We use a greedy algorithm for coverage.': [0] },
+      best_oa_location: { pdf_url: 'http://localhost/full/' + n },
+    }] });
+  });
+  const initial = research();
+  initial.innovation!.screening = { methods: ['greedy algorithm'], goals: ['coverage'] };
+  const c = initial.innovation!.candidates[0]!;
+  Object.assign(c, { name: '组合', option: 'recommended', best_for: '有限预算', change: '联合选择', tradeoff: '计算量',
+    experiment: '同预算比较覆盖', revision: { closest: 'joint', overlap: '贪心', delta: '条件覆盖', decision: '保留', increment: 3 } });
+  c.claims = [
+    { id: 'A', text: '排序', queries: ['alpha'] },
+    { id: 'B', text: '去重', queries: ['beta'] },
+    { id: 'C', text: '联合选择', queries: ['joint'], depends_on: ['A', 'B'], delta: '条件覆盖' },
+  ];
+  writeJson(paths.research, initial);
+  const opts = { queries: [], urls: [], candidate: c.name, papers: 3 };
+  const inspiration = await study(project, id, { ...opts, analogyQueries: ['inspiration'] });
+  assert.deepEqual(inspiration.articles[0]!.prior_queries, []);
+  assert.deepEqual(research().innovation!.candidates[0]!.recheck, c.recheck);
+  const run = await study(project, id, opts);
+  assert.deepEqual(calls, ['inspiration', 'alpha', 'beta', 'joint']);
+  assert.equal(run.articles.length, 3);
+  const doc = research();
+  const candidate = doc.innovation!.candidates[0]!;
+  for (const note of doc.innovation!.readings!) Object.assign(note, {
+    locator: 'Methods', mechanism: '贪心', assumptions: '固定额度', result: '比较覆盖',
+    limit: '互补', transfer: '选择顺序', assessment: { variables: '目标到集合', boundary: '成本可加',
+      ratings: { structure: 5, technique: 4, mapping: 4, feasibility: 4, evidence: 4 } },
+  });
+  const extra = inspiration.articles[0]!.note_id;
+  candidate.source_refs = [extra];
+  for (const [i, claim] of candidate.claims!.entries()) {
+    const row = candidate.recheck.find(r => r.query === claim.queries[0])!;
+    row.finding = '正文比较';
+    row.comparisons = [{ claim_id: claim.id, ref: run.articles.find(a => a.title === row.query)!.note_id,
+      locator: 'Methods', coverage: i === 2 ? 'partial' : 'full', reason: '核对图约束' }];
+  }
+  const view = () => assess(paths, id, doc).candidates[0]!;
+  assert.equal(view().innovation, 6);
+  assert.equal(view().matrix!.rows[2]!.status, '组件分散已有，组合尚有可测差异');
+  const joint = candidate.recheck.find(r => r.query === 'joint')!.comparisons![0]!;
+  joint.coverage = 'full';
+  assert.equal(view().innovation, 0);
+  assert.equal(view().matrix!.reuse, true);
+  const alpha = candidate.recheck.find(r => r.query === 'alpha')!.comparisons![0]!;
+  alpha.coverage = 'partial';
+  candidate.claims![0]!.delta = '单项差异';
+  assert.deepEqual(view().matrix!.remaining, [{ id: 'A', delta: '单项差异' }]);
+  assert.equal(view().matrix!.reuse, false);
+  alpha.coverage = 'full';
+  joint.coverage = 'partial';
+  const original = joint.ref;
+  joint.ref = extra;
+  assert.equal(view().innovation, null);
+  assert.match(view().matrix!.rows[2]!.comparisons[0]!.issue!, /未对应/);
+  joint.supplement = true;
+  assert.equal(view().innovation, null);
+  joint.ref = original;
+  delete joint.supplement;
+  candidate.source_refs = ['missing'];
+  assert.equal(view().eligible, false);
+  writeJson(paths.research, doc);
+  assert.doesNotMatch(designBrief(paths, id), /\*\*推荐\*\* 组合/);
+  candidate.source_refs = [extra];
+  writeJson(paths.research, doc);
+  assert.match(designBrief(paths, id), /组件分散已有[\s\S]*本式命中[\s\S]*条件覆盖/);
+  assert.equal((await study(project, id, opts)).skipped, true);
+  assert.equal(calls.length, 4);
+  candidate.claims![0]!.conditions = '只允许单次操作';
+  candidate.change = '修改 A 的前提';
+  assert.deepEqual(view().matrix!.pending_queries, ['alpha', 'joint']);
+  assert.equal(view().innovation, null);
+  writeJson(paths.research, doc);
+  const next = await study(project, id, opts);
+  assert.deepEqual(calls.slice(4), ['alpha', 'joint']);
+  assert.equal(next.articles.length, 2);
+  assert.equal(next.articles[0]!.note_id, run.articles.find(a => a.title === next.articles[0]!.title)!.note_id);
+  const updated = assess(paths, id).candidates[0]!.matrix!;
+  assert.equal(updated.rows[1]!.ready, true);
+  assert.deepEqual(updated.rows[2]!.pending, ['joint']);
+  assert.deepEqual(updated.rows[0]!.comparisons, []);
+  const refresh = await study(project, id, { ...opts, queries: ['beta'] });
+  const refreshed = research();
+  const fresh = refreshed.innovation!.candidates[0]!.recheck.at(-1)!;
+  fresh.finding = '本次仅重合一部分';
+  fresh.comparisons = [{ claim_id: 'B', ref: refresh.articles[0]!.note_id, locator: '§2', coverage: 'partial', reason: '条件不同' }];
+  const retained = assess(paths, id, refreshed).candidates[0]!.matrix!.rows[1]!;
+  assert.equal(retained.status, '单篇已覆盖');
+  assert.equal(retained.comparisons.find(m => m.coverage === 'full')?.historical, true);
+  candidate.claims![0]!.depends_on = ['C'];
+  assert.match(view().status, /成环/);
+  assert.deepEqual(researchEvidenceIds({ innovation: { observations: [{ evidence_refs: ['local'] }],
+    candidates: [{ recheck: [{ comparisons: [joint] }] }] } }).sort(), [original, 'local'].sort());
 });
 
 test('二次检索只回填指定候选的成功检索式，保留首轮笔记、记录和其他方案', async t => {

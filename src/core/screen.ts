@@ -1,6 +1,6 @@
 // Abstract screening only. Match a method or mathematical structure in context,
 // never infer that the authors used a technique from the paper title.
-export type Profile = { methods?: string[]; structures?: string[] };
+export type Profile = { methods?: string[]; structures?: string[]; goals?: string[]; constraints?: string[] };
 type Signal = { concept: string; phrase: string; sentence: string; points: number };
 
 const methods = [
@@ -55,29 +55,37 @@ function groups(hints: string[], available: string[], explicit: string[] = []) {
 
 const active = /\b(we (?:use|propose|derive|apply|develop|introduce|present|design|formulate|model|adapt|estimate|leverage)|our (?:approach|framework|method|model)|based on|using|via|by applying|we show|we prove)\b|提出|采用|引入|利用|推导|构建|证明/;
 const contrast = /\b(compared (?:with|to)|unlike|instead of|without using|rather than|prior work|existing methods|previous work|we do not use)\b|不同于|不采用|未使用|已有工作|此前工作/;
+const negative = /\b(not|cannot|never|fails? to|without (?!replacement\b)|no (?:fixed |budget |resource )?constraints?)\b|不满足|不考虑|不适用|无法|不能|未能|不使用|未采用/;
+
+function abstractMatches(abstract?: string, analogy = false) {
+  const sentences = (abstract ?? '').split(/(?<=[.!?。！？;；])\s*|\n+/u)
+    .map(sentence => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter(row => row.lower);
+  return (concepts: string[][], allTerms = false) => {
+    const signals: Signal[] = [];
+    for (const aliases of concepts) {
+      let match: Signal | undefined;
+      for (const { sentence, lower } of sentences) {
+        const phrase = allTerms ? aliases.every(word => contains(lower, word)) && aliases.join(' ')
+          : aliases.find(word => contains(lower, word));
+        if (!phrase) continue;
+        const points = contrast.test(lower) || (analogy && negative.test(lower)) ? 0 : active.test(lower) ? 25 : 12.5;
+        if (!match || points > match.points) match = { concept: allTerms ? phrase : aliases[0]!, phrase, sentence, points };
+      }
+      if (match) signals.push(match);
+    }
+    return signals;
+  };
+}
 
 export function makeScreen(hints: string[], profile: Profile = {}) {
   const text = hints.map(normalized);
   const technical = groups(text, methods, profile.methods);
   const mathematical = groups(text, structures, profile.structures);
-  const profileUsed = { methods: technical, structures: mathematical };
+  const goals = groups([], [], profile.goals);
+  const constraints = groups([], [], profile.constraints);
+  const profileUsed = { methods: technical, structures: mathematical, goals, constraints };
   function evaluate(abstract?: string) {
-    const sentences = (abstract ?? '').split(/(?<=[.!?。！？;；])\s*|\n+/u)
-      .map(sentence => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter(row => row.lower);
-    function matches(concepts: string[][]) {
-      const signals: Signal[] = [];
-      for (const aliases of concepts) {
-        let match: Signal | undefined;
-        for (const { sentence, lower } of sentences) {
-          const phrase = aliases.find(word => contains(lower, word));
-          if (!phrase) continue;
-          const points = contrast.test(lower) ? 0 : active.test(lower) ? 25 : 12.5;
-          if (!match || points > match.points) match = { concept: aliases[0]!, phrase, sentence, points };
-        }
-        if (match) signals.push(match);
-      }
-      return signals;
-    }
+    const matches = abstractMatches(abstract);
     const method = matches(technical);
     const structure = matches(mathematical);
     // Alternative mechanisms are not a checklist. Repetition and longer abstracts earn no extra points.
@@ -86,5 +94,30 @@ export function makeScreen(hints: string[], profile: Profile = {}) {
     return { method, structure, score: score || null,
       status: score ? 'abstract_signal' : abstract ? 'needs_review' : 'missing_abstract' };
   }
-  return { profile: profileUsed, evaluate };
+  // Explore beyond the baseline vocabulary, but only identify a different method
+  // when an affirmative sentence names one. An absent keyword proves nothing.
+  const baseline = new Set(technical.flat());
+  const vocabulary = groups([], [], methods);
+  const other = vocabulary.filter(aliases => !aliases.some(term => baseline.has(term)));
+  function analogy(abstract: string | undefined, queryTerms: string[][]) {
+    const matches = abstractMatches(abstract, true);
+    const goal = goals.length ? matches(goals) : matches(queryTerms, true);
+    const constraint = matches(constraints);
+    const positive = (s: Signal) => s.points > 0;
+    const goalSentences = new Set(goal.filter(positive).map(s => s.sentence));
+    const targetTerms = new Set([...goals.flat(), ...constraints.flat(), ...goal.map(s => s.phrase)]);
+    const named = (s: Signal) => s.points === 25 && !targetTerms.has(s.phrase);
+    const known = matches(technical).filter(named);
+    const different = matches(other).filter(named);
+    const mechanism = [...different, ...known];
+    const unverified_constraints = constraints.map(group => group[0]!)
+      .filter(name => !constraint.some(s => s.concept === name && positive(s)));
+    const status = !abstract ? 'missing_abstract' : !goalSentences.size || constraint.some(s => !positive(s))
+      ? 'needs_review' : 'goal_signal';
+    return { goal, constraint, mechanism, unverified_constraints, status,
+      goal_source: goals.length ? 'profile' : 'query',
+      comparison: !baseline.size || !mechanism.length ? 'unknown' : different.length ? 'other_method' : 'shared_method',
+      same_sentence: mechanism.some(s => goalSentences.has(s.sentence)) };
+  }
+  return { profile: profileUsed, evaluate, analogy };
 }

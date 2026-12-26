@@ -1,3 +1,60 @@
+# Proposal Guard 0.8.0 设计
+
+**一个方案在哪些条件下值得改，已有工作又做到了哪一步？** 日常咨询可直接给出建议。想保留比较过程时，再把观察、来源和候选主张写进提案。独立评审和实施交付按需启用。
+
+## 从现象找到能区分解释的证据
+
+假设在固定名额下扩大候选池，召回率却持平。两种解释会导向不同的改法。
+
+| 可能的解释 | 从已有记录看什么 | 若解释成立，可优先改什么 |
+| --- | --- | --- |
+| 正确项仍未进入候选池 | 把截断前的候选清单与目标标注对齐，看理想排序最多能命中多少 | 改候选来源或去重策略 |
+| 正确项已进入候选池，但排名靠后 | 查正确项完整名次，数出排在截断位之后的目标 | 固定候选池，改打分或重排规则 |
+
+两种情况可能同时存在。需要按目标区分池外遗漏与池内排序损失。只有汇总召回率时，两种解释都待核实。
+
+[`directions --idea`](../src/core/directions.ts) 离线给建议。`start --idea` 还会创建提案，并把重复传入的 `--observation` 保存到 `innovation.observations`。两条路径共享以下逻辑。
+
+- `strategies` 根据问题和观察选择适用的思路。九种思路包括放松假设、问题重构、机制替换、反例驱动、删减简化、理论解释、上界分析、跨域迁移和组合创新。上例适合先算上界，判断改排序能挽回多少遗漏。
+- [`investigations`](../src/core/inquiry.ts) 为可识别的异常列出候选解释、不同预测、可核对的已有记录、检索词和相应改法。研究者或宿主智能体核实后，把假设写入 `innovation.hypotheses`，通过 `links` 标注观察与假设的关系和理由。关系可为支持（`support`）、反驳（`refute`）、中性（`neutral`）或待判（`unresolved`）。候选可用 `hypothesis_ids` 关联解释。`assess` 与 `brief` 指出相互矛盾、尚无解释或能区分假设的观察。规则建议本身不算证据。
+
+观察和假设分开记录的做法借鉴了斯坦福大学的 [SHELDON](https://sheldon.genie.stanford.edu/)。[人类与模型的科研创意对比研究 §4.2](https://arxiv.org/html/2607.01233v1#S4.SS2) 发现，给定相关论文时，所评模型更偏好把已有方法联系或组合起来。上述九种思路是本项目据此设计的可选提示。
+
+## 两路检索共用阅读预算
+
+[`search`](../src/core/search.ts) 可独立运行。[`study`](../src/core/study.ts) 还会将开放全文和精读笔记关联到提案。两者可用任一路，也可以并用。
+
+| 想回答的问题 | 公开检索式 | [本地摘要筛选](../src/core/screen.ts) |
+| --- | --- | --- |
+| 谁做过类似方法？ | `--query` 查直接先例 | 用 `--method` 和 `--structure` 补充技术与数学结构的同义词 |
+| 谁在类似约束下用不同办法实现相似目标？ | `--analogy` 找跨域解法 | 用 `--goal` 和 `--constraint` 描述目标与约束，优先查看有不同机制线索的结果 |
+
+两路合并去重，默认共用 8 个候选名额（`--top 8`），`study` 默认最多获取 3 篇全文（`--papers 3`）。摘要缺少某个方法词时保留未知，不能据此认定方法不同。区分目的和机制借鉴了 [Kang 等的类比搜索研究](https://www.hyadatalab.com/papers/tochi22.pdf#page=18)。本项目用本地词组和句内线索筛选，迁移条件由读者核对原文。
+
+公开检索式发给 OpenAlex。可加 `--citations` 沿参考文献和施引论文各追一跳，或加 `--asta` 将公开式发给 [Ai2 Asta MCP](https://allenai.org/asta/resources/mcp) 的 `snippet_search` 补充片段。可用环境变量 `ASTA_API_KEY` 配置密钥。片段不能代替全文。观察、假设和本地同义词组不随查询发送。
+
+## 组件与组合分别查重
+
+在 `innovation.candidates[].claims` 中给每项主张填写 `id`、`text`、适用条件 `conditions` 和公开先例式 `queries`。例如，[场景图案例](sgg-design.md)中，边缘化和双路径梯度分别已有先例。要判断固定已选边后对谓词联合奖励求条件期望还剩什么改进，就要把组合另列为一条主张，用 `depends_on` 指向组件，再单独核对组合的先例。
+
+1. [`study --candidate`](../src/core/claims.ts) 按基线、主张内容、适用条件和依赖关系复用有效记录。新增或变化的主张及受影响的组合才需补查，未成功执行的检索式仍待查。可用 `--query` 指定重查。
+2. 读者核对原文后，在对应的 `recheck` 记录填写 `finding`。每条 `comparisons` 用 `claim_id` 指向主张，用 `ref` 指向实际的 `articles[].note_id`，并记录原文位置（`locator`）、覆盖程度（`coverage`）和理由（`reason`）。另行补读的材料可标 `supplement: true`，与本轮命中分开。
+3. [`assess`](../src/core/assessment.ts) 核对检索和全文记录，[`brief`](../src/core/brief.ts) 展示逐项对照。单篇已覆盖的做法可直接复用。即使同一篇论文提到全部组件，也要看它是否按相同条件组合使用。仍有差异时用 `delta` 写出最小可测变化。无命中或缺关键证据时保留待判。未填写 `claims` 的旧候选沿用原流程。
+
+逐项比较借鉴 [OpenNovelty §2.3.3](https://arxiv.org/html/2601.01576v1#S2.SS3.SSS3)，区分组件与整体借鉴 [ClaimNov §5.3](https://arxiv.org/html/2610.36511v1#S5.SS3)。这些研究提供设计依据。本项目尚未实测这些改动对查重误判率、检索召回率或方案质量的影响。
+
+## 运行入口和文件
+
+独立 Skill 的 [`scripts/run.mjs`](../skills/proposal-guard/scripts/run.mjs) 载入打包的 `scripts/proposal-guard.mjs`。完整版 `dist/cli.js` 与它共用 [`src/commands.ts`](../src/commands.ts) 的提案命令。构建时 [`scripts/build-skill.mjs`](../scripts/build-skill.mjs) 同步运行文件和[工作流与字段说明](workflow.md)。
+
+提案目录为 `.proposal-guard/proposals/<id>/`。`research.json` 保存调研和候选，`literature/<run_id>.json` 保存每轮检索，正文位置见 `articles[].file`。随时可用 `brief` 输出设计草稿。需要正式评审时，再准备 `designs/design.yaml`，通过 `review` 冻结材料，按原流程评审和裁决。
+
+---
+
+## 历史设计与实验计划
+
+以下保留原始文档，包括当时的目标、实现状态和待验证计划。当前功能及参数见上文和[工作流与 CLI](workflow.md)。
+
 # 反事实证据门禁：跨编码智能体的设计提案准入与失败回退
 
 ## 实现状态（0.3.0）

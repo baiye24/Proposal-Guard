@@ -26,9 +26,9 @@
 
 # Proposal Guard
 
-**Proposal Guard 帮你在已有成果上设计更好的方案。** 给它一个想法，Skill 会先查相近的项目和论文，再跨领域寻找能借用的方法。组合出候选方案后，它会换一组关键词再查一次，把已有工作、借鉴之处和待验证的改进分开写清楚。
+**Proposal Guard 帮你看清一个方案还有哪里值得改。** 给它一个目标，或告诉它哪里和预期不符。Skill 会比较可能的解释，找出能区分它们的证据，再查最接近的先例和其他领域的解法。提出组合方案时，分别核对各个部件和整套做法，把剩下的可验证差异写清楚。
 
-如果现有方案就能解决问题，直接建议复用。有多个可行方向时，简报先给推荐理由，再用编号表列出各方向的适用条件、主要改动和代价。回复编号或名称即可沿所选方向继续设计。
+日常问建议无需创建提案。现有方案就够用时，直接建议复用。有多个可行方向时，简报先给推荐理由，再用编号表列出各方向的适用条件、主要改动和代价。回复编号或名称即可沿所选方向继续设计。
 
 **日常使用只需 Node.js 22+ 和完整的 [Skill 目录](skills/proposal-guard)。** 内含已打包的提案命令及 YAML 解析器，无需全局 CLI。可以独立运行命令，也可以另行启用 Claude Code、Codex、DeepSeek Harness 或 Antigravity 的 [宿主 Hook](#可选宿主-hook)。
 
@@ -94,33 +94,48 @@ node dist/cli.js install-skill
 
 ## 快速开始
 
-在目标项目里打开 Codex，把已经找到的工作和你真正想改进的指标告诉 Skill。
+在目标项目里打开 Codex，把已有工作、想改进的指标和观察到的现象告诉 Skill。下面用一个假设场景演示。
 
 ```text
-$proposal-guard 我已经找到 ERRAND。多个任务共享证据、每次核查都要花时间时，怎样减少错误决策？
-请精读最相关的论文，从组合数学和信息价值的角度判断能否建模。
-融合之后再检索一次，删掉已经有人做过的部分，和最接近的方案做对照。
+$proposal-guard 我已经找到 ERRAND。多个任务共享证据，核查次数翻倍，决策错误率却持平。
+是重复核查没有带来新信息，还是事实已更正，决策时却仍在用旧版本？先看已有记录能否区分两种解释。
+查一下类似系统怎么做，再看看预算有限时其他领域如何分配核查名额。
+把单项方法和组合方案分开查重，告诉我还值得改什么、代价多大。
 ```
 
 [查看两轮检索如何改变设计](docs/errand-design.md) · [复算两步检查的收益](docs/errand-model.mjs)
 
-也可单独使用 CLI。在目标项目执行，将下面的 `<id>` 换成 `start` 返回的 `state.proposal_id`。
+想先离线梳理问题，可单独运行 `directions`，不会创建提案。用 `--observation` 逐条补充现象，也可以只给 `--idea`。
 
 ```sh
-node "<Skill 绝对路径>/scripts/run.mjs" start --idea "预算有限时，如何选择覆盖重叠的记忆核查任务？"
-node "<Skill 绝对路径>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --query "budgeted maximum coverage" --url https://arxiv.org/abs/2609.29545 --papers 3
+node "<Skill 绝对路径>/scripts/run.mjs" directions --idea "固定预算下怎样减少记忆核查后的错误决策？" --observation "核查次数翻倍，决策错误率持平"
 ```
 
-Skill 会让智能体读取正文、提取可迁移机制并建模。单用 CLI 时，按[案例](skills/proposal-guard/references/examples.md)阅读 `articles[].file`，填写 `research.json` 的候选名称和补查检索式。用实际候选名称执行二次检索，再填写重合点、剩余差异与推荐理由。
+`strategies` 从[九种思路](docs/design.md)中按需选择。`investigations` 给出候选解释、可区分它们的已有证据线索、检索词和备选改法。上例可以先查新增核查是否覆盖了不同的关键事实，再对照更正时间、决策时间和实际引用的版本。这些线索需要你或智能体核实。
+
+需要保存材料并继续比较时，在目标项目运行 `start`。将 `<id>` 换成返回的 `state.proposal_id`。`--query` 查直接先例，`--analogy` 查其他领域的解法。两者可单独使用，也可分别重复。
+
+```sh
+node "<Skill 绝对路径>/scripts/run.mjs" start --idea "固定预算下怎样减少记忆核查后的错误决策？" --observation "核查次数翻倍，决策错误率持平"
+node "<Skill 绝对路径>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --analogy "budgeted maximum coverage" --goal "coverage|cover" --constraint "budget|budgeted" --url https://arxiv.org/abs/2609.29545
+```
+
+Skill 会引导智能体精读原文。单用 CLI 时，按[字段说明](docs/workflow.md)填写 `research.json`。
+
+1. 阅读 `articles[].file` 并补全精读笔记。记录观察与假设的关系，填写候选名称、基线和各项主张的公开检索式 `claims[].queries`。组合另列一项，用 `depends_on` 指向组成部分。
+2. 用实际候选名执行下方第一条命令。核对本轮原文，在相应的 `recheck` 里填写 `finding` 和 `comparisons`。记录剩余差异、取舍和对照方案后，再运行 `assess` 和 `brief`。
 
 ```sh
 node "<Skill 绝对路径>/scripts/run.mjs" study --proposal <id> --candidate "共享事实的条件核查"
+node "<Skill 绝对路径>/scripts/run.mjs" assess --proposal <id>
 node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 ```
 
-**检索深度**　每个检索式默认取 50 条，可调到 500 条。默认尝试获取 3 篇开放全文，保留 HTML 章节或 PDF 页码，未获取或待精读的材料单独标出。检索词发送至 [OpenAlex](https://help.openalex.org/api/searching/)，正文从公开来源获取。离线可用 `start` 和本地材料，数据保存在 `.proposal-guard/`。
+**检索会发出什么？** 公开检索式发给 [OpenAlex](https://help.openalex.org/api/searching/)，原文从公开来源获取。加 `--citations` 可沿参考文献和引用论文各追一跳。加 `--asta` 会把公开检索式也发给 [Ai2 Asta](https://allenai.org/asta/resources/mcp) 的 `snippet_search`。可通过环境变量 `ASTA_API_KEY` 提供密钥。若服务拒绝访问，结果会注明错误并保留 OpenAlex 记录。片段只供找线索。观察记录和本地同义词组不随检索式发送。提案保存在 `.proposal-guard/`。
 
-**怎样判断一篇论文能否迁移？** 标题不计分。初筛在摘要里定位关键技术和数学结构，保留命中原句。Agent 阅读原文、核对变量与失效条件后评估迁移价值。候选融合后重新查找先例，再单独判断剩余差异。参见[评分规则](docs/workflow.md)。
+**怎样选论文？** 每式默认取 50 条，最多 500 条。两路共用 8 个候选名额和 3 篇开放全文的默认预算。先例看技术和数学结构，类比优先找目标相近、约束对应、机制不同的工作。`--goal`、`--constraint`、`--method`、`--structure` 可组合指定本地同义词组。初筛保留摘要原句和未知项，标题不计分。能否迁移要看全文中的变量、假设和失效条件。
+
+**怎样看查重结果？** 一篇论文已覆盖整个组合，与多篇论文分别用过其中的部件，结论不同。简报列出先例、原文位置和仍可检验的差异。证据不足时保留未知，零命中不能证明首创。已有 `claims` 的方案默认只补查新增、变化及依赖受影响的主张，可用 `--query` 指定重查。未填写 `claims` 的旧方案沿用原有流程。
 
 [场景图生成案例](docs/sgg-design.md)从无放回排序和条件期望提取训练方法，也解释了为什么一篇摘要得满分的论文会被排除。可执行 `node docs/sgg-estimator.mjs` 比较两种梯度估计。
 
@@ -135,8 +150,8 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 
 | 阶段 | 操作 | 产物 |
 | --- | --- | --- |
-| 1. 对比调研 | 找出最相似的工作，记录与原方案重合和不同的地方。跨领域寻找可迁移的方法，说明适用条件。 | `research.json`、来源快照 |
-| 2. 方案设计 | 比较候选改进和代价，补查已有先例，给出正式实施步骤、核心对照和评价指标。随时运行 `brief`。 | Markdown 设计简报 |
+| 1. 对比调研 | 从目标或异常现象出发，比较不同解释。查直接先例和跨域解法，核对原文与适用条件。 | `research.json`、来源快照 |
+| 2. 方案设计 | 分别核对单项主张与组合，比较剩余改进和代价，给出实施步骤、核心对照和评价指标。随时运行 `brief`。 | Markdown 设计简报 |
 | 3. 独立评审 | 需要正式评审时，运行 `advance --to design` 并写好 `designs/design.yaml`。`review` 校验设计并冻结设计包、研究记录与引用证据。至少两位非作者评审者在不同会话中，依据 `review-instructions.md` 各自检查全部关键主张并填写十维评审矩阵。 | `review_dir` 下的材料与评审 JSON |
 | 4. 裁决 | 用 `review-report --summary` 检查 `report.validation` 和未结问题。需要汇总处置时填写 `chair.json`，再用 `verdict` 明确记录决定。 | 裁决和完整评审报告 |
 | 5. 可选交付 | 仅实施提案需要 Git。获得有效批准和用户授权后实施，核对暂存区，运行 `verify --final`。提交后通过宿主回执或 `complete` 对账。 | 提交与暂存树的核对结果 |
@@ -151,11 +166,11 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 
 | 命令 | 作用 |
 | --- | --- |
-| `start [--idea <问题>] [--kind design\|implementation]` | 带想法时初始化对比调研，省略时使用原有本地模板 |
-| `directions --idea <问题>` | 离线匹配跨领域模型，列出适用条件和检索词 |
-| `search --query <检索式> [--query <检索式> ...] [--limit 50] [--top 8]` | 并行检索、去重和筛选，不写提案 |
-| `study --proposal <id> [--query <检索式>] [--url <论文>] [--papers 3] [--candidate <方案名>]` | 选取开放全文，登记正文快照和精读笔记，也可从候选方案启动二次检索 |
-| `assess --proposal <id>` | 分别查看全文迁移评估与候选二次检索后的创新增量 |
+| `start [--idea <问题> [--observation <现象> ...]] [--kind design\|implementation]` | 有想法时初始化对比调研并保存观察，省略时使用本地模板 |
+| `directions --idea <问题> [--observation <现象> ...]` | 离线建议思路、竞争假设、跨领域模型和检索词 |
+| `search [--query <先例>] [--analogy <类比>] [--limit 50] [--top 8] [--citations] [--asta]` | 至少给一路检索式，合并去重和筛选，不写提案 |
+| `study --proposal <id> [--query <先例>] [--analogy <类比>] [--url <论文>] [--papers 3] [--candidate <方案名>]` | 支持同样的检索选项，获取开放全文并准备精读笔记，或按候选主张补查 |
+| `assess --proposal <id>` | 检查观察与假设的联系，分别汇总全文迁移判断、组件和组合的差异 |
 | `brief --proposal <id>` | 将当前调研输出为 Markdown 简报 |
 | `status [--proposal <id>]` | 列出提案，或检查单个提案的裁决有效性与受影响的依赖 |
 | `evidence import --file <file> [--url <url>]` | 从调用目录导入文件。项目内文件可省略 URL，或提供匹配的本机 `file:` 地址，记录项目相对路径和快照哈希 |

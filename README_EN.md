@@ -26,9 +26,9 @@
 
 # Proposal Guard
 
-**Proposal Guard helps turn an idea into a design you can compare with existing work.** The Skill finds the closest projects and papers, looks for useful methods in other fields, then searches again for each proposed combination. The resulting brief separates prior work, borrowed methods and improvements that still need testing.
+**Proposal Guard helps you decide what’s worth changing in a design.** Start with a goal or a result you didn’t expect. The Skill compares possible explanations, identifies evidence that could distinguish them and searches for both direct precedents and useful analogies. It checks each component and the combination separately so you can see what remains to test.
 
-If an existing solution meets the goal, the Skill recommends reusing it. When several directions are viable, the brief explains the recommendation and compares each option’s fit, changes and costs. Reply with a number or name to continue with your choice.
+You can ask for advice without creating a proposal. If an existing solution meets the goal, the Skill recommends reusing it. When several directions are viable, the brief explains the recommendation and compares each option’s fit, changes and costs. Reply with a number or name to continue with your choice.
 
 **Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
 
@@ -94,34 +94,54 @@ The installer returns `target` and `status`. Choose one of the following scopes.
 
 ## Quick start
 
-Give the Skill a measurable goal and a constraint. For example, if a search has already found [ERRAND](https://arxiv.org/abs/2609.29545), treat it as a baseline.
+Open Codex in the target project and describe your starting point, goal and observations. Here’s a hypothetical example using [ERRAND](https://arxiv.org/abs/2609.29545).
 
 ```text
-$proposal-guard How can an agent reduce decision errors when tasks share evidence
-and memory checks cost time? Read ERRAND and closely related papers.
-Compare coverage models and the value of additional observations. Search again
-for the combined mechanism and propose an experiment against the closest work.
+$proposal-guard I’ve found ERRAND. Several tasks share evidence. We doubled
+the number of checks, but the decision error rate stayed flat. Are we checking
+the same facts repeatedly, or are decisions still using outdated information
+after a correction?
+Look for evidence in existing records that could distinguish these explanations.
+Check similar systems and how other fields allocate a limited budget.
+Compare each component and the combination with prior work. What’s worth
+changing, and what would it cost?
 ```
 
 [Worked example and exact calculation](docs/errand-design.md) · [Run the small model](docs/errand-model.mjs)
 
-The standalone CLI uses the same commands. From the target project, replace `<id>` with `state.proposal_id` returned by `start`.
+Run `directions` offline to explore the problem without creating a proposal. Pass `--idea` alone or add one `--observation` per observation.
 
 ```sh
-node "<skill>/scripts/run.mjs" start --idea "Select checks with overlapping coverage under a fixed budget"
-node "<skill>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --query "budgeted maximum coverage" --url https://arxiv.org/abs/2609.29545 --papers 3
+node "<skill>/scripts/run.mjs" directions --idea "Reduce decision errors under a fixed budget for memory checks" --observation "Checks doubled, decision error rate unchanged"
 ```
 
-The Skill reads the saved texts and drafts a model. When using the CLI alone, review the files and fill in [the candidate and its follow-up queries](skills/proposal-guard/references/examples.md) in `research.json`. Run the second search using your candidate's exact name.
+`strategies` selects relevant approaches from [nine ways to explore a problem](docs/design.md). `investigations` suggests competing explanations, existing evidence to examine, queries and alternative designs. In this example, check which new facts mattered to a decision. Compare the correction and decision timestamps with the version used for each action. You or the agent verify these leads.
+
+To save your work, run `start` in the target project. Replace `<id>` with the returned `state.proposal_id`. Use `--query` for direct precedents and `--analogy` to look across fields. Either flag works alone and both can be repeated.
+
+```sh
+node "<skill>/scripts/run.mjs" start --idea "Reduce decision errors under a fixed budget for memory checks" --observation "Checks doubled, decision error rate unchanged"
+node "<skill>/scripts/run.mjs" study --proposal <id> --query "agent memory invalidation" --analogy "budgeted maximum coverage" --goal "coverage|cover" --constraint "budget|budgeted" --url https://arxiv.org/abs/2609.29545
+```
+
+The Skill guides the agent through the full texts. With the CLI alone, follow the [field reference](docs/workflow.md) to complete `research.json`.
+
+1. Read `articles[].file` and complete the reading notes. Record how observations bear on hypotheses, name the candidate and baseline, and supply public queries in `claims[].queries`. Give the combination its own claim and link its components via `depends_on`.
+2. Run the first command below with the exact candidate name. Verify the sources and fill in `finding` and `comparisons` in the relevant `recheck` entries. Record the remaining differences, tradeoffs and planned comparison before running `assess` and `brief`.
 
 ```sh
 node "<skill>/scripts/run.mjs" study --proposal <id> --candidate "Shared evidence checks"
+node "<skill>/scripts/run.mjs" assess --proposal <id>
 node "<skill>/scripts/run.mjs" brief --proposal <id>
 ```
 
-**Search depth.** Each query requests up to 50 records by default, configurable up to 500. The shortlist balances fields and ranks titles and abstracts. Study tries to fetch up to three accessible full texts by default, preserving sections or PDF page numbers. Unavailable texts and pending readings remain visible. Queries go to [OpenAlex](https://help.openalex.org/api/searching/) and documents come from their public hosts. For offline work use `start` with local sources. Data is kept under `.proposal-guard/`.
+**What gets sent?** Public queries go to [OpenAlex](https://help.openalex.org/api/searching/) and documents come from their public hosts. Add `--citations` to follow references and citing papers one hop in either direction. With `--asta`, public queries also go to [Ai2 Asta](https://allenai.org/asta/resources/mcp) via `snippet_search`. Supply a key through `ASTA_API_KEY`. If the service denies access, the report records the error and keeps the OpenAlex results. Snippets are leads only. Observations and local aliases stay out of search requests. Proposal data lives under `.proposal-guard/`.
 
-**How papers are assessed.** Initial screening looks for methods and mathematical structures in the abstract and preserves the matching sentences. Titles carry no points. Add local aliases with `--method "policy gradient|SCST"` and `--structure "without replacement|Plackett Luce"`. The agent reads the full text, maps variables and tests assumptions. Each combined design is searched again before assessing the remaining contribution. [Scene graph example](docs/sgg-design.md) · [Executable gradient check](docs/sgg-estimator.mjs).
+**Which papers get selected?** Each query requests up to 50 records by default, configurable up to 500. Both searches share a default shortlist of eight papers and a budget of three full texts. Precedent screening looks for methods and mathematical structure. Analogy screening favors similar goals and constraints with a different mechanism. Combine `--goal`, `--constraint`, `--method` and `--structure` to supply local aliases. Screening preserves matching abstract sentences and flags unknowns. Titles carry no points. Check variables, assumptions and failure conditions in the full text before transferring a method.
+
+**How do I interpret the comparison?** One paper covering the whole combination is stronger evidence of overlap than separate papers covering its components. The brief shows the sources, passages and testable differences. Missing evidence stays unresolved. An empty search cannot establish originality. For candidates with `claims`, the default recheck covers new or changed claims and those affected through dependencies. Use `--query` to request a specific search. Candidates without `claims` retain the previous workflow.
+
+The [scene graph example](docs/sgg-design.md) explains why a perfect abstract score can still lead to exclusion. Run `node docs/sgg-estimator.mjs` to [compare two gradient estimates](docs/sgg-estimator.mjs).
 
 ## Workflow
 
@@ -134,8 +154,8 @@ node "<skill>/scripts/run.mjs" brief --proposal <id>
 
 | Stage | Action | Output |
 | --- | --- | --- |
-| 1. Research | Compare the closest existing work and record overlaps, differences and transferable mechanisms. | `research.json` and source snapshots |
-| 2. Design | Compare alternatives and costs, check for prior work, and outline implementation steps, baselines and key metrics. Run `brief` at any point. | Markdown design brief |
+| 1. Research | Start with a goal or unexpected observation. Compare explanations, search for precedents and analogies, and check assumptions against the sources. | `research.json` and source snapshots |
+| 2. Design | Check individual claims and the combination. Compare remaining improvements and costs, then outline implementation steps, baselines and key metrics. Run `brief` at any point. | Markdown design brief |
 | 3. Independent review | For formal review, run `advance --to design` and complete `designs/design.yaml`. `review` validates and freezes the design pack, research record and cited evidence. At least two reviewers other than the author work in separate sessions. Each follows `review-instructions.md`, assesses every key claim and fills in a ten-dimension matrix. | Frozen inputs and review JSON in `review_dir` |
 | 4. Verdict | Inspect `report.validation` and open findings with `review-report --summary`. Record any joint dispositions in `chair.json`, then use `verdict` to make an explicit decision. | Verdict and complete review report |
 | 5. Optional delivery | Only implementation proposals require Git. With valid approval and user authorization, implement the change, inspect the index and run `verify --final`. After committing, reconcile via a host receipt or `complete`. | A comparison of the commit with the staged tree |
@@ -150,11 +170,11 @@ These proposal commands work with both `node "<absolute-skill-path>/scripts/run.
 
 | Command | Effect |
 | --- | --- |
-| `start [--idea <problem>] [--kind design\|implementation]` | Start comparative research with an idea or local work without one |
-| `directions --idea <problem>` | Suggest relevant fields, assumptions and search terms offline |
-| `search --query <text> [--query <text> ...] [--limit 50] [--top 8]` | Find, deduplicate and rank papers without writing a proposal |
-| `study --proposal <id> [--query <text>] [--url <paper>] [--papers 3] [--candidate <name>]` | Fetch open full texts, start reading notes or recheck an existing candidate |
-| `assess --proposal <id>` | Show transfer assessments and differences supported by a candidate-specific recheck |
+| `start [--idea <problem> [--observation <text> ...]] [--kind design\|implementation]` | Start comparative research and save observations with an idea, or use the local template without one |
+| `directions --idea <problem> [--observation <text> ...]` | Suggest strategies, competing hypotheses, models from other fields and search terms offline |
+| `search [--query <precedent>] [--analogy <analogy>] [--limit 50] [--top 8] [--citations] [--asta]` | Supply at least one query of either kind. Deduplicate and rank papers without writing a proposal |
+| `study --proposal <id> [--query <precedent>] [--analogy <analogy>] [--url <paper>] [--papers 3] [--candidate <name>]` | Use the same search options to fetch full texts, prepare notes or recheck a candidate’s claims |
+| `assess --proposal <id>` | Check observation–hypothesis links and summarize transfer, component overlap and differences in the combination |
 | `brief --proposal <id>` | Print a Markdown brief from the current research |
 | `status [--proposal <id>]` | List proposals or inspect one proposal's approval validity and affected dependencies |
 | `evidence import --file <file> [--url <url>]` | Resolve the file from the calling directory. For project files omit the URL or supply a matching local `file:` URL. Both store a project-relative path and snapshot hash |

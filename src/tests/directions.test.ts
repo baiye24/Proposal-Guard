@@ -70,3 +70,59 @@ test('非覆盖类预算问题使用独立的检索词，网络连通问题不�
   assert.deepEqual(network.map(d => d.domain), ['统计物理']);
   assert.doesNotMatch(network[0]!.mapping, /裂纹/);
 });
+
+test('根据问题选用九种思路，缺少问题结构或观察时不填固定清单', () => {
+  const cases = [
+    ['检查独立同分布假设', '放松假设'],
+    ['如何权衡准确率和延迟', '问题重构'],
+    ['Replace the ranking mechanism', '机制替换'],
+    ['解释已有规则的反例', '反例驱动'],
+    ['Remove redundant components', '删减简化'],
+    ['推导输入与输出的关系', '理论解释'],
+    ['估计固定预算下召回率的上界', '上界分析'],
+    ['排队等待时间', '跨域迁移'],
+    ['融合互补的规则', '组合创新'],
+  ] as const;
+  for (const [idea, name] of cases) {
+    const { strategies, investigations } = suggestDirections(idea);
+    assert.ok(strategies.some(s => s.name === name && s.reason && s.action), name);
+    assert.ok(strategies.length < cases.length);
+    assert.deepEqual(investigations, []);
+  }
+  assert.deepEqual(suggestDirections('提升体验').strategies, []);
+});
+
+test('同一课题的多条观察分别推导可区分的预测、证据、检索词与改法', () => {
+  const observations = ['K 从 10 到 50，召回率仅从 70% 到 71%', 'Latency went from 6.2ms to 10ms after reranking',
+    '只在低温工况下失效', 'Accuracy across seeds fluctuates by ±3%'];
+  const { investigations, strategies } = suggestDirections('改进检索召回', observations);
+  assert.deepEqual(investigations.map(row => row.observation), observations);
+  assert.match(investigations[0]!.distinguish, /10 到 50.*70% 到 71%.*候选/);
+  assert.match(investigations[1]!.distinguish, /6\.2ms to 10ms.*排队/);
+  assert.match(investigations[2]!.distinguish, /组内/);
+  assert.match(investigations[3]!.distinguish, /波动/);
+  for (const row of investigations) {
+    assert.match(row.status, /假设.*未核实/);
+    assert.equal(row.hypotheses.length, 2);
+    for (const field of ['explanation', 'prediction', 'evidence', 'query', 'change'] as const) {
+      assert.equal(new Set(row.hypotheses.map(h => h[field]).filter(Boolean)).size, 2);
+    }
+  }
+  assert.ok(strategies.some(s => s.name === '反例驱动'));
+});
+
+test('观察驱动调查，区分资料不足、目标、抽象愿望和可比较的实测现象', () => {
+  const { investigations } = suggestDirections('提高质量', [
+    '尚无数据', '目标是准确率从 70% 到 80%', '提升体验', 'F1 = 0.75', '偏差 −０．８ → ＋０．２',
+  ]);
+  assert.ok(investigations.slice(0, 4).every(row => !row.hypotheses.length && /待补/.test(row.status)));
+  assert.match(investigations[4]!.distinguish, /−0\.8 → \+0\.2/);
+});
+
+test('核查量与决策质量不一致时，从新增覆盖与信息实际使用区分解释', () => {
+  for (const observation of ['核查次数增加，错误决策没有减少', 'More checks, same number of decision errors']) {
+    const [row] = suggestDirections('核查预算', [observation]).investigations;
+    assert.match(row!.hypotheses[0]!.prediction, /重复/);
+    assert.match(row!.hypotheses[1]!.evidence, /版本/);
+  }
+});
