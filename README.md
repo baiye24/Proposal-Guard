@@ -32,26 +32,18 @@
 
 **日常使用只需 Node.js 22+ 和完整的 [Skill 目录](skills/proposal-guard)。** 内含已打包的提案命令及 YAML 解析器，无需全局 CLI。可以独立运行命令，也可以另行启用 Claude Code、Codex、DeepSeek Harness 或 Antigravity 的 [宿主 Hook](#可选宿主-hook)。
 
-**让 AI 安装独立 Skill。** 复制下面的提示词即可在 Codex 中按需使用 `$proposal-guard`。默认安装不改动任何宿主的 Hook 配置。
+## v0.9.0 新功能
 
-<details>
-<summary>展开安装提示词</summary>
+**[下载 v0.9.0 独立 Skill 压缩包](https://github.com/baiye24/Proposal-Guard/releases/download/v0.9.0/proposal-guard-skill-v0.9.0.zip)** · [更新说明](https://github.com/baiye24/Proposal-Guard/releases/tag/v0.9.0) · [实测报告](research/benchmark-090/REPORT.md)
 
-```text
-请只安装 Proposal Guard 的独立 Skill，仓库为 https://github.com/baiye24/Proposal-Guard
+从一次解释不了的实验结果出发，Proposal Guard 现在可以结合精读笔记和实验记录，找出值得研究的问题，再把候选想法展开成可验证的方案。
 
-1. 确认 Node.js 为 22 或更新版本。复用本地源码或将仓库克隆到新目录，保留已有改动。
-2. 在源码目录运行 npm ci 和 npm run build，然后运行 node dist/cli.js install-skill。
-3. 不安装宿主插件，不启用 Hook，不修改现有宿主设置。遇到已有未登记或已修改的 Skill 时保留原目录，报告冲突。
-4. 从安装结果读取 target，在一个空目录运行 node "<target>/scripts/run.mjs" status，用实际路径替换 <target>。不要创建提案。
-5. 报告安装目录、检查结果、如何调用 $proposal-guard 及对应的卸载命令。如有失败，保留错误输出。
-```
+- **积累项目知识。** 按主题归纳多篇论文的发现，保留来源、适用条件和相反证据。可选接入 InsightPro，支持在线读取或导入本地 JSON、JSONL 文件。
+- **从六个角度找选题。** 检查结论矛盾、失效边界、跨域迁移、可放松的假设、替代机制和性能权衡。候选卡列出已有先例和可以推翻假设的条件。
+- **把候选卡展开为研究蓝图。** 汇总宿主提供的独立评议，修订候选，明确实验对照和评价方法。选定后可写入提案，继续分别查重组件与组合。
+- **回放历史研究。** 按年份截断知识，逐张检查候选卡能否提出后来论文的关键机制。
 
-</details>
-
-## 0.9.0 主动选题
-
-直接对 Codex 说「用 $proposal-guard 从论文和现有失败记录中找值得研究的问题，比较机制，分别查重」。[知识与选题流程](docs/workflow.md#knowledge)说明本地积累、可选 InsightPro、多人评议和历史回放。原有提案与离线规则可继续使用，不要求模型密钥。
+可以直接对 Codex 说「用 `$proposal-guard` 从失败实验里找选题，比较可能的机制，设计一个能推翻首选解释的对照实验」。详见[知识与选题流程](docs/workflow.md#knowledge)。
 
 ## 目录
 
@@ -67,6 +59,18 @@
 - [许可](#许可)
 
 ## 安装
+
+### 从发布包安装
+
+**[直接下载最新版 Skill 压缩包（v0.9.0）](https://github.com/baiye24/Proposal-Guard/releases/download/v0.9.0/proposal-guard-skill-v0.9.0.zip)** · [全部版本](https://github.com/baiye24/Proposal-Guard/releases)
+
+需要 Node.js 22 或更高版本。压缩包已包含运行脚本，无需克隆仓库、运行 npm 或自行构建。
+
+1. 将 ZIP 解压到 `$CODEX_HOME/skills/`，默认目录为 `~/.codex/skills/`。仅在当前项目使用时，解压到项目根目录的 `.agents/skills/`。
+2. 确认路径为 `skills/proposal-guard/SKILL.md`，只保留一层 `proposal-guard` 目录，脚本、参考文档和许可证一并保留。
+3. 打开新的 Codex 会话，输入 `$proposal-guard` 即可调用。
+
+升级前请保留本地改动。此前用 `install-skill` 安装的用户，建议继续使用[完整版 CLI](#使用完整版-cli-管理安装)更新。
 
 ### 直接复制
 
@@ -95,6 +99,23 @@ node dist/cli.js install-skill
 | `install-skill --dir <skills 目录>` | 指定目录下的 `proposal-guard` 子目录 | `uninstall-skill --dir <同一目录>` |
 
 `--project` 和 `--dir` 互斥。项目级命令要从目标项目中运行。再次安装可更新本安装器管理的完整副本。安装器会保留未登记、被修改或含额外文件的目录，并报告冲突。
+
+**让 AI 安装独立 Skill。** 复制下面的提示词即可在 Codex 中按需使用 `$proposal-guard`。默认安装不改动任何宿主的 Hook 配置。
+
+<details>
+<summary>展开安装提示词</summary>
+
+```text
+请只安装 Proposal Guard 的独立 Skill，仓库为 https://github.com/baiye24/Proposal-Guard
+
+1. 确认 Node.js 为 22 或更新版本。复用本地源码或将仓库克隆到新目录，保留已有改动。
+2. 在源码目录运行 npm ci 和 npm run build，然后运行 node dist/cli.js install-skill。
+3. 不安装宿主插件，不启用 Hook，不修改现有宿主设置。遇到已有未登记或已修改的 Skill 时保留原目录，报告冲突。
+4. 从安装结果读取 target，在一个空目录运行 node "<target>/scripts/run.mjs" status，用实际路径替换 <target>。不要创建提案。
+5. 报告安装目录、检查结果、如何调用 $proposal-guard 及对应的卸载命令。如有失败，保留错误输出。
+```
+
+</details>
 
 ## 快速开始
 
@@ -171,7 +192,12 @@ node "<Skill 绝对路径>/scripts/run.mjs" brief --proposal <id>
 | 命令 | 作用 |
 | --- | --- |
 | `start [--idea <问题> [--observation <现象> ...]] [--kind design\|implementation]` | 有想法时初始化对比调研并保存观察，省略时使用本地模板 |
-| `directions --idea <问题> [--observation <现象> ...]` | 离线建议思路、竞争假设、跨领域模型和检索词 |
+| `knowledge --input records.json` 或 `knowledge --proposal <id>` | 导入本地记录，或同步提案的精读笔记与有来源的观察 |
+| `knowledge --insightpro online --domain <id>` | 按领域导入 InsightPro 条目。将 `online` 换成本地文件路径即可离线导入 |
+| `directions --idea <问题> [--observation <现象> ...]` | 离线建议思路、竞争假设、跨领域模型和检索词，匹配到相关知识时生成候选卡 |
+| `directions --proposal <id> --reviews panel.json` | 根据宿主评议重排候选并应用作者修订 |
+| `blueprint --proposal <id> --card <卡片ID>` | 展开研究蓝图，加 `--adopt <名称> --baseline <基线>` 写入候选 |
+| `reconstruct --idea <问题> --until <年份> [--target target.json]` | 按年份截断知识，逐卡对照后续研究贡献 |
 | `search [--query <先例>] [--analogy <类比>] [--limit 50] [--top 8] [--citations] [--asta]` | 至少给一路检索式，合并去重和筛选，不写提案 |
 | `study --proposal <id> [--query <先例>] [--analogy <类比>] [--url <论文>] [--papers 3] [--candidate <方案名>]` | 支持同样的检索选项，获取开放全文并准备精读笔记，或按候选主张补查 |
 | `assess --proposal <id>` | 检查观察与假设的联系，分别汇总全文迁移判断、组件和组合的差异 |

@@ -32,26 +32,18 @@ You can ask for advice without creating a proposal. If an existing solution meet
 
 **Everyday use requires Node.js 22+ and the complete [Skill directory](skills/proposal-guard).** The proposal commands and YAML parser are bundled. No global CLI is required. You can also run the commands directly and optionally enable [host hooks](#optional-host-hooks) for Claude Code, Codex, DeepSeek Harness or Antigravity.
 
-**Ask an AI to install the standalone Skill.** Copy this prompt into Codex to use `$proposal-guard` on demand. The default installation leaves host hooks unchanged.
+## What’s new in v0.9.0
 
-<details>
-<summary>Show the installation prompt</summary>
+**[Download the v0.9.0 Skill ZIP](https://github.com/baiye24/Proposal-Guard/releases/download/v0.9.0/proposal-guard-skill-v0.9.0.zip)** · [Release notes](https://github.com/baiye24/Proposal-Guard/releases/tag/v0.9.0) · [Evaluation report](research/benchmark-090/REPORT.md)
 
-```text
-Install only the standalone Proposal Guard Skill from https://github.com/baiye24/Proposal-Guard
+Start with a result you can’t explain. Proposal Guard can now turn reading notes and experiment records into research questions, then help you decide which ideas to test.
 
-1. Check that Node.js is version 22 or later. Use an existing checkout or clone the repository into a new directory. Preserve local edits.
-2. In the source checkout, run npm ci and npm run build, then node dist/cli.js install-skill.
-3. Leave host plugins, hooks and existing host settings alone. If the existing Skill is unmanaged or modified, keep it and report the conflict.
-4. Read target from the installation result. From an empty directory, run node "<target>/scripts/run.mjs" status with the actual target path. Do not create a proposal.
-5. Report the installation path, check result, how to invoke $proposal-guard and the corresponding uninstall command. Preserve any error output.
-```
+- **Build a project knowledge base.** Group findings by topic and keep their sources, assumptions and conflicting evidence. Optionally import InsightPro records online or from local JSON or JSONL files.
+- **Explore six ways to improve a method.** Look for conflicting results, failure boundaries, cross-domain transfers, assumptions to relax, alternative mechanisms and trade-offs. Each idea card identifies prior work and a way to falsify the hypothesis.
+- **Develop a research blueprint.** Compare independent reviews supplied by your host, revise a card and expand it into a plan with controls and evaluation criteria. Save it to a proposal for component and combination checks.
+- **Replay past research.** Restrict the evidence to a cutoff year, then check whether a single card captures the key steps of a later paper.
 
-</details>
-
-## Research ideation in 0.9.0
-
-Use `knowledge --input records.json` or `knowledge --insightpro online --domain domain-shift-adaptation`, then `directions --idea "domain adaptation"`. Expand a candidate with `blueprint --idea "domain adaptation" --card <id>`. The CLI uses local rules. The host supplies model reasoning and independent reviews. The optional corpus is not redistributed. See [workflow and replay](docs/workflow.md#knowledge).
+Try asking Codex to `Use $proposal-guard to find a research question in our failed experiments, compare possible mechanisms and design a test that could rule out the leading explanation.` See the [knowledge and ideation workflow](docs/workflow.md#knowledge).
 
 ## Contents
 
@@ -67,6 +59,18 @@ Use `knowledge --input records.json` or `knowledge --insightpro online --domain 
 - [License](#license)
 
 ## Install
+
+### Install from the release ZIP
+
+**[Download the latest Skill ZIP (v0.9.0)](https://github.com/baiye24/Proposal-Guard/releases/download/v0.9.0/proposal-guard-skill-v0.9.0.zip)** · [All releases](https://github.com/baiye24/Proposal-Guard/releases)
+
+You need Node.js 22 or later. The ZIP includes the runtime, so you can skip cloning the repository, running npm and building from source.
+
+1. Extract the ZIP into `$CODEX_HOME/skills/` (default `~/.codex/skills/`) or the project's `.agents/skills/` directory.
+2. Check for `skills/proposal-guard/SKILL.md` with just one `proposal-guard` folder. Keep the scripts, references and licenses together.
+3. Open a new Codex session and invoke `$proposal-guard`.
+
+Preserve any local edits before upgrading. If you used `install-skill` previously, use the [full CLI](#manage-the-skill-with-the-full-cli) to update that installation.
 
 ### Copy the directory
 
@@ -95,6 +99,23 @@ The installer returns `target` and `status`. Choose one of the following scopes.
 | `install-skill --dir <skills-directory>` | A `proposal-guard` subdirectory under the specified directory | `uninstall-skill --dir <same-directory>` |
 
 `--project` and `--dir` are mutually exclusive. Run project-scoped commands from the target project. Reinstalling updates an intact, managed copy. The installer preserves unmanaged directories, local modifications and extra files, and reports conflicts.
+
+**Ask an AI to install the standalone Skill.** Copy this prompt into Codex to use `$proposal-guard` on demand. The default installation leaves host hooks unchanged.
+
+<details>
+<summary>Show the installation prompt</summary>
+
+```text
+Install only the standalone Proposal Guard Skill from https://github.com/baiye24/Proposal-Guard
+
+1. Check that Node.js is version 22 or later. Use an existing checkout or clone the repository into a new directory. Preserve local edits.
+2. In the source checkout, run npm ci and npm run build, then node dist/cli.js install-skill.
+3. Leave host plugins, hooks and existing host settings alone. If the existing Skill is unmanaged or modified, keep it and report the conflict.
+4. Read target from the installation result. From an empty directory, run node "<target>/scripts/run.mjs" status with the actual target path. Do not create a proposal.
+5. Report the installation path, check result, how to invoke $proposal-guard and the corresponding uninstall command. Preserve any error output.
+```
+
+</details>
 
 ## Quick start
 
@@ -175,7 +196,12 @@ These proposal commands work with both `node "<absolute-skill-path>/scripts/run.
 | Command | Effect |
 | --- | --- |
 | `start [--idea <problem> [--observation <text> ...]] [--kind design\|implementation]` | Start comparative research and save observations with an idea, or use the local template without one |
-| `directions --idea <problem> [--observation <text> ...]` | Suggest strategies, competing hypotheses, models from other fields and search terms offline |
+| `knowledge --input records.json` or `knowledge --proposal <id>` | Import local records or sync reading notes and observations with sources |
+| `knowledge --insightpro online --domain <id>` | Import InsightPro entries for one domain. Replace `online` with a local file path for offline import |
+| `directions --idea <problem> [--observation <text> ...]` | Suggest strategies, hypotheses, cross-domain models and search terms offline. Matching knowledge adds idea cards |
+| `directions --proposal <id> --reviews panel.json` | Rank candidates using host reviews and apply author revisions |
+| `blueprint --proposal <id> --card <card-id>` | Expand a card. Add `--adopt <name> --baseline <text>` to save a candidate |
+| `reconstruct --idea <problem> --until <year> [--target target.json]` | Generate from dated records and compare each card with a later contribution |
 | `search [--query <precedent>] [--analogy <analogy>] [--limit 50] [--top 8] [--citations] [--asta]` | Supply at least one query of either kind. Deduplicate and rank papers without writing a proposal |
 | `study --proposal <id> [--query <precedent>] [--analogy <analogy>] [--url <paper>] [--papers 3] [--candidate <name>]` | Use the same search options to fetch full texts, prepare notes or recheck a candidate’s claims |
 | `assess --proposal <id>` | Check observation–hypothesis links and summarize transfer, component overlap and differences in the combination |
