@@ -1,0 +1,180 @@
+{
+  "papers": [
+    {
+      "date": "2014-09-10",
+      "record": {
+        "id": "seq2seq",
+        "kind": "problem",
+        "domain": "自然语言处理",
+        "topic": "机器翻译序列编码",
+        "statement": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。",
+        "sources": [
+          "https://arxiv.org/abs/1409.3215v1"
+        ],
+        "conditions": "WMT 2014 英法翻译",
+        "boundary": "这一结果未说明如何去除编码步骤之间的串行依赖。",
+        "year": 2014,
+        "tags": [
+          "机器翻译"
+        ]
+      }
+    },
+    {
+      "date": "2013-12-21",
+      "record": {
+        "id": "overfeat",
+        "kind": "insight",
+        "domain": "计算机视觉",
+        "topic": "目标检测与定位",
+        "statement": "OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。",
+        "mechanism": "用同一网络学习多项视觉任务，在滑窗位置回归边界。",
+        "conditions": "图像分类、定位与检测",
+        "boundary": "定位框累积策略能否改善独立的候选区域筛选仍需检验。",
+        "sources": [
+          "https://arxiv.org/abs/1312.6229v1"
+        ],
+        "year": 2013,
+        "tags": [
+          "目标检测"
+        ]
+      }
+    },
+    {
+      "date": "2016-07-03",
+      "record": {
+        "id": "node2vec",
+        "kind": "problem",
+        "domain": "图学习",
+        "topic": "图节点表示",
+        "statement": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。",
+        "conditions": "多标签分类与链接预测",
+        "boundary": "已学节点的向量不能直接作为新节点的表示。",
+        "sources": [
+          "https://arxiv.org/abs/1607.00653v1"
+        ],
+        "year": 2016,
+        "tags": [
+          "图表示学习"
+        ]
+      }
+    },
+    {
+      "date": "2014-09-01",
+      "record": {
+        "id": "alignment",
+        "kind": "insight",
+        "domain": "自然语言处理",
+        "topic": "机器翻译软对齐",
+        "statement": "作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。",
+        "mechanism": "预测各个目标词时对源句不同部分做软选择，避免预先硬切分。",
+        "conditions": "编码器与解码器之间的对齐",
+        "boundary": "跨句对齐本身未消除源句编码的串行依赖。",
+        "sources": [
+          "https://arxiv.org/abs/1409.0473v1"
+        ],
+        "year": 2014,
+        "tags": [
+          "机器翻译"
+        ]
+      }
+    },
+    {
+      "date": "2015-04-30",
+      "record": {
+        "id": "fast-rcnn",
+        "kind": "problem",
+        "domain": "计算机视觉",
+        "topic": "目标检测候选区域",
+        "statement": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。",
+        "conditions": "固定图像输入，改变候选区域数量",
+        "boundary": "检测网络加速未消除外部候选区域生成环节。",
+        "sources": [
+          "https://arxiv.org/abs/1504.08083v1"
+        ],
+        "year": 2015,
+        "tags": [
+          "目标检测"
+        ]
+      }
+    },
+    {
+      "date": "2016-09-09",
+      "record": {
+        "id": "gcn",
+        "kind": "insight",
+        "domain": "图学习",
+        "topic": "图节点分类",
+        "statement": "图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。",
+        "mechanism": "在图上应用局部卷积，将结构和节点特征一起编码。",
+        "conditions": "引用网络和知识图谱上的半监督分类",
+        "boundary": "按边数线性扩展仍可能受大图计算开销限制。",
+        "sources": [
+          "https://arxiv.org/abs/1609.02907v1"
+        ],
+        "year": 2016,
+        "tags": [
+          "图表示学习"
+        ]
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "translation",
+      "cutoff": "2015-05-01",
+      "idea": "机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？",
+      "pair": [
+        "seq2seq",
+        "alignment"
+      ],
+      "target": {
+        "date": "2017-06-12",
+        "paper": "Attention Is All You Need",
+        "url": "https://arxiv.org/abs/1706.03762v1",
+        "criteria": [
+          "在同一句内让各位置按内容直接加权读取其他位置",
+          "用该操作取代循环或卷积主干，使编码位置能并行计算"
+        ],
+        "exclude": "沿用解码端对源句的软对齐、泛称并行或换模块均不算。"
+      }
+    },
+    {
+      "id": "detection",
+      "cutoff": "2015-05-01",
+      "idea": "目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？",
+      "pair": [
+        "fast-rcnn",
+        "overfeat"
+      ],
+      "target": {
+        "date": "2015-06-04",
+        "paper": "Faster R-CNN",
+        "url": "https://arxiv.org/abs/1506.01497v1",
+        "criteria": [
+          "在检测器共用的整图特征上生成候选区域",
+          "各位置联合预测物体存在得分和框边界，再送入检测器"
+        ],
+        "exclude": "只共用网络或仅对滑窗做边界回归均不算。"
+      }
+    },
+    {
+      "id": "graph",
+      "cutoff": "2016-12-31",
+      "idea": "动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？",
+      "pair": [
+        "node2vec",
+        "gcn"
+      ],
+      "target": {
+        "date": "2017-06-07",
+        "paper": "GraphSAGE",
+        "url": "https://arxiv.org/abs/1706.02216v1",
+        "criteria": [
+          "对局部邻居采样后聚合其属性",
+          "学习跨节点复用的表示函数，在未见节点上直接应用"
+        ],
+        "exclude": "只提随机游走、图卷积或新节点需求均不算。"
+      }
+    }
+  ]
+}

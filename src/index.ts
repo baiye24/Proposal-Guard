@@ -9,3 +9,7 @@ export { reviewSummary, reviewAuditReport } from './core/review.js';
 export { currentDesignVerdict, reconcileDelivery, completeDelivery } from './core/approval.js';
 export type { ProposalKind, ProjectState, Verdict, DeliveryRecord } from './types.js';
 export { install, uninstall, hookPath } from './install/install.js';
+export { discovery } from './core/discovery.js';
+export { families, loadKnowledge, saveKnowledge, learnReadings, retrieve, type Knowledge } from './core/knowledge.js';
+export { ideate, blueprint } from './core/ideation.js';
+export { importInsightPro } from './core/insightpro.js';

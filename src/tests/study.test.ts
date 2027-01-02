@@ -1,3 +1,4 @@
+import { learnReadings, loadKnowledge } from '../core/knowledge.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -99,6 +100,12 @@ test('检索命中摘要页后尝试同一论文的另一地址，仅登记可�
   }]);
   const brief = designBrief(paths, id);
   assert.ok(brief.includes(full));
+  const filled = research();
+  Object.assign(filled.innovation!.readings![0]!, {locator:'Methods',mechanism:'依赖覆盖',result:'保留组间差异',limit:'额度不足'});
+  writeJson(paths.research,filled);
+  assert.equal(learnReadings(paths,id).imported,2);
+  assert.deepEqual(loadKnowledge(paths).map(r=>r.sources),[[full],[full]]);
+  assert.equal(learnReadings(paths,id).changed,false);
   assert.match(brief, /Graph selection[\s\S]*已获取正文，待精读/);
 });
 

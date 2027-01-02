@@ -1,0 +1,209 @@
+{
+  "domains": [
+    "2d-to-3d-supervision-lifting",
+    "360-video-adaptive-streaming",
+    "abstractive-summarization"
+  ],
+  "node": "v24.14.0",
+  "hash": "2fe12ebd00db3dfb00f617d2e438a978010449419907c253b0a3ac67f320bddd",
+  "bundles": [
+    "cade0270adb2fc479c372695b79694f9f6b0bf74c2c0c03ce13f38af9c2f8c12",
+    "341857295f7838bc331deccd740fa154b315e47c7bdecc9509b20e51dd1e954d"
+  ],
+  "summary": {
+    "n": 12,
+    "old": [
+      0,
+      0
+    ],
+    "current": [
+      12,
+      12
+    ]
+  },
+  "cases": [
+    {
+      "id": "2d-to-3d-supervision-lifting-P0001",
+      "queryHash": "c12609c5a0c770b5834fd2891cdd76b652891241bf34d5ee8994111eac8509ab",
+      "old": [],
+      "current": [
+        [
+          "2d-to-3d-supervision-lifting-P0001"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0003"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0002"
+        ]
+      ]
+    },
+    {
+      "id": "2d-to-3d-supervision-lifting-P0002",
+      "queryHash": "e3991f26ff978834f92db8501fc1c15aa6e3e01d48e1936bf3f3438c0bac1dff",
+      "old": [],
+      "current": [
+        [
+          "2d-to-3d-supervision-lifting-P0002"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0003"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0004"
+        ]
+      ]
+    },
+    {
+      "id": "2d-to-3d-supervision-lifting-P0003",
+      "queryHash": "8d2dd9dd05307435bc71c0cef871c92f23b9dc08fe7c2277ac3bd04694644872",
+      "old": [],
+      "current": [
+        [
+          "2d-to-3d-supervision-lifting-P0003"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0002"
+        ],
+        [
+          "2d-to-3d-supervision-lifting-P0004"
+        ]
+      ]
+    },
+    {
+      "id": "2d-to-3d-supervision-lifting-P0004",
+      "queryHash": "d5b64ea9a5462610e13ae57ad5c6038b27ac3c5612b2dbfa3beaf150625c85f1",
+      "old": [],
+      "current": [
+        [
+          "2d-to-3d-supervision-lifting-P0004"
+        ],
+        [
+          "360-video-adaptive-streaming-P0003"
+        ],
+        [
+          "360-video-adaptive-streaming-P0002"
+        ]
+      ]
+    },
+    {
+      "id": "360-video-adaptive-streaming-P0001",
+      "queryHash": "f0bb14df1f72b1d3d5c3de17b90c8847eb4c143e9dcc1c589094f0927f1693d9",
+      "old": [],
+      "current": [
+        [
+          "360-video-adaptive-streaming-P0001"
+        ],
+        [
+          "360-video-adaptive-streaming-P0002"
+        ],
+        [
+          "360-video-adaptive-streaming-P0004"
+        ]
+      ]
+    },
+    {
+      "id": "360-video-adaptive-streaming-P0002",
+      "queryHash": "c5035a67acad551ae02c27519cb5085c703233a52d54d062650340157a2d65eb",
+      "old": [],
+      "current": [
+        [
+          "360-video-adaptive-streaming-P0002"
+        ],
+        [
+          "360-video-adaptive-streaming-P0004"
+        ],
+        [
+          "360-video-adaptive-streaming-P0003"
+        ]
+      ]
+    },
+    {
+      "id": "360-video-adaptive-streaming-P0003",
+      "queryHash": "5f6b274d777ef0882035116b0b25bfca1acb13d77a69104c842aa01c0a05337f",
+      "old": [],
+      "current": [
+        [
+          "360-video-adaptive-streaming-P0003"
+        ],
+        [
+          "360-video-adaptive-streaming-P0004"
+        ],
+        [
+          "360-video-adaptive-streaming-P0002"
+        ]
+      ]
+    },
+    {
+      "id": "360-video-adaptive-streaming-P0004",
+      "queryHash": "c824e5af12d490d46962dbdc21d289820b0463b22a8b05ec0f00e23ec3b24629",
+      "old": [],
+      "current": [
+        [
+          "360-video-adaptive-streaming-P0004"
+        ],
+        [
+          "360-video-adaptive-streaming-P0003"
+        ],
+        [
+          "360-video-adaptive-streaming-P0002"
+        ]
+      ]
+    },
+    {
+      "id": "abstractive-summarization-P0005",
+      "queryHash": "dfbec559be0bf6b0ea4f0fe2b0248acf44439ec312436da545032aeacde13f5b",
+      "old": [],
+      "current": [
+        [
+          "abstractive-summarization-P0005"
+        ],
+        [
+          "abstractive-summarization-P0009"
+        ],
+        [
+          "abstractive-summarization-P0012"
+        ]
+      ]
+    },
+    {
+      "id": "abstractive-summarization-P0009",
+      "queryHash": "0c3217abcdcf6aeddd0c086a604d07d0fa952c2a0fe74c50fd74bcba6a2bbf65",
+      "old": [],
+      "current": [
+        [
+          "abstractive-summarization-P0009"
+        ]
+      ]
+    },
+    {
+      "id": "abstractive-summarization-P0012",
+      "queryHash": "63976e17cf8ac08322a850b132e2a699980ff5a04ae83e06ca5053707e6a9e41",
+      "old": [],
+      "current": [
+        [
+          "abstractive-summarization-P0012"
+        ],
+        [
+          "abstractive-summarization-P0009"
+        ],
+        [
+          "abstractive-summarization-P0005"
+        ]
+      ]
+    },
+    {
+      "id": "abstractive-summarization-P0013",
+      "queryHash": "9a2b0f7ca199afff7197f7df12fdcc7955a8e0391f340a65d0005fc0069bc1b9",
+      "old": [],
+      "current": [
+        [
+          "abstractive-summarization-P0013"
+        ],
+        [
+          "abstractive-summarization-P0005"
+        ]
+      ]
+    }
+  ]
+}

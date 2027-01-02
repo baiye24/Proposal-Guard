@@ -106,7 +106,7 @@ export async function searchSnippets(queries: string[], limit: number, request: 
     headers.delete('mcp-session-id');
     headers.delete('mcp-protocol-version');
     const result = await send('initialize', {
-      protocolVersion, capabilities: {}, clientInfo: { name: 'proposal-guard', version: '0.8.0' },
+      protocolVersion, capabilities: {}, clientInfo: { name: 'proposal-guard', version: '0.9.0' },
     }, nextId++);
     if (typeof result.protocolVersion !== 'string') throw new AstaError('Asta 初始化缺少协议版本');
     headers.set('mcp-protocol-version', result.protocolVersion);

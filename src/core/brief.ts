@@ -27,7 +27,7 @@ export type Research = {
       assumptions: string; calibration: string; validation: string };
     transfers: (Citation & { domain: string; mechanism: string; adaptation: string; limit: string })[];
     candidates: { name: string; baseline: string; change: string; tradeoff: string;
-      option?: 'pending' | 'recommended' | 'alternative' | 'excluded'; best_for?: string;
+      idea_card?: {card:{id:string; sources:string[]; falsification:string; delta:string}; discussion:unknown; blueprint:unknown}; option?: 'pending' | 'recommended' | 'alternative' | 'excluded'; best_for?: string;
       source_refs?: string[];
       hypothesis_ids?: string[];
       claims?: Contribution[];
@@ -87,6 +87,11 @@ export function designBrief(paths: ReturnType<typeof projectPaths>, id: string):
 
   const lines = ['# ' + (draft?.idea || '设计调研'), '', draft?.goal || ''];
   if (draft) lines.push(...choices(draft, ready));
+  for (const item of draft?.candidates ?? []) {
+    const card = item.idea_card?.card;
+    if (card) lines.push('', '## 候选构想　' + item.name, item.change, card.delta,
+      '证伪条件　' + card.falsification, '待核线索　' + card.sources.slice(0,3).join('、') + (card.sources.length>3 ? '（共 '+card.sources.length+' 条，详见候选 idea_card）' : ''));
+  }
   if (draft) lines.push(...inquiryBrief(draft.idea, draft.observations ?? [], draft.hypotheses ?? [],
     new Set([...sources.keys()].map(String))));
   lines.push('', '## 已有方案与可改进之处');

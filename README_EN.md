@@ -49,6 +49,10 @@ Install only the standalone Proposal Guard Skill from https://github.com/baiye24
 
 </details>
 
+## Research ideation in 0.9.0
+
+Use `knowledge --input records.json` or `knowledge --insightpro online --domain domain-shift-adaptation`, then `directions --idea "domain adaptation"`. Expand a candidate with `blueprint --idea "domain adaptation" --card <id>`. The CLI uses local rules. The host supplies model reasoning and independent reviews. The optional corpus is not redistributed. See [workflow and replay](docs/workflow.md#knowledge).
+
 ## Contents
 
 - [Install](#install)

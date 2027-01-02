@@ -1,6 +1,6 @@
 import { investigate } from './inquiry.js';
 
-interface Direction {
+export interface Direction {
   domain: string;
   reason: string;
   model: string;

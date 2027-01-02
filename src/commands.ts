@@ -8,7 +8,7 @@ import {
 import { Ledger } from './core/ledger.js';
 import { designBrief } from './core/brief.js';
 import { assess } from './core/assessment.js';
-import { suggestDirections } from './core/directions.js';
+import { discovery, discoveryCommand } from './core/discovery.js';
 import { searchLiterature, study } from './core/study.js';
 import { validateDesign } from './core/design.js';
 import { evidenceCommand, evidenceMetadata, fetchEvidenceSource, parseEvidenceOptions, saveEvidence, validateResearch } from './core/evidence.js';
@@ -118,22 +118,26 @@ export async function runProposalCommand(): Promise<void> {
     const search = '[--query <prior> ...] [--analogy <problem> ...] [--goal <aliases>] [--constraint <aliases>] [--method <aliases>] [--structure <aliases>] [--limit 50] [--top 8] [--citations] [--asta]';
     print({ commands: ['start [--idea <problem> [--observation <text> ...]] [--kind design|implementation]', 'directions --idea <problem> [--observation <text> ...]',
       'search ' + search, 'study --proposal <id> ' + search + ' [--url <paper> ...] [--papers 3] [--candidate <name>]',
+      'knowledge [--input rows.json | --proposal <id> [--domain <name> --topic <topic>] | --insightpro online|<path> --domain <id>] [--limit N]',
+      'directions --idea <problem> [--until YYYY] [--limit N] [--reviews votes.json]',
+      'blueprint --card <id> (--idea <problem> | --proposal <id>) [--adopt <name> --baseline <text>]',
+      'reconstruct --idea <problem> --until YYYY [--limit N] [--target target.json [--judgments scored.json]]',
       'assess', 'brief', 'status', 'evidence import|fetch|read|excerpt',
       'advance --to design', 'review', 'review-report [--summary]', 'verdict --status approved|limited|revise|blocked [--limitation <text>]',
       'verify --final', 'complete', 'reset --confirm --reason <text>', 'pause', 'resume', 'cancel', 'archive', 'recover', 'attach'],
       selector: '--proposal <id>' });
     return;
   }
-  const input = command === 'start' || command === 'directions' ? parseArgs({ args: argv.slice(1), options: {
+  if (['knowledge','directions','blueprint','reconstruct'].includes(command)) {
+    print(await discoveryCommand(projectPaths(process.cwd()),command,argv.slice(1)));
+    return;
+  }
+  const input = command === 'start' ? parseArgs({ args: argv.slice(1), options: {
     idea: { type: 'string' }, observation: { type: 'string', multiple: true },
     kind: { type: 'string' }, host: { type: 'string' }, 'session-id': { type: 'string' },
   } }).values : {};
   const observations = input.observation?.map(text => text.trim()) ?? [];
   if (observations.some(text => !text)) throw new Error('--observation 不能为空');
-  if (command === 'directions') {
-    print(suggestDirections(input.idea ?? '', observations));
-    return;
-  }
   if (command === 'search' || command === 'study') {
     const { values } = parseArgs({ args: argv.slice(1), options: {
       query: { type: 'string', multiple: true }, limit: { type: 'string' }, top: { type: 'string' },
@@ -204,10 +208,11 @@ export async function runProposalCommand(): Promise<void> {
       if (kind !== 'design' && kind !== 'implementation') throw new Error('--kind 必须是 design 或 implementation');
       if (flag('--session-id') && hostArg() === 'all') throw new Error('绑定需要 --host <宿主>');
       const idea = input.idea?.trim();
+      const guidance = idea ? discovery(project,idea,observations) : undefined;
       const { paths, state } = createProposal(project, kind, idea, observations);
       if (flag('--session-id')) bind(project, state);
       print({ state, research: paths.research, designs: paths.designs, design: path.join(paths.designs, 'design.yaml'),
-        ...(idea && { guidance: suggestDirections(idea, observations) }) });
+        guidance });
       return;
     }
     const { paths, state } = getProposal(project, target?.state.proposal_id ?? selected);

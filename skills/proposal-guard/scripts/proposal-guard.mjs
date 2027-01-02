@@ -34,9 +34,9 @@ var __export = (target, all) => {
 };
 var __copyProps = (to2, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to2, key) && key !== except)
-        __defProp(to2, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to2, key2) && key2 !== except)
+        __defProp(to2, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to2;
 };
@@ -126,17 +126,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path10) {
-      const ctrl = callVisitor(key, node, visitor, path10);
+    function visit_(key2, node, visitor, path12) {
+      const ctrl = callVisitor(key2, node, visitor, path12);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path10, ctrl);
-        return visit_(key, ctrl, visitor, path10);
+        replaceNode(key2, path12, ctrl);
+        return visit_(key2, ctrl, visitor, path12);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path10 = Object.freeze(path10.concat(node));
+          path12 = Object.freeze(path12.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci2 = visit_(i2, node.items[i2], visitor, path10);
+            const ci2 = visit_(i2, node.items[i2], visitor, path12);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -147,13 +147,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path10 = Object.freeze(path10.concat(node));
-          const ck = visit_("key", node.key, visitor, path10);
+          path12 = Object.freeze(path12.concat(node));
+          const ck = visit_("key", node.key, visitor, path12);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path10);
+          const cv = visit_("value", node.value, visitor, path12);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -174,17 +174,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path10) {
-      const ctrl = await callVisitor(key, node, visitor, path10);
+    async function visitAsync_(key2, node, visitor, path12) {
+      const ctrl = await callVisitor(key2, node, visitor, path12);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path10, ctrl);
-        return visitAsync_(key, ctrl, visitor, path10);
+        replaceNode(key2, path12, ctrl);
+        return visitAsync_(key2, ctrl, visitor, path12);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path10 = Object.freeze(path10.concat(node));
+          path12 = Object.freeze(path12.concat(node));
           for (let i2 = 0; i2 < node.items.length; ++i2) {
-            const ci2 = await visitAsync_(i2, node.items[i2], visitor, path10);
+            const ci2 = await visitAsync_(i2, node.items[i2], visitor, path12);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -195,13 +195,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path10 = Object.freeze(path10.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path10);
+          path12 = Object.freeze(path12.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path12);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path10);
+          const cv = await visitAsync_("value", node.value, visitor, path12);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -228,27 +228,27 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path10) {
+    function callVisitor(key2, node, visitor, path12) {
       if (typeof visitor === "function")
-        return visitor(key, node, path10);
+        return visitor(key2, node, path12);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path10);
+        return visitor.Map?.(key2, node, path12);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path10);
+        return visitor.Seq?.(key2, node, path12);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path10);
+        return visitor.Pair?.(key2, node, path12);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path10);
+        return visitor.Scalar?.(key2, node, path12);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path10);
+        return visitor.Alias?.(key2, node, path12);
       return void 0;
     }
-    function replaceNode(key, path10, node) {
-      const parent = path10[path10.length - 1];
+    function replaceNode(key2, path12, node) {
+      const parent = path12[path12.length - 1];
       if (identity.isCollection(parent)) {
-        parent.items[key] = node;
+        parent.items[key2] = node;
       } else if (identity.isPair(parent)) {
-        if (key === "key")
+        if (key2 === "key")
           parent.key = node;
         else
           parent.value = node;
@@ -509,7 +509,7 @@ var require_anchors = __commonJS({
 var require_applyReviver = __commonJS({
   "node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
-    function applyReviver(reviver, obj, key, val) {
+    function applyReviver(reviver, obj, key2, val) {
       if (val && typeof val === "object") {
         if (Array.isArray(val)) {
           for (let i2 = 0, len = val.length; i2 < len; ++i2) {
@@ -549,7 +549,7 @@ var require_applyReviver = __commonJS({
           }
         }
       }
-      return reviver.call(obj, key, val);
+      return reviver.call(obj, key2, val);
     }
     exports.applyReviver = applyReviver;
   }
@@ -856,10 +856,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path10, value2) {
+    function collectionFromPath(schema, path12, value2) {
       let v2 = value2;
-      for (let i2 = path10.length - 1; i2 >= 0; --i2) {
-        const k2 = path10[i2];
+      for (let i2 = path12.length - 1; i2 >= 0; --i2) {
+        const k2 = path12[i2];
         if (typeof k2 === "number" && Number.isInteger(k2) && k2 >= 0) {
           const a2 = [];
           a2[k2] = v2;
@@ -878,7 +878,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path10) => path10 == null || typeof path10 === "object" && !!path10[Symbol.iterator]().next().done;
+    var isEmptyPath = (path12) => path12 == null || typeof path12 === "object" && !!path12[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -908,42 +908,42 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path10, value2) {
-        if (isEmptyPath(path10))
+      addIn(path12, value2) {
+        if (isEmptyPath(path12))
           this.add(value2);
         else {
-          const [key, ...rest] = path10;
-          const node = this.get(key, true);
+          const [key2, ...rest] = path12;
+          const node = this.get(key2, true);
           if (identity.isCollection(node))
             node.addIn(rest, value2);
           else if (node === void 0 && this.schema)
-            this.set(key, collectionFromPath(this.schema, rest, value2));
+            this.set(key2, collectionFromPath(this.schema, rest, value2));
           else
-            throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+            throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
         }
       }
       /**
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path10) {
-        const [key, ...rest] = path10;
+      deleteIn(path12) {
+        const [key2, ...rest] = path12;
         if (rest.length === 0)
-          return this.delete(key);
-        const node = this.get(key, true);
+          return this.delete(key2);
+        const node = this.get(key2, true);
         if (identity.isCollection(node))
           return node.deleteIn(rest);
         else
-          throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+          throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path10, keepScalar) {
-        const [key, ...rest] = path10;
-        const node = this.get(key, true);
+      getIn(path12, keepScalar) {
+        const [key2, ...rest] = path12;
+        const node = this.get(key2, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
         else
@@ -960,29 +960,29 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path10) {
-        const [key, ...rest] = path10;
+      hasIn(path12) {
+        const [key2, ...rest] = path12;
         if (rest.length === 0)
-          return this.has(key);
-        const node = this.get(key, true);
+          return this.has(key2);
+        const node = this.get(key2, true);
         return identity.isCollection(node) ? node.hasIn(rest) : false;
       }
       /**
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path10, value2) {
-        const [key, ...rest] = path10;
+      setIn(path12, value2) {
+        const [key2, ...rest] = path12;
         if (rest.length === 0) {
-          this.set(key, value2);
+          this.set(key2, value2);
         } else {
-          const node = this.get(key, true);
+          const node = this.get(key2, true);
           if (identity.isCollection(node))
             node.setIn(rest, value2);
           else if (node === void 0 && this.schema)
-            this.set(key, collectionFromPath(this.schema, rest, value2));
+            this.set(key2, collectionFromPath(this.schema, rest, value2));
           else
-            throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
+            throw new Error(`Expected YAML collection at ${key2}. Remaining path: ${rest}`);
         }
       }
     };
@@ -1176,27 +1176,27 @@ var require_stringifyString = __commonJS({
       return true;
     }
     function doubleQuotedString(value2, ctx) {
-      const json = JSON.stringify(value2);
+      const json2 = JSON.stringify(value2);
       if (ctx.options.doubleQuotedAsJSON)
-        return json;
+        return json2;
       const { implicitKey } = ctx;
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
       const indent = ctx.indent || (containsDocumentMarker(value2) ? "  " : "");
       let str = "";
       let start = 0;
-      for (let i2 = 0, ch2 = json[i2]; ch2; ch2 = json[++i2]) {
-        if (ch2 === " " && json[i2 + 1] === "\\" && json[i2 + 2] === "n") {
-          str += json.slice(start, i2) + "\\ ";
+      for (let i2 = 0, ch2 = json2[i2]; ch2; ch2 = json2[++i2]) {
+        if (ch2 === " " && json2[i2 + 1] === "\\" && json2[i2 + 2] === "n") {
+          str += json2.slice(start, i2) + "\\ ";
           i2 += 1;
           start = i2;
           ch2 = "\\";
         }
         if (ch2 === "\\")
-          switch (json[i2 + 1]) {
+          switch (json2[i2 + 1]) {
             case "u":
               {
-                str += json.slice(start, i2);
-                const code = json.substr(i2 + 2, 4);
+                str += json2.slice(start, i2);
+                const code = json2.substr(i2 + 2, 4);
                 switch (code) {
                   case "0000":
                     str += "\\0";
@@ -1226,23 +1226,23 @@ var require_stringifyString = __commonJS({
                     if (code.substr(0, 2) === "00")
                       str += "\\x" + code.substr(2);
                     else
-                      str += json.substr(i2, 6);
+                      str += json2.substr(i2, 6);
                 }
                 i2 += 5;
                 start = i2 + 1;
               }
               break;
             case "n":
-              if (implicitKey || json[i2 + 2] === '"' || json.length < minMultiLineLength) {
+              if (implicitKey || json2[i2 + 2] === '"' || json2.length < minMultiLineLength) {
                 i2 += 1;
               } else {
-                str += json.slice(start, i2) + "\n\n";
-                while (json[i2 + 2] === "\\" && json[i2 + 3] === "n" && json[i2 + 4] !== '"') {
+                str += json2.slice(start, i2) + "\n\n";
+                while (json2[i2 + 2] === "\\" && json2[i2 + 3] === "n" && json2[i2 + 4] !== '"') {
                   str += "\n";
                   i2 += 2;
                 }
                 str += indent;
-                if (json[i2 + 2] === " ")
+                if (json2[i2 + 2] === " ")
                   str += "\\";
                 i2 += 1;
                 start = i2 + 1;
@@ -1252,7 +1252,7 @@ var require_stringifyString = __commonJS({
               i2 += 1;
           }
       }
-      str = start ? str + json.slice(start) : json;
+      str = start ? str + json2.slice(start) : json2;
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
     function singleQuotedString(value2, ctx) {
@@ -1560,19 +1560,19 @@ var require_stringifyPair = __commonJS({
     var Scalar = require_Scalar();
     var stringify = require_stringify();
     var stringifyComment = require_stringifyComment();
-    function stringifyPair({ key, value: value2 }, ctx, onComment, onChompKeep) {
+    function stringifyPair({ key: key2, value: value2 }, ctx, onComment, onChompKeep) {
       const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
-      let keyComment = identity.isNode(key) && key.comment || null;
+      let keyComment = identity.isNode(key2) && key2.comment || null;
       if (simpleKeys) {
         if (keyComment) {
           throw new Error("With simple keys, key nodes cannot have comments");
         }
-        if (identity.isCollection(key) || !identity.isNode(key) && typeof key === "object") {
+        if (identity.isCollection(key2) || !identity.isNode(key2) && typeof key2 === "object") {
           const msg = "With simple keys, collection cannot be used as a key value";
           throw new Error(msg);
         }
       }
-      let explicitKey = !simpleKeys && (!key || keyComment && value2 == null && !ctx.inFlow || identity.isCollection(key) || (identity.isScalar(key) ? key.type === Scalar.Scalar.BLOCK_FOLDED || key.type === Scalar.Scalar.BLOCK_LITERAL : typeof key === "object"));
+      let explicitKey = !simpleKeys && (!key2 || keyComment && value2 == null && !ctx.inFlow || identity.isCollection(key2) || (identity.isScalar(key2) ? key2.type === Scalar.Scalar.BLOCK_FOLDED || key2.type === Scalar.Scalar.BLOCK_LITERAL : typeof key2 === "object"));
       ctx = Object.assign({}, ctx, {
         allNullValues: false,
         implicitKey: !explicitKey && (simpleKeys || !allNullValues),
@@ -1580,7 +1580,7 @@ var require_stringifyPair = __commonJS({
       });
       let keyCommentDone = false;
       let chompKeep = false;
-      let str = stringify.stringify(key, ctx, () => keyCommentDone = true, () => chompKeep = true);
+      let str = stringify.stringify(key2, ctx, () => keyCommentDone = true, () => chompKeep = true);
       if (!explicitKey && !ctx.inFlow && str.length > 1024) {
         if (simpleKeys)
           throw new Error("With simple keys, single line scalar must not span more than 1024 characters");
@@ -1724,7 +1724,7 @@ var require_merge = __commonJS({
       }),
       stringify: () => MERGE_KEY
     };
-    var isMergeKey = (ctx, key) => (merge.identify(key) || identity.isScalar(key) && (!key.type || key.type === Scalar.Scalar.PLAIN) && merge.identify(key.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
+    var isMergeKey = (ctx, key2) => (merge.identify(key2) || identity.isScalar(key2) && (!key2.type || key2.type === Scalar.Scalar.PLAIN) && merge.identify(key2.value)) && ctx?.doc.schema.tags.some((tag) => tag.tag === merge.tag && tag.default);
     function addMergeToJSMap(ctx, map, value2) {
       const source = resolveAliasValue(ctx, value2);
       if (identity.isSeq(source))
@@ -1741,14 +1741,14 @@ var require_merge = __commonJS({
       if (!identity.isMap(source))
         throw new Error("Merge sources must be maps or map aliases");
       const srcMap = source.toJSON(null, ctx, Map);
-      for (const [key, value3] of srcMap) {
+      for (const [key2, value3] of srcMap) {
         if (map instanceof Map) {
-          if (!map.has(key))
-            map.set(key, value3);
+          if (!map.has(key2))
+            map.set(key2, value3);
         } else if (map instanceof Set) {
-          map.add(key);
-        } else if (!Object.prototype.hasOwnProperty.call(map, key)) {
-          Object.defineProperty(map, key, {
+          map.add(key2);
+        } else if (!Object.prototype.hasOwnProperty.call(map, key2)) {
+          Object.defineProperty(map, key2, {
             value: value3,
             writable: true,
             enumerable: true,
@@ -1776,19 +1776,19 @@ var require_addPairToJSMap = __commonJS({
     var stringify = require_stringify();
     var identity = require_identity();
     var toJS = require_toJS();
-    function addPairToJSMap(ctx, map, { key, value: value2 }) {
-      if (identity.isNode(key) && key.addToJSMap)
-        key.addToJSMap(ctx, map, value2);
-      else if (merge.isMergeKey(ctx, key))
+    function addPairToJSMap(ctx, map, { key: key2, value: value2 }) {
+      if (identity.isNode(key2) && key2.addToJSMap)
+        key2.addToJSMap(ctx, map, value2);
+      else if (merge.isMergeKey(ctx, key2))
         merge.addMergeToJSMap(ctx, map, value2);
       else {
-        const jsKey = toJS.toJS(key, "", ctx);
+        const jsKey = toJS.toJS(key2, "", ctx);
         if (map instanceof Map) {
           map.set(jsKey, toJS.toJS(value2, jsKey, ctx));
         } else if (map instanceof Set) {
           map.add(jsKey);
         } else {
-          const stringKey = stringifyKey(key, jsKey, ctx);
+          const stringKey = stringifyKey(key2, jsKey, ctx);
           const jsValue = toJS.toJS(value2, stringKey, ctx);
           if (stringKey in map)
             Object.defineProperty(map, stringKey, {
@@ -1803,19 +1803,19 @@ var require_addPairToJSMap = __commonJS({
       }
       return map;
     }
-    function stringifyKey(key, jsKey, ctx) {
+    function stringifyKey(key2, jsKey, ctx) {
       if (jsKey === null)
         return "";
       if (typeof jsKey !== "object")
         return String(jsKey);
-      if (identity.isNode(key) && ctx?.doc) {
+      if (identity.isNode(key2) && ctx?.doc) {
         const strCtx = stringify.createStringifyContext(ctx.doc, {});
         strCtx.anchors = /* @__PURE__ */ new Set();
         for (const node of ctx.anchors.keys())
           strCtx.anchors.add(node.anchor);
         strCtx.inFlow = true;
         strCtx.inStringifyKey = true;
-        const strKey = key.toString(strCtx);
+        const strKey = key2.toString(strCtx);
         if (!ctx.mapKeyWarned) {
           let jsonStr = JSON.stringify(strKey);
           if (jsonStr.length > 40)
@@ -1839,24 +1839,24 @@ var require_Pair = __commonJS({
     var stringifyPair = require_stringifyPair();
     var addPairToJSMap = require_addPairToJSMap();
     var identity = require_identity();
-    function createPair(key, value2, ctx) {
-      const k2 = createNode.createNode(key, void 0, ctx);
+    function createPair(key2, value2, ctx) {
+      const k2 = createNode.createNode(key2, void 0, ctx);
       const v2 = createNode.createNode(value2, void 0, ctx);
       return new Pair(k2, v2);
     }
     var Pair = class _Pair {
-      constructor(key, value2 = null) {
+      constructor(key2, value2 = null) {
         Object.defineProperty(this, identity.NODE_TYPE, { value: identity.PAIR });
-        this.key = key;
+        this.key = key2;
         this.value = value2;
       }
       clone(schema) {
-        let { key, value: value2 } = this;
-        if (identity.isNode(key))
-          key = key.clone(schema);
+        let { key: key2, value: value2 } = this;
+        if (identity.isNode(key2))
+          key2 = key2.clone(schema);
         if (identity.isNode(value2))
           value2 = value2.clone(schema);
-        return new _Pair(key, value2);
+        return new _Pair(key2, value2);
       }
       toJSON(_2, ctx) {
         const pair = ctx?.mapAsMap ? /* @__PURE__ */ new Map() : {};
@@ -2032,11 +2032,11 @@ var require_YAMLMap = __commonJS({
     var identity = require_identity();
     var Pair = require_Pair();
     var Scalar = require_Scalar();
-    function findPair(items, key) {
-      const k2 = identity.isScalar(key) ? key.value : key;
+    function findPair(items, key2) {
+      const k2 = identity.isScalar(key2) ? key2.value : key2;
       for (const it2 of items) {
         if (identity.isPair(it2)) {
-          if (it2.key === key || it2.key === k2)
+          if (it2.key === key2 || it2.key === k2)
             return it2;
           if (identity.isScalar(it2.key) && it2.key.value === k2)
             return it2;
@@ -2059,20 +2059,20 @@ var require_YAMLMap = __commonJS({
       static from(schema, obj, ctx) {
         const { keepUndefined, replacer } = ctx;
         const map = new this(schema);
-        const add = (key, value2) => {
+        const add = (key2, value2) => {
           if (typeof replacer === "function")
-            value2 = replacer.call(obj, key, value2);
-          else if (Array.isArray(replacer) && !replacer.includes(key))
+            value2 = replacer.call(obj, key2, value2);
+          else if (Array.isArray(replacer) && !replacer.includes(key2))
             return;
           if (value2 !== void 0 || keepUndefined)
-            map.items.push(Pair.createPair(key, value2, ctx));
+            map.items.push(Pair.createPair(key2, value2, ctx));
         };
         if (obj instanceof Map) {
-          for (const [key, value2] of obj)
-            add(key, value2);
+          for (const [key2, value2] of obj)
+            add(key2, value2);
         } else if (obj && typeof obj === "object") {
-          for (const key of Object.keys(obj))
-            add(key, obj[key]);
+          for (const key2 of Object.keys(obj))
+            add(key2, obj[key2]);
         }
         if (typeof schema.sortMapEntries === "function") {
           map.items.sort(schema.sortMapEntries);
@@ -2112,23 +2112,23 @@ var require_YAMLMap = __commonJS({
           this.items.push(_pair);
         }
       }
-      delete(key) {
-        const it2 = findPair(this.items, key);
+      delete(key2) {
+        const it2 = findPair(this.items, key2);
         if (!it2)
           return false;
         const del = this.items.splice(this.items.indexOf(it2), 1);
         return del.length > 0;
       }
-      get(key, keepScalar) {
-        const it2 = findPair(this.items, key);
+      get(key2, keepScalar) {
+        const it2 = findPair(this.items, key2);
         const node = it2?.value;
         return (!keepScalar && identity.isScalar(node) ? node.value : node) ?? void 0;
       }
-      has(key) {
-        return !!findPair(this.items, key);
+      has(key2) {
+        return !!findPair(this.items, key2);
       }
-      set(key, value2) {
-        this.add(new Pair.Pair(key, value2), true);
+      set(key2, value2) {
+        this.add(new Pair.Pair(key2, value2), true);
       }
       /**
        * @param ctx - Conversion context, originally set in Document#toJS()
@@ -2217,15 +2217,15 @@ var require_YAMLSeq = __commonJS({
        *
        * @returns `true` if the item was found and removed.
        */
-      delete(key) {
-        const idx = asItemIndex(key);
+      delete(key2) {
+        const idx = asItemIndex(key2);
         if (typeof idx !== "number")
           return false;
         const del = this.items.splice(idx, 1);
         return del.length > 0;
       }
-      get(key, keepScalar) {
-        const idx = asItemIndex(key);
+      get(key2, keepScalar) {
+        const idx = asItemIndex(key2);
         if (typeof idx !== "number")
           return void 0;
         const it2 = this.items[idx];
@@ -2237,8 +2237,8 @@ var require_YAMLSeq = __commonJS({
        * `key` must contain a representation of an integer for this to succeed.
        * It may be wrapped in a `Scalar`.
        */
-      has(key) {
-        const idx = asItemIndex(key);
+      has(key2) {
+        const idx = asItemIndex(key2);
         return typeof idx === "number" && idx < this.items.length;
       }
       /**
@@ -2248,10 +2248,10 @@ var require_YAMLSeq = __commonJS({
        * If `key` does not contain a representation of an integer, this will throw.
        * It may be wrapped in a `Scalar`.
        */
-      set(key, value2) {
-        const idx = asItemIndex(key);
+      set(key2, value2) {
+        const idx = asItemIndex(key2);
         if (typeof idx !== "number")
-          throw new Error(`Expected a valid index, not ${key}.`);
+          throw new Error(`Expected a valid index, not ${key2}.`);
         const prev = this.items[idx];
         if (identity.isScalar(prev) && Scalar.isScalarValue(value2))
           prev.value = value2;
@@ -2285,8 +2285,8 @@ var require_YAMLSeq = __commonJS({
           let i2 = 0;
           for (let it2 of obj) {
             if (typeof replacer === "function") {
-              const key = obj instanceof Set ? it2 : String(i2++);
-              it2 = replacer.call(obj, key, it2);
+              const key2 = obj instanceof Set ? it2 : String(i2++);
+              it2 = replacer.call(obj, key2, it2);
             }
             seq.items.push(createNode.createNode(it2, void 0, ctx));
           }
@@ -2294,8 +2294,8 @@ var require_YAMLSeq = __commonJS({
         return seq;
       }
     };
-    function asItemIndex(key) {
-      let idx = identity.isScalar(key) ? key.value : key;
+    function asItemIndex(key2) {
+      let idx = identity.isScalar(key2) ? key2.value : key2;
       if (idx && typeof idx === "string")
         idx = Number(idx);
       return typeof idx === "number" && Number.isInteger(idx) && idx >= 0 ? idx : null;
@@ -2709,25 +2709,25 @@ ${cn2.comment}` : item.comment;
         for (let it2 of iterable) {
           if (typeof replacer === "function")
             it2 = replacer.call(iterable, String(i2++), it2);
-          let key, value2;
+          let key2, value2;
           if (Array.isArray(it2)) {
             if (it2.length === 2) {
-              key = it2[0];
+              key2 = it2[0];
               value2 = it2[1];
             } else
               throw new TypeError(`Expected [key, value] tuple: ${it2}`);
           } else if (it2 && it2 instanceof Object) {
             const keys = Object.keys(it2);
             if (keys.length === 1) {
-              key = keys[0];
-              value2 = it2[key];
+              key2 = keys[0];
+              value2 = it2[key2];
             } else {
               throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
             }
           } else {
-            key = it2;
+            key2 = it2;
           }
-          pairs2.items.push(Pair.createPair(key, value2, ctx));
+          pairs2.items.push(Pair.createPair(key2, value2, ctx));
         }
       return pairs2;
     }
@@ -2774,16 +2774,16 @@ var require_omap = __commonJS({
         if (ctx?.onCreate)
           ctx.onCreate(map);
         for (const pair of this.items) {
-          let key, value2;
+          let key2, value2;
           if (identity.isPair(pair)) {
-            key = toJS.toJS(pair.key, "", ctx);
-            value2 = toJS.toJS(pair.value, key, ctx);
+            key2 = toJS.toJS(pair.key, "", ctx);
+            value2 = toJS.toJS(pair.value, key2, ctx);
           } else {
-            key = toJS.toJS(pair, "", ctx);
+            key2 = toJS.toJS(pair, "", ctx);
           }
-          if (map.has(key))
+          if (map.has(key2))
             throw new Error("Ordered maps must not include duplicate keys");
-          map.set(key, value2);
+          map.set(key2, value2);
         }
         return map;
       }
@@ -2804,12 +2804,12 @@ var require_omap = __commonJS({
       resolve(seq, onError) {
         const pairs$1 = pairs.resolvePairs(seq, onError);
         const seenKeys = [];
-        for (const { key } of pairs$1.items) {
-          if (identity.isScalar(key)) {
-            if (seenKeys.includes(key.value)) {
-              onError(`Ordered maps must not include duplicate keys: ${key.value}`);
+        for (const { key: key2 } of pairs$1.items) {
+          if (identity.isScalar(key2)) {
+            if (seenKeys.includes(key2.value)) {
+              onError(`Ordered maps must not include duplicate keys: ${key2.value}`);
             } else {
-              seenKeys.push(key.value);
+              seenKeys.push(key2.value);
             }
           }
         }
@@ -2994,14 +2994,14 @@ var require_set = __commonJS({
         super(schema);
         this.tag = _YAMLSet.tag;
       }
-      add(key) {
+      add(key2) {
         let pair;
-        if (identity.isPair(key))
-          pair = key;
-        else if (key && typeof key === "object" && "key" in key && "value" in key && key.value === null)
-          pair = new Pair.Pair(key.key, null);
+        if (identity.isPair(key2))
+          pair = key2;
+        else if (key2 && typeof key2 === "object" && "key" in key2 && "value" in key2 && key2.value === null)
+          pair = new Pair.Pair(key2.key, null);
         else
-          pair = new Pair.Pair(key, null);
+          pair = new Pair.Pair(key2, null);
         const prev = YAMLMap.findPair(this.items, pair.key);
         if (!prev)
           this.items.push(pair);
@@ -3010,18 +3010,18 @@ var require_set = __commonJS({
        * If `keepPair` is `true`, returns the Pair matching `key`.
        * Otherwise, returns the value of that Pair's key.
        */
-      get(key, keepPair) {
-        const pair = YAMLMap.findPair(this.items, key);
+      get(key2, keepPair) {
+        const pair = YAMLMap.findPair(this.items, key2);
         return !keepPair && identity.isPair(pair) ? identity.isScalar(pair.key) ? pair.key.value : pair.key : pair;
       }
-      set(key, value2) {
+      set(key2, value2) {
         if (typeof value2 !== "boolean")
           throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value2}`);
-        const prev = YAMLMap.findPair(this.items, key);
+        const prev = YAMLMap.findPair(this.items, key2);
         if (prev && !value2) {
           this.items.splice(this.items.indexOf(prev), 1);
         } else if (!prev && value2) {
-          this.items.push(new Pair.Pair(key));
+          this.items.push(new Pair.Pair(key2));
         }
       }
       toJSON(_2, ctx) {
@@ -3268,7 +3268,7 @@ var require_tags = __commonJS({
         if (Array.isArray(customTags))
           tags = [];
         else {
-          const keys = Array.from(schemas.keys()).filter((key) => key !== "yaml11").map((key) => JSON.stringify(key)).join(", ");
+          const keys = Array.from(schemas.keys()).filter((key2) => key2 !== "yaml11").map((key2) => JSON.stringify(key2)).join(", ");
           throw new Error(`Unknown schema "${schemaName}"; use one of ${keys} or define customTags array`);
         }
       }
@@ -3284,7 +3284,7 @@ var require_tags = __commonJS({
         const tagObj = typeof tag === "string" ? tagsByName[tag] : tag;
         if (!tagObj) {
           const tagName = JSON.stringify(tag);
-          const keys = Object.keys(tagsByName).map((key) => JSON.stringify(key)).join(", ");
+          const keys = Object.keys(tagsByName).map((key2) => JSON.stringify(key2)).join(", ");
           throw new Error(`Unknown custom tag ${tagName}; use one of ${keys}`);
         }
         if (!tags2.includes(tagObj))
@@ -3487,9 +3487,9 @@ var require_Document = __commonJS({
           this.contents.add(value2);
       }
       /** Adds a value to the document. */
-      addIn(path10, value2) {
+      addIn(path12, value2) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path10, value2);
+          this.contents.addIn(path12, value2);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3548,8 +3548,8 @@ var require_Document = __commonJS({
        * Convert a key and a value into a `Pair` using the current schema,
        * recursively wrapping all values as `Scalar` or `Collection` nodes.
        */
-      createPair(key, value2, options = {}) {
-        const k2 = this.createNode(key, null, options);
+      createPair(key2, value2, options = {}) {
+        const k2 = this.createNode(key2, null, options);
         const v2 = this.createNode(value2, null, options);
         return new Pair.Pair(k2, v2);
       }
@@ -3557,76 +3557,76 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      delete(key) {
-        return assertCollection(this.contents) ? this.contents.delete(key) : false;
+      delete(key2) {
+        return assertCollection(this.contents) ? this.contents.delete(key2) : false;
       }
       /**
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path10) {
-        if (Collection.isEmptyPath(path10)) {
+      deleteIn(path12) {
+        if (Collection.isEmptyPath(path12)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path10) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path12) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      get(key, keepScalar) {
-        return identity.isCollection(this.contents) ? this.contents.get(key, keepScalar) : void 0;
+      get(key2, keepScalar) {
+        return identity.isCollection(this.contents) ? this.contents.get(key2, keepScalar) : void 0;
       }
       /**
        * Returns item at `path`, or `undefined` if not found. By default unwraps
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path10, keepScalar) {
-        if (Collection.isEmptyPath(path10))
+      getIn(path12, keepScalar) {
+        if (Collection.isEmptyPath(path12))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path10, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path12, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
        */
-      has(key) {
-        return identity.isCollection(this.contents) ? this.contents.has(key) : false;
+      has(key2) {
+        return identity.isCollection(this.contents) ? this.contents.has(key2) : false;
       }
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path10) {
-        if (Collection.isEmptyPath(path10))
+      hasIn(path12) {
+        if (Collection.isEmptyPath(path12))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path10) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path12) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      set(key, value2) {
+      set(key2, value2) {
         if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, [key], value2);
+          this.contents = Collection.collectionFromPath(this.schema, [key2], value2);
         } else if (assertCollection(this.contents)) {
-          this.contents.set(key, value2);
+          this.contents.set(key2, value2);
         }
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path10, value2) {
-        if (Collection.isEmptyPath(path10)) {
+      setIn(path12, value2) {
+        if (Collection.isEmptyPath(path12)) {
           this.contents = value2;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value2);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path12), value2);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path10, value2);
+          this.contents.setIn(path12, value2);
         }
       }
       /**
@@ -3674,11 +3674,11 @@ var require_Document = __commonJS({
           throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
       }
       // json & jsonArg are only used from toJSON()
-      toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+      toJS({ json: json2, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
         const ctx = {
           anchors: /* @__PURE__ */ new Map(),
           doc: this,
-          keep: !json,
+          keep: !json2,
           mapAsMap: mapAsMap === true,
           mapKeyWarned: false,
           maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
@@ -3787,7 +3787,7 @@ ${pointer}
 var require_resolve_props = __commonJS({
   "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
-    function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
+    function resolveProps(tokens2, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
       let atNewline = startOnNewline;
       let hasSpace = startOnNewline;
@@ -3802,7 +3802,7 @@ var require_resolve_props = __commonJS({
       let comma = null;
       let found = null;
       let start = null;
-      for (const token of tokens) {
+      for (const token of tokens2) {
         if (reqSpace) {
           if (token.type !== "space" && token.type !== "newline" && token.type !== "comma")
             onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
@@ -3893,7 +3893,7 @@ var require_resolve_props = __commonJS({
             hasSpace = false;
         }
       }
-      const last = tokens[tokens.length - 1];
+      const last = tokens2[tokens2.length - 1];
       const end = last ? last.offset + last.source.length : offset;
       if (reqSpace && next && next.type !== "space" && next.type !== "newline" && next.type !== "comma" && (next.type !== "scalar" || next.source !== "")) {
         onError(next.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
@@ -3921,24 +3921,24 @@ var require_resolve_props = __commonJS({
 var require_util_contains_newline = __commonJS({
   "node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
-    function containsNewline(key) {
-      if (!key)
+    function containsNewline(key2) {
+      if (!key2)
         return null;
-      switch (key.type) {
+      switch (key2.type) {
         case "alias":
         case "scalar":
         case "double-quoted-scalar":
         case "single-quoted-scalar":
-          if (key.source.includes("\n"))
+          if (key2.source.includes("\n"))
             return true;
-          if (key.end) {
-            for (const st2 of key.end)
+          if (key2.end) {
+            for (const st2 of key2.end)
               if (st2.type === "newline")
                 return true;
           }
           return false;
         case "flow-collection":
-          for (const it2 of key.items) {
+          for (const it2 of key2.items) {
             for (const st2 of it2.start)
               if (st2.type === "newline")
                 return true;
@@ -4012,10 +4012,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep, value: value2 } = collItem;
+        const { start, key: key2, sep, value: value2 } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep?.[0],
+          next: key2 ?? sep?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -4023,10 +4023,10 @@ var require_resolve_block_map = __commonJS({
         });
         const implicitKey = !keyProps.found;
         if (implicitKey) {
-          if (key) {
-            if (key.type === "block-seq")
+          if (key2) {
+            if (key2.type === "block-seq")
               onError(offset, "BLOCK_AS_IMPLICIT_KEY", "A block sequence may not be used as an implicit map key");
-            else if ("indent" in key && key.indent !== bm.indent)
+            else if ("indent" in key2 && key2.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
           if (!keyProps.anchor && !keyProps.tag && !sep) {
@@ -4039,17 +4039,17 @@ var require_resolve_block_map = __commonJS({
             }
             continue;
           }
-          if (keyProps.newlineAfterProp || utilContainsNewline.containsNewline(key)) {
-            onError(key ?? start[start.length - 1], "MULTILINE_IMPLICIT_KEY", "Implicit keys need to be on a single line");
+          if (keyProps.newlineAfterProp || utilContainsNewline.containsNewline(key2)) {
+            onError(key2 ?? start[start.length - 1], "MULTILINE_IMPLICIT_KEY", "Implicit keys need to be on a single line");
           }
         } else if (keyProps.found?.indent !== bm.indent) {
           onError(offset, "BAD_INDENT", startColMsg);
         }
         ctx.atKey = true;
         const keyStart = keyProps.end;
-        const keyNode = key ? composeNode(ctx, key, keyProps, onError) : composeEmptyNode(ctx, keyStart, start, null, keyProps, onError);
+        const keyNode = key2 ? composeNode(ctx, key2, keyProps, onError) : composeEmptyNode(ctx, keyStart, start, null, keyProps, onError);
         if (ctx.schema.compat)
-          utilFlowIndentCheck.flowIndentCheck(bm.indent, key, onError);
+          utilFlowIndentCheck.flowIndentCheck(bm.indent, key2, onError);
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
@@ -4059,7 +4059,7 @@ var require_resolve_block_map = __commonJS({
           offset: keyNode.range[2],
           onError,
           parentIndent: bm.indent,
-          startOnNewline: !key || key.type === "block-scalar"
+          startOnNewline: !key2 || key2.type === "block-scalar"
         });
         offset = valueProps.end;
         if (valueProps.found) {
@@ -4223,11 +4223,11 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i2 = 0; i2 < fc.items.length; ++i2) {
         const collItem = fc.items[i2];
-        const { start, key, sep, value: value2 } = collItem;
+        const { start, key: key2, sep, value: value2 } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep?.[0],
+          next: key2 ?? sep?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
@@ -4248,9 +4248,9 @@ var require_resolve_flow_collection = __commonJS({
             offset = props.end;
             continue;
           }
-          if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key))
+          if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key2))
             onError(
-              key,
+              key2,
               // checked by containsNewline()
               "MULTILINE_IMPLICIT_KEY",
               "Implicit keys of flow sequence pairs need to be on a single line"
@@ -4297,8 +4297,8 @@ var require_resolve_flow_collection = __commonJS({
         } else {
           ctx.atKey = true;
           const keyStart = props.end;
-          const keyNode = key ? composeNode(ctx, key, props, onError) : composeEmptyNode(ctx, keyStart, start, null, props, onError);
-          if (isBlock(key))
+          const keyNode = key2 ? composeNode(ctx, key2, props, onError) : composeEmptyNode(ctx, keyStart, start, null, props, onError);
+          if (isBlock(key2))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
           const valueProps = resolveProps.resolveProps(sep ?? [], {
@@ -5233,8 +5233,8 @@ ${cb}` : comment;
        * @param forceDoc - If the stream contains no document, still emit a final document including any comments and directives that would be applied to a subsequent document.
        * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
        */
-      *compose(tokens, forceDoc = false, endOffset = -1) {
-        for (const token of tokens)
+      *compose(tokens2, forceDoc = false, endOffset = -1) {
+        for (const token of tokens2)
           yield* this.next(token);
         yield* this.end(forceDoc, endOffset);
       }
@@ -5448,9 +5448,9 @@ var require_cst_scalar = __commonJS({
         ];
         if (!addEndtoBlockProps(props, "end" in token ? token.end : void 0))
           props.push({ type: "newline", offset: -1, indent, source: "\n" });
-        for (const key of Object.keys(token))
-          if (key !== "type" && key !== "offset")
-            delete token[key];
+        for (const key2 of Object.keys(token))
+          if (key2 !== "type" && key2 !== "offset")
+            delete token[key2];
         Object.assign(token, { type: "block-scalar", indent, props, source: body });
       }
     }
@@ -5498,9 +5498,9 @@ var require_cst_scalar = __commonJS({
         default: {
           const indent = "indent" in token ? token.indent : -1;
           const end = "end" in token && Array.isArray(token.end) ? token.end.filter((st2) => st2.type === "space" || st2.type === "comment" || st2.type === "newline") : [];
-          for (const key of Object.keys(token))
-            if (key !== "type" && key !== "offset")
-              delete token[key];
+          for (const key2 of Object.keys(token))
+            if (key2 !== "type" && key2 !== "offset")
+              delete token[key2];
           Object.assign(token, { type, indent, source, end });
         }
       }
@@ -5555,12 +5555,12 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep, value: value2 }) {
+    function stringifyItem({ start, key: key2, sep, value: value2 }) {
       let res = "";
       for (const st2 of start)
         res += st2.source;
-      if (key)
-        res += stringifyToken(key);
+      if (key2)
+        res += stringifyToken(key2);
       if (sep)
         for (const st2 of sep)
           res += st2.source;
@@ -5587,10 +5587,10 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path10) => {
+    visit.itemAtPath = (cst, path12) => {
       let item = cst;
-      for (const [field, index] of path10) {
-        const tok = item?.[field];
+      for (const [field2, index] of path12) {
+        const tok = item?.[field2];
         if (tok && "items" in tok) {
           item = tok.items[index];
         } else
@@ -5598,23 +5598,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path10) => {
-      const parent = visit.itemAtPath(cst, path10.slice(0, -1));
-      const field = path10[path10.length - 1][0];
-      const coll = parent?.[field];
+    visit.parentCollection = (cst, path12) => {
+      const parent = visit.itemAtPath(cst, path12.slice(0, -1));
+      const field2 = path12[path12.length - 1][0];
+      const coll = parent?.[field2];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path10, item, visitor) {
-      let ctrl = visitor(item, path10);
+    function _visit(path12, item, visitor) {
+      let ctrl = visitor(item, path12);
       if (typeof ctrl === "symbol")
         return ctrl;
-      for (const field of ["key", "value"]) {
-        const token = item[field];
+      for (const field2 of ["key", "value"]) {
+        const token = item[field2];
         if (token && "items" in token) {
           for (let i2 = 0; i2 < token.items.length; ++i2) {
-            const ci2 = _visit(Object.freeze(path10.concat([[field, i2]])), token.items[i2], visitor);
+            const ci2 = _visit(Object.freeze(path12.concat([[field2, i2]])), token.items[i2], visitor);
             if (typeof ci2 === "number")
               i2 = ci2 - 1;
             else if (ci2 === BREAK)
@@ -5624,11 +5624,11 @@ var require_cst_visit = __commonJS({
               i2 -= 1;
             }
           }
-          if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path10);
+          if (typeof ctrl === "function" && field2 === "key")
+            ctrl = ctrl(item, path12);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path10) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path12) : ctrl;
     }
     exports.visit = visit;
   }
@@ -6363,15 +6363,15 @@ var require_parser = __commonJS({
     var node_process = __require("process");
     var cst = require_cst();
     var lexer = require_lexer();
-    function includesToken(list, type) {
-      for (let i2 = 0; i2 < list.length; ++i2)
-        if (list[i2].type === type)
+    function includesToken(list2, type) {
+      for (let i2 = 0; i2 < list2.length; ++i2)
+        if (list2[i2].type === type)
           return true;
       return false;
     }
-    function findNonEmptyIndex(list) {
-      for (let i2 = 0; i2 < list.length; ++i2) {
-        switch (list[i2].type) {
+    function findNonEmptyIndex(list2) {
+      for (let i2 = 0; i2 < list2.length; ++i2) {
+        switch (list2[i2].type) {
           case "space":
           case "comment":
           case "newline":
@@ -6892,7 +6892,7 @@ var require_parser = __commonJS({
                   });
                 } else if (isFlowToken(it2.key) && !includesToken(it2.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it2.start);
-                  const key = it2.key;
+                  const key2 = it2.key;
                   const sep = it2.sep;
                   sep.push(this.sourceToken);
                   delete it2.key;
@@ -6901,7 +6901,7 @@ var require_parser = __commonJS({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep }]
+                    items: [{ start: start2, key: key2, sep }]
                   });
                 } else if (start.length > 0) {
                   it2.sep = it2.sep.concat(start, this.sourceToken);
@@ -7830,11 +7830,11 @@ function exactKey(text, nameStart, length) {
 function pairIndex(c0, c12) {
   return (c0 * 3 << 3 ^ c12) & PAIR_TABLE_SIZE - 1;
 }
-function bucketOne(key, buckets) {
-  return (Math.imul(key, BUCKET_HASH_1) >>> 16) * buckets >>> 16;
+function bucketOne(key2, buckets) {
+  return (Math.imul(key2, BUCKET_HASH_1) >>> 16) * buckets >>> 16;
 }
-function bucketTwo(key, buckets) {
-  return (Math.imul(key, BUCKET_HASH_2) >>> 16) * buckets >>> 16;
+function bucketTwo(key2, buckets) {
+  return (Math.imul(key2, BUCKET_HASH_2) >>> 16) * buckets >>> 16;
 }
 function initDecodeData(packed) {
   const [data, values] = packed;
@@ -7861,12 +7861,12 @@ function initDecodeData(packed) {
     const valueLength = (meta1 >> 5) + 1;
     name = name.slice(0, prefixLength) + data.slice(suffixOffset, suffixOffset + length - prefixLength);
     suffixOffset += length - prefixLength;
-    const key = exactKey(name, 0, length);
+    const key2 = exactKey(name, 0, length);
     const choice = data.charCodeAt(choicesStart + Math.floor(index / CHOICE_BITS_PER_CHAR)) - HEADER_BIAS & 1 << index % CHOICE_BITS_PER_CHAR;
-    let slot = 2 * (choice === 0 ? bucketOne : bucketTwo)(key, buckets);
+    let slot = 2 * (choice === 0 ? bucketOne : bucketTwo)(key2, buckets);
     if (keys[slot] !== 0)
       slot += 1;
-    keys[slot] = key;
+    keys[slot] = key2;
     if (length > 4) {
       const middle = name.slice(2, length - 2);
       const existing = middleOffsets.get(middle);
@@ -7938,18 +7938,18 @@ function findSlotHtml(text, start, length) {
   const c3 = text.charCodeAt(start + length - 1);
   if ((c0 | c12 | c2 | c3) > 127)
     return -1;
-  const key = c0 << 25 | c12 << 18 | c2 << 11 | CHAR_REMAP[c3] << 5 | length;
-  let slot = 2 * ((Math.imul(key, BUCKET_HASH_1) >>> 16) * htmlBuckets >>> 16);
+  const key2 = c0 << 25 | c12 << 18 | c2 << 11 | CHAR_REMAP[c3] << 5 | length;
+  let slot = 2 * ((Math.imul(key2, BUCKET_HASH_1) >>> 16) * htmlBuckets >>> 16);
   for (let attempt = 0; ; attempt++) {
-    if (htmlKeys[slot] === key && (length <= 4 || isMidMatchHtml(slot, text, start, length))) {
+    if (htmlKeys[slot] === key2 && (length <= 4 || isMidMatchHtml(slot, text, start, length))) {
       return slot;
     }
-    if (htmlKeys[slot + 1] === key && (length <= 4 || isMidMatchHtml(slot + 1, text, start, length))) {
+    if (htmlKeys[slot + 1] === key2 && (length <= 4 || isMidMatchHtml(slot + 1, text, start, length))) {
       return slot + 1;
     }
     if (attempt === 1)
       return -1;
-    slot = 2 * ((Math.imul(key, BUCKET_HASH_2) >>> 16) * htmlBuckets >>> 16);
+    slot = 2 * ((Math.imul(key2, BUCKET_HASH_2) >>> 16) * htmlBuckets >>> 16);
   }
 }
 function isMidMatchHtml(slot, text, start, length) {
@@ -7995,16 +7995,16 @@ function findLongClassMatch(input, start, mode) {
   return -1;
 }
 function findBufferedHtmlSlot(buffer, length) {
-  const key = buffer[0] << 25 | buffer[1] << 18 | buffer[length - 2] << 11 | CHAR_REMAP[buffer[length - 1]] << 5 | length;
-  let slot = 2 * ((Math.imul(key, BUCKET_HASH_1) >>> 16) * htmlBuckets >>> 16);
+  const key2 = buffer[0] << 25 | buffer[1] << 18 | buffer[length - 2] << 11 | CHAR_REMAP[buffer[length - 1]] << 5 | length;
+  let slot = 2 * ((Math.imul(key2, BUCKET_HASH_1) >>> 16) * htmlBuckets >>> 16);
   for (let attempt = 0; ; attempt++) {
-    if (htmlKeys[slot] === key && (length <= 4 || isBufferedMiddle(slot, buffer, length)))
+    if (htmlKeys[slot] === key2 && (length <= 4 || isBufferedMiddle(slot, buffer, length)))
       return slot;
-    if (htmlKeys[slot + 1] === key && (length <= 4 || isBufferedMiddle(slot + 1, buffer, length)))
+    if (htmlKeys[slot + 1] === key2 && (length <= 4 || isBufferedMiddle(slot + 1, buffer, length)))
       return slot + 1;
     if (attempt === 1)
       return -1;
-    slot = 2 * ((Math.imul(key, BUCKET_HASH_2) >>> 16) * htmlBuckets >>> 16);
+    slot = 2 * ((Math.imul(key2, BUCKET_HASH_2) >>> 16) * htmlBuckets >>> 16);
   }
 }
 function isBufferedMiddle(slot, buffer, length) {
@@ -11818,7 +11818,7 @@ var init_open_element_stack = __esm({
         KEY_CLASSES[offset + tn2] = ns2 === NS.HTML && (tn2 === TAG_ID.ADDRESS || tn2 === TAG_ID.DIV || tn2 === TAG_ID.P) ? SPECIAL : SPECIAL | LIST_ITEM_BOUNDARY;
       }
     }
-    for (const key of [
+    for (const key2 of [
       TAG_ID.APPLET,
       TAG_ID.CAPTION,
       TAG_ID.HTML,
@@ -11838,7 +11838,7 @@ var init_open_element_stack = __esm({
       MATHML_KEYS + TAG_ID.MS,
       MATHML_KEYS + TAG_ID.MTEXT
     ]) {
-      KEY_CLASSES[key] |= SCOPE | LIST_ITEM_SCOPE | BUTTON_SCOPE;
+      KEY_CLASSES[key2] |= SCOPE | LIST_ITEM_SCOPE | BUTTON_SCOPE;
     }
     KEY_CLASSES[TAG_ID.OL] |= LIST_ITEM_SCOPE;
     KEY_CLASSES[TAG_ID.UL] |= LIST_ITEM_SCOPE;
@@ -11909,18 +11909,18 @@ var init_open_element_stack = __esm({
       _nameKey(ns2, tagName, create) {
         var _a2, _b;
         const name = `${ns2} ${tagName}`;
-        let key = (_a2 = this.nameKeys) === null || _a2 === void 0 ? void 0 : _a2.get(name);
-        if (key === void 0 && create) {
+        let key2 = (_a2 = this.nameKeys) === null || _a2 === void 0 ? void 0 : _a2.get(name);
+        if (key2 === void 0 && create) {
           (_b = this.nameKeys) !== null && _b !== void 0 ? _b : this.nameKeys = /* @__PURE__ */ new Map();
-          key = NAME_KEYS + this.nameKeys.size;
-          this.nameKeys.set(name, key);
-          if (key === this.keyTops.length) {
-            const keyTops = new Int32Array(2 * key).fill(-1);
+          key2 = NAME_KEYS + this.nameKeys.size;
+          this.nameKeys.set(name, key2);
+          if (key2 === this.keyTops.length) {
+            const keyTops = new Int32Array(2 * key2).fill(-1);
             keyTops.set(this.keyTops);
             this.keyTops = keyTops;
           }
         }
-        return key !== null && key !== void 0 ? key : -1;
+        return key2 !== null && key2 !== void 0 ? key2 : -1;
       }
       /** Indexes the open elements once the stack is `INDEX_DEPTH` deep. */
       _indexAll() {
@@ -11934,16 +11934,16 @@ var init_open_element_stack = __esm({
         const element = this.items[slot];
         const tagID = this.tagIDs[slot];
         const ns2 = this.treeAdapter.getNamespaceURI(element);
-        let key = tagKey(ns2, tagID);
-        if (key === -1)
-          key = this._nameKey(ns2, this.treeAdapter.getTagName(element), true);
-        const keyPrev = this.keyTops[key];
-        this.keys[slot] = key;
+        let key2 = tagKey(ns2, tagID);
+        if (key2 === -1)
+          key2 = this._nameKey(ns2, this.treeAdapter.getTagName(element), true);
+        const keyPrev = this.keyTops[key2];
+        this.keys[slot] = key2;
         this.keyPrev[slot] = keyPrev;
         this.keyNext[slot] = -1;
         if (keyPrev !== -1)
           this.keyNext[keyPrev] = slot;
-        this.keyTops[key] = slot;
+        this.keyTops[key2] = slot;
         this.above[slot] = -1;
         this._link(slot, belowIdx, ns2 === NS.HTML);
         if (FORMATTING_TAGS[tagID])
@@ -11951,8 +11951,8 @@ var init_open_element_stack = __esm({
       }
       /** Puts the indexed element at `slot` above the one at `belowIdx`, and counts the elements of each class. */
       _link(slot, belowIdx, isHtml) {
-        const key = this.keys[slot];
-        const classes = key < NAME_KEYS ? KEY_CLASSES[key] : 0;
+        const key2 = this.keys[slot];
+        const classes = key2 < NAME_KEYS ? KEY_CLASSES[key2] : 0;
         this.below[slot] = belowIdx;
         if (belowIdx === -1) {
           this.specials[slot] = classes & SPECIAL;
@@ -11969,13 +11969,13 @@ var init_open_element_stack = __esm({
       }
       /** Takes the element at `slot` out of the index, except for the links between slots. */
       _unindex(slot) {
-        const key = this.keys[slot];
+        const key2 = this.keys[slot];
         const keyPrev = this.keyPrev[slot];
         const keyNext = this.keyNext[slot];
         if (keyPrev !== -1)
           this.keyNext[keyPrev] = keyNext;
         if (keyNext === -1)
-          this.keyTops[key] = keyPrev;
+          this.keyTops[key2] = keyPrev;
         else
           this.keyPrev[keyNext] = keyPrev;
         if (FORMATTING_TAGS[this.tagIDs[slot]])
@@ -11984,18 +11984,18 @@ var init_open_element_stack = __esm({
       /** Moves the indexed element at `from` down to the free slot `to`, keeping its key chain in order. */
       _move(from, to2) {
         const element = this.items[from];
-        const key = this.keys[from];
+        const key2 = this.keys[from];
         const keyPrev = this.keyPrev[from];
         const keyNext = this.keyNext[from];
         this.items[to2] = element;
         this.tagIDs[to2] = this.tagIDs[from];
-        this.keys[to2] = key;
+        this.keys[to2] = key2;
         this.keyPrev[to2] = keyPrev;
         this.keyNext[to2] = keyNext;
         if (keyPrev !== -1)
           this.keyNext[keyPrev] = to2;
         if (keyNext === -1)
-          this.keyTops[key] = to2;
+          this.keyTops[key2] = to2;
         else
           this.keyPrev[keyNext] = to2;
         if (FORMATTING_TAGS[this.tagIDs[to2]])
@@ -12031,10 +12031,10 @@ var init_open_element_stack = __esm({
       /** The slot of the topmost open element in this namespace with this tag name, or -1. */
       indexOfTopmostByName(ns2, tagName) {
         if (this.indexed) {
-          let key = tagKey(ns2, getTagID(tagName));
-          if (key === -1)
-            key = this._nameKey(ns2, tagName, false);
-          return key === -1 ? -1 : this.keyTops[key];
+          let key2 = tagKey(ns2, getTagID(tagName));
+          if (key2 === -1)
+            key2 = this._nameKey(ns2, tagName, false);
+          return key2 === -1 ? -1 : this.keyTops[key2];
         }
         for (let i2 = this.stackTop; i2 >= 0; i2--) {
           const element = this.items[i2];
@@ -12056,8 +12056,8 @@ var init_open_element_stack = __esm({
       /** Whether an element of the classes is open above the slot `idx`, on a stack that is not indexed. */
       _hasAbove(idx, classes) {
         for (let i2 = this.stackTop; i2 > idx; i2--) {
-          const key = tagKey(this.treeAdapter.getNamespaceURI(this.items[i2]), this.tagIDs[i2]);
-          if (key !== -1 && KEY_CLASSES[key] & classes)
+          const key2 = tagKey(this.treeAdapter.getNamespaceURI(this.items[i2]), this.tagIDs[i2]);
+          if (key2 !== -1 && KEY_CLASSES[key2] & classes)
             return true;
         }
         return false;
@@ -12142,7 +12142,7 @@ var init_open_element_stack = __esm({
           }
           return;
         }
-        const key = this.keys[formattingIdx];
+        const key2 = this.keys[formattingIdx];
         const belowIdx = this.below[formattingIdx];
         const aboveIdx = this.above[furthestBlockIdx];
         const kept = [];
@@ -12159,16 +12159,16 @@ var init_open_element_stack = __esm({
         }
         for (let i2 = free + 1; i2 <= furthestBlockIdx; i2++)
           this._move(i2, i2 - 1);
-        const keyPrev = keyNext === -1 ? this.keyTops[key] : this.keyPrev[keyNext];
+        const keyPrev = keyNext === -1 ? this.keyTops[key2] : this.keyPrev[keyNext];
         this.items[furthestBlockIdx] = element;
         this.tagIDs[furthestBlockIdx] = tagID;
-        this.keys[furthestBlockIdx] = key;
+        this.keys[furthestBlockIdx] = key2;
         this.keyPrev[furthestBlockIdx] = keyPrev;
         this.keyNext[furthestBlockIdx] = keyNext;
         if (keyPrev !== -1)
           this.keyNext[keyPrev] = furthestBlockIdx;
         if (keyNext === -1)
-          this.keyTops[key] = furthestBlockIdx;
+          this.keyTops[key2] = furthestBlockIdx;
         else
           this.keyPrev[keyNext] = furthestBlockIdx;
         if (FORMATTING_TAGS[tagID])
@@ -12308,12 +12308,12 @@ var init_open_element_stack = __esm({
        */
       _scanScope(tagID, tagIDs, scope, element) {
         for (let i2 = this.stackTop; i2 >= 0; i2--) {
-          const key = tagKey(this.treeAdapter.getNamespaceURI(this.items[i2]), this.tagIDs[i2]);
-          if (key === -1)
+          const key2 = tagKey(this.treeAdapter.getNamespaceURI(this.items[i2]), this.tagIDs[i2]);
+          if (key2 === -1)
             continue;
-          if ((tagIDs ? tagIDs.includes(key) : key === tagID) && (!element || this.items[i2] === element))
+          if ((tagIDs ? tagIDs.includes(key2) : key2 === tagID) && (!element || this.items[i2] === element))
             return true;
-          if (KEY_CLASSES[key] & scope)
+          if (KEY_CLASSES[key2] & scope)
             return false;
         }
         return true;
@@ -12420,11 +12420,11 @@ var init_formatting_element_list = __esm({
       }
       _addToIndex(index, entry) {
         const { tagName, attrs } = entry.token;
-        const key = tagName + attrs.map(({ name, value: value2 }) => `\0${name}\0${value2}`).sort().join("");
-        let ark = index.arks.get(key);
+        const key2 = tagName + attrs.map(({ name, value: value2 }) => `\0${name}\0${value2}`).sort().join("");
+        let ark = index.arks.get(key2);
         if (ark === void 0) {
-          ark = { entries: [], key };
-          index.arks.set(key, ark);
+          ark = { entries: [], key: key2 };
+          index.arks.set(key2, ark);
         }
         ark.entries.push(entry);
         entry.ark = ark;
@@ -12501,10 +12501,10 @@ var init_formatting_element_list = __esm({
           entry.older.newer = entry.newer;
         }
         if (entry.ark !== null) {
-          const { entries, key } = entry.ark;
-          entries.splice(entries.indexOf(entry), 1);
-          if (entries.length === 0)
-            (_a2 = this.index) === null || _a2 === void 0 ? void 0 : _a2.arks.delete(key);
+          const { entries: entries2, key: key2 } = entry.ark;
+          entries2.splice(entries2.indexOf(entry), 1);
+          if (entries2.length === 0)
+            (_a2 = this.index) === null || _a2 === void 0 ? void 0 : _a2.arks.delete(key2);
         }
         if (entry.newerSameTag !== null) {
           entry.newerSameTag.olderSameTag = entry.olderSameTag;
@@ -20866,7 +20866,7 @@ function getDocument(t2 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $2, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os2, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs8, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $2, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os2, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs9, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -45385,7 +45385,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     ls = [`miter`, `round`, `bevel`];
     us = {};
     ds = {};
-    fs8 = class CanvasGraphics {
+    fs9 = class CanvasGraphics {
       static #e = null;
       static #t = /* @__PURE__ */ new WeakMap();
       #n = 0;
@@ -46366,7 +46366,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         return true;
       }
     };
-    for (let e2 in D) fs8.prototype[e2] !== void 0 && (fs8.prototype[D[e2]] = fs8.prototype[e2]);
+    for (let e2 in D) fs9.prototype[e2] !== void 0 && (fs9.prototype[D[e2]] = fs9.prototype[e2]);
     DOMCanvasFactory = class extends BaseCanvasFactory {
       constructor({ ownerDocument: e2 = globalThis.document, enableHWA: t2 = false }) {
         super({ enableHWA: t2 }), this._document = e2;
@@ -48769,7 +48769,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           if (!this.#r) {
             let { viewport: n2, transform: r2, background: i2, recordOperations: a2, recordImages: o2, recordForDebugger: s2 } = this.params, c2 = this._canvasContext || this.canvasFactory.getNoAlphaContext(this._canvas), { dependencyTracker: l2, imagesTracker: u2 } = createCanvasTrackers(this._canvas, this.operatorList.fnArray.length, { recordOperations: a2, recordImages: o2, recordDebugMetadata: s2 });
-            this.#e = l2, this.#t = u2, this.gfx = new fs8(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t2 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r2, viewport: n2, transparency: e2, background: i2 });
+            this.#e = l2, this.#t = u2, this.gfx = new fs9(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t2 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r2, viewport: n2, transparency: e2, background: i2 });
           }
           this.operatorListIdx = 0, this.graphicsReady = true, this.graphicsReadyCallback?.();
         }
@@ -48813,8 +48813,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 
 // src/commands.ts
 import fs10 from "node:fs";
-import path9 from "node:path";
-import { parseArgs } from "node:util";
+import path11 from "node:path";
+import { parseArgs as parseArgs2 } from "node:util";
 
 // src/core/approval.ts
 var import_yaml3 = __toESM(require_dist(), 1);
@@ -48931,35 +48931,35 @@ function ensureProjectDirs(cwd) {
   return p;
 }
 var activeLocks = /* @__PURE__ */ new Set();
-function withLock(file, operation) {
-  if (activeLocks.has(file)) return operation();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+function withLock(file2, operation) {
+  if (activeLocks.has(file2)) return operation();
+  fs.mkdirSync(path.dirname(file2), { recursive: true });
   const deadline = Date.now() + 5e3;
   const wait = new Int32Array(new SharedArrayBuffer(4));
   let descriptor;
   for (; ; ) {
     try {
-      descriptor = fs.openSync(file, "wx", 384);
+      descriptor = fs.openSync(file2, "wx", 384);
       break;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      if (Date.now() >= deadline) throw new Error(`无法获取锁：${file}。请核对锁内记录的进程。`);
+      if (Date.now() >= deadline) throw new Error(`无法获取锁：${file2}。请核对锁内记录的进程。`);
       Atomics.wait(wait, 0, 0, 20);
     }
   }
-  activeLocks.add(file);
+  activeLocks.add(file2);
   try {
     fs.writeFileSync(descriptor, String(process.pid));
     return operation();
   } finally {
-    activeLocks.delete(file);
+    activeLocks.delete(file2);
     fs.closeSync(descriptor);
-    fs.unlinkSync(file);
+    fs.unlinkSync(file2);
   }
 }
-function writeJson(file, value2) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${uuid()}.tmp`;
+function writeJson(file2, value2) {
+  fs.mkdirSync(path.dirname(file2), { recursive: true });
+  const tmp = `${file2}.${uuid()}.tmp`;
   const descriptor = fs.openSync(tmp, "wx", 384);
   try {
     try {
@@ -48969,25 +48969,25 @@ function writeJson(file, value2) {
     } finally {
       fs.closeSync(descriptor);
     }
-    fs.renameSync(tmp, file);
+    fs.renameSync(tmp, file2);
   } finally {
     fs.rmSync(tmp, { force: true });
   }
 }
-function readJson(file) {
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+function readJson(file2) {
+  return JSON.parse(fs.readFileSync(file2, "utf8"));
 }
-function readJsonIfExists(file) {
-  if (!fs.existsSync(file)) return null;
-  return readJson(file);
+function readJsonIfExists(file2) {
+  if (!fs.existsSync(file2)) return null;
+  return readJson(file2);
 }
 
 // src/core/ledger.ts
 var GENESIS = "0".repeat(64);
 var Ledger = class {
   file;
-  constructor(file) {
-    this.file = file;
+  constructor(file2) {
+    this.file = file2;
   }
   records() {
     if (!fs2.existsSync(this.file)) return [];
@@ -49152,9 +49152,9 @@ async function assertPublicTarget(url, allowPrivate) {
 function safeUrl(value2) {
   const url = webUrl(value2);
   url.hash = "";
-  for (const key of [...url.searchParams.keys()]) {
-    if (/token|secret|password|credential|signature|session|auth|^key$|api[-_]?key|^sig$|^x-amz-|^x-goog-/i.test(key)) {
-      url.searchParams.delete(key);
+  for (const key2 of [...url.searchParams.keys()]) {
+    if (/token|secret|password|credential|signature|session|auth|^key$|api[-_]?key|^sig$|^x-amz-|^x-goog-/i.test(key2)) {
+      url.searchParams.delete(key2);
     }
   }
   return url;
@@ -49278,7 +49278,7 @@ function saveEvidence(root, proposalId, input) {
   const paths = ensureProjectDirs(root);
   const eventId = uuid();
   const digest3 = sha256(input.bytes);
-  const file = path3.join(paths.evidence, `${digest3}.txt`);
+  const file2 = path3.join(paths.evidence, `${digest3}.txt`);
   if ("local_path" in input && !isProjectPath(input.local_path)) throw new Error("本地证据必须使用项目相对路径");
   const url = "url" in input ? safeUrl(input.url) : void 0;
   const responseUrl = input.method === "fetch" ? safeUrl(input.response_url) : void 0;
@@ -49286,16 +49286,16 @@ function saveEvidence(root, proposalId, input) {
     id: uuid(),
     ..."local_path" in input ? { local_path: input.local_path } : { url: url.href },
     fetch_event_id: eventId,
-    snapshot_path: path3.relative(paths.root, file).split(path3.sep).join("/"),
+    snapshot_path: path3.relative(paths.root, file2).split(path3.sep).join("/"),
     snapshot_hash: digest3,
     content_type: input.content_type,
     provenance: input.method === "fetch" ? "retrieved" : "imported",
     ...normalizedMetadata(input, responseUrl ?? url, content, html)
   };
-  withLock(`${file}.lock`, () => {
-    const existing = fs3.lstatSync(file, { throwIfNoEntry: false });
-    if (!existing) fs3.writeFileSync(file, input.bytes, { flag: "wx", mode: 384, flush: true });
-    else if (!existing.isFile() || existing.size !== input.bytes.length || sha256(fs3.readFileSync(file)) !== digest3) {
+  withLock(`${file2}.lock`, () => {
+    const existing = fs3.lstatSync(file2, { throwIfNoEntry: false });
+    if (!existing) fs3.writeFileSync(file2, input.bytes, { flag: "wx", mode: 384, flush: true });
+    else if (!existing.isFile() || existing.size !== input.bytes.length || sha256(fs3.readFileSync(file2)) !== digest3) {
       throw new Error("存储中的同哈希证据快照已损坏");
     }
   });
@@ -49338,22 +49338,22 @@ function snapshotBytes(root, record) {
     throw new Error("证据快照哈希无效");
   }
   const preferred = path3.join(paths.evidence, `${data.snapshot_hash}.txt`);
-  const relative = (file2) => path3.relative(paths.root, file2).split(path3.sep).join("/");
-  const file = data.snapshot_path === relative(preferred) ? preferred : path3.join(paths.evidence, `${id}.txt`);
-  const expected = path3.relative(paths.root, file).split(path3.sep).join("/");
-  if (data.snapshot_path !== expected || relative(fs3.realpathSync.native(file)) !== expected || !fs3.lstatSync(file).isFile()) {
+  const relative = (file3) => path3.relative(paths.root, file3).split(path3.sep).join("/");
+  const file2 = data.snapshot_path === relative(preferred) ? preferred : path3.join(paths.evidence, `${id}.txt`);
+  const expected = path3.relative(paths.root, file2).split(path3.sep).join("/");
+  if (data.snapshot_path !== expected || relative(fs3.realpathSync.native(file2)) !== expected || !fs3.lstatSync(file2).isFile()) {
     throw new Error("快照路径与账本不一致");
   }
-  const local = record.kind === "evidence.import" && isProjectPath(data.local_path) && data.url === void 0;
+  const local2 = record.kind === "evidence.import" && isProjectPath(data.local_path) && data.url === void 0;
   const web = typeof data.url === "string" && data.local_path === void 0;
-  if (!local && !web || typeof data.id !== "string" || typeof data.content_type !== "string" || record.kind === "evidence.fetch" && (data.method !== "fetch" || typeof data.status !== "number" || !Number.isInteger(data.status) || data.status < 200 || data.status >= 300 || typeof data.response_url !== "string") || record.kind === "evidence.import" && data.method !== "import") {
+  if (!local2 && !web || typeof data.id !== "string" || typeof data.content_type !== "string" || record.kind === "evidence.fetch" && (data.method !== "fetch" || typeof data.status !== "number" || !Number.isInteger(data.status) || data.status < 200 || data.status >= 300 || typeof data.response_url !== "string") || record.kind === "evidence.import" && data.method !== "import") {
     throw new Error("快照缺少有效来源与获取方式");
   }
   if (typeof data.url === "string") webUrl(data.url);
   if (typeof data.response_url === "string") webUrl(data.response_url);
-  const stat = fs3.statSync(file);
-  if (stat.size > MAX_SNAPSHOT_BYTES || stat.size !== data.snapshot_bytes) throw new Error("快照大小、编码或哈希与账本不一致");
-  const bytes = fs3.readFileSync(file);
+  const stat2 = fs3.statSync(file2);
+  if (stat2.size > MAX_SNAPSHOT_BYTES || stat2.size !== data.snapshot_bytes) throw new Error("快照大小、编码或哈希与账本不一致");
+  const bytes = fs3.readFileSync(file2);
   if (!bytes.length || !isUtf8(bytes) || bytes.length !== data.snapshot_bytes || sha256(bytes) !== data.snapshot_hash || data.output_digest !== data.snapshot_hash) {
     throw new Error("快照大小、编码或哈希与账本不一致");
   }
@@ -49362,12 +49362,12 @@ function snapshotBytes(root, record) {
 function parseEvidenceOptions(args) {
   const options = /* @__PURE__ */ new Map();
   for (let index = 0; index < args.length; index += 2) {
-    const key = args[index];
+    const key2 = args[index];
     const value2 = args[index + 1];
-    if (!key?.startsWith("--") || options.has(key) || !value2?.trim() || value2.startsWith("--") && key !== "--text" && key !== "--quote") {
+    if (!key2?.startsWith("--") || options.has(key2) || !value2?.trim() || value2.startsWith("--") && key2 !== "--text" && key2 !== "--quote") {
       throw new Error("证据命令参数必须使用 --选项 值");
     }
-    options.set(key, value2);
+    options.set(key2, value2);
   }
   return options;
 }
@@ -49409,7 +49409,7 @@ function evidenceExcerpt(root, proposalId, fetchId, text, options = {}) {
     throw new Error("--quote 必须是摘录中的非空原文");
   }
   if (quoteStart !== text.lastIndexOf(quote)) throw new Error("摘录内引句重复，请缩小摘录范围或扩充引句");
-  const source = Object.fromEntries([...sourceIdentity, ...sourceMetadata].filter((key) => data[key] !== void 0).map((key) => [key, data[key]]));
+  const source = Object.fromEntries([...sourceIdentity, ...sourceMetadata].filter((key2) => data[key2] !== void 0).map((key2) => [key2, data[key2]]));
   const id = `E-${sha256(`${fetchId}:${start}:${end}`).slice(0, 16)}`;
   return {
     source,
@@ -49430,10 +49430,10 @@ function evidenceCommand(root, proposalId, args, cwd = root) {
   const [action, ...flags] = args;
   const options = parseEvidenceOptions(flags);
   if (action === "import") {
-    const file = options.get("--file");
+    const file2 = options.get("--file");
     let url = options.get("--url");
-    if (!file) throw new Error("evidence import 需要 --file <UTF-8 文本> [--url <来源 URL>]");
-    const requested = path3.resolve(cwd, file);
+    if (!file2) throw new Error("evidence import 需要 --file <UTF-8 文本> [--url <来源 URL>]");
+    const requested = path3.resolve(cwd, file2);
     if (url && /^file:/i.test(url)) {
       const address = new URL(url);
       if (address.host || address.search || address.hash || !samePath(fileURLToPath(address), requested)) {
@@ -49441,13 +49441,13 @@ function evidenceCommand(root, proposalId, args, cwd = root) {
       }
       url = void 0;
     }
-    const local = fs3.realpathSync.native(requested);
-    const relative = path3.relative(projectPaths(root).root, local).split(path3.sep).join("/");
+    const local2 = fs3.realpathSync.native(requested);
+    const relative = path3.relative(projectPaths(root).root, local2).split(path3.sep).join("/");
     if (!url && !isProjectPath(relative)) throw new Error("无 --url 时只能导入项目内的本地文件");
-    const stat = fs3.statSync(local);
-    if (!stat.isFile() || stat.size > MAX_SNAPSHOT_BYTES) throw new Error("导入证据必须是至多 5 MiB 的普通文件");
+    const stat2 = fs3.statSync(local2);
+    if (!stat2.isFile() || stat2.size > MAX_SNAPSHOT_BYTES) throw new Error("导入证据必须是至多 5 MiB 的普通文件");
     return saveEvidence(root, proposalId, {
-      bytes: fs3.readFileSync(local),
+      bytes: fs3.readFileSync(local2),
       ...url ? { url } : { local_path: relative },
       content_type: options.get("--content-type") ?? "text/plain; charset=utf-8",
       method: "import",
@@ -49547,24 +49547,24 @@ function researchProcessStatus(records, input, verifiedMaterials) {
 }
 function structuredRows(value2) {
   if (Array.isArray(value2)) return value2.map((item) => object(item));
-  const fields = object(value2);
-  for (const key of ["papers", "reviews", "fulltext", "items"]) {
-    if (Array.isArray(fields[key])) return fields[key].map((item) => object(item));
+  const fields2 = object(value2);
+  for (const key2 of ["papers", "reviews", "fulltext", "items"]) {
+    if (Array.isArray(fields2[key2])) return fields2[key2].map((item) => object(item));
   }
-  return Object.values(fields).filter((item) => typeof item === "object" && item !== null).map((item) => object(item));
+  return Object.values(fields2).filter((item) => typeof item === "object" && item !== null).map((item) => object(item));
 }
 function validateUpstreamArtifact(name, value2) {
-  let entries;
+  let entries2;
   if (name === "04_fulltext.json") {
-    entries = structuredRows(value2);
-    if (!entries.length || entries.some((row) => !isText(row.paper_id) || !isText(row.status) && !isText(row.text_path) && row.pages === void 0 && !isText(row.error))) {
+    entries2 = structuredRows(value2);
+    if (!entries2.length || entries2.some((row) => !isText(row.paper_id) || !isText(row.status) && !isText(row.text_path) && row.pages === void 0 && !isText(row.error))) {
       return ["04_fulltext.json 必须逐篇记录论文编号、全文状态或失败原因"];
     }
     return [];
   }
   if (name === "05_reviews.json") {
-    entries = structuredRows(value2);
-    if (!entries.length || entries.some((row) => !isText(row.paper_id) || !Object.keys(object(row.quality)).length || !Array.isArray(row.limitations) || (row.page_evidence ?? row.pages ?? row.locator ?? row.evidence) === void 0)) {
+    entries2 = structuredRows(value2);
+    if (!entries2.length || entries2.some((row) => !isText(row.paper_id) || !Object.keys(object(row.quality)).length || !Array.isArray(row.limitations) || (row.page_evidence ?? row.pages ?? row.locator ?? row.evidence) === void 0)) {
       return ["05_reviews.json 必须逐篇记录正文精读、页码证据、质量档位和局限"];
     }
     return [];
@@ -49580,9 +49580,9 @@ function validateUpstreamArtifact(name, value2) {
     return [];
   }
   if (name === "09_meta_reviews.json") {
-    entries = structuredRows(value2);
-    if (!entries.length) return ["09_meta_reviews.json 必须包含元评审记录"];
-    for (const row of entries) {
+    entries2 = structuredRows(value2);
+    if (!entries2.length) return ["09_meta_reviews.json 必须包含元评审记录"];
+    for (const row of entries2) {
       const review2 = object(row.review);
       if (!isText(row.proposal_id) || !rows(review2.causes_of_death).length || !Object.keys(object(review2.feasibility)).length || !Object.keys(object(review2.cheapest_falsification)).length) {
         return ["09_meta_reviews.json 必须记录撞车、失败原因、可行性和最便宜的证伪实验"];
@@ -49591,9 +49591,9 @@ function validateUpstreamArtifact(name, value2) {
     return [];
   }
   if (name === "10_chair.json") {
-    entries = structuredRows(value2);
-    if (!entries.length) return ["10_chair.json 必须包含综合评审记录"];
-    for (const row of entries) {
+    entries2 = structuredRows(value2);
+    if (!entries2.length) return ["10_chair.json 必须包含综合评审记录"];
+    for (const row of entries2) {
       const summary = object(row.summary);
       if (!isText(row.proposal_id) || !Array.isArray(summary.overlap_check) || !Array.isArray(summary.disagreements) || !Object.keys(object(summary.first_experiment)).length || !Array.isArray(summary.must_verify)) {
         return ["10_chair.json 必须记录逐篇撞车核对、分歧、首个实验和待核实事项"];
@@ -49603,10 +49603,10 @@ function validateUpstreamArtifact(name, value2) {
   }
   return [];
 }
-function validateResearch(root, proposalId, file = projectPaths(root).research) {
+function validateResearch(root, proposalId, file2 = projectPaths(root).research) {
   const issues = [];
   try {
-    const research = fs3.existsSync(file) ? object(JSON.parse(fs3.readFileSync(file, "utf8"))) : {};
+    const research = fs3.existsSync(file2) ? object(JSON.parse(fs3.readFileSync(file2, "utf8"))) : {};
     if (research.proposal_id !== proposalId) {
       return ["在当前提案的 research.json 中记录 proposal_id、研究深度和关键不确定性"];
     }
@@ -49659,10 +49659,10 @@ function validateResearch(root, proposalId, file = projectPaths(root).research) 
         } else qualityAssessments += 1;
       }
       const keys = workKeys(payload);
-      if (keys.some((key) => works.has(key))) {
+      if (keys.some((key2) => works.has(key2))) {
         issues.push(`prior_work 重复列出同一工作：${item.fetch_event_id}`);
       } else comparisons += 1;
-      for (const key of keys) works.add(key);
+      for (const key2 of keys) works.add(key2);
     }
     if (legacy && ![...verified.values()].some((record) => record.kind === "evidence.fetch")) {
       issues.push("旧版研究声明缺少本提案可核对的联网抓取快照");
@@ -49757,9 +49757,9 @@ function ids(value2) {
   return Array.isArray(value2) && value2.every(isId) && new Set(value2).size === value2.length ? value2 : void 0;
 }
 function isForce(value2) {
-  const fields = object(value2);
-  return Object.keys(fields).length === AXES.length && AXES.every((axis) => {
-    const level = fields[axis];
+  const fields2 = object(value2);
+  return Object.keys(fields2).length === AXES.length && AXES.every((axis) => {
+    const level = fields2[axis];
     return level === null || level === "unknown" || typeof level === "number" && Number.isInteger(level) && level >= 0 && level <= 3;
   });
 }
@@ -49795,14 +49795,14 @@ function designEvidenceIds(input) {
   return [...new Set((Array.isArray(pack.evidence) ? pack.evidence : []).map(object).filter((ev) => isId(ev.id) && references.has(ev.id)).map((ev) => ev.fetch_event_id).filter(isId))];
 }
 function indexRows(rows2, kind, issues) {
-  const entries = /* @__PURE__ */ new Map();
+  const entries2 = /* @__PURE__ */ new Map();
   for (const [index, value2] of rows2.entries()) {
     const row = object(value2);
     if (!isId(row.id)) issues.push(`${kind}[${index}] 缺少有效 ID`);
-    else if (entries.has(row.id)) issues.push(`${kind} ID 重复：${row.id}`);
-    else entries.set(row.id, row);
+    else if (entries2.has(row.id)) issues.push(`${kind} ID 重复：${row.id}`);
+    else entries2.set(row.id, row);
   }
-  return entries;
+  return entries2;
 }
 function verifyGraph(graph, issues) {
   const parents = /* @__PURE__ */ new Map();
@@ -49856,7 +49856,7 @@ function validateDesignBytes(bytes, root, proposalId) {
     return result();
   }
   const design = object(pack.design);
-  if (!["title", "version", "problem", "method", "scope"].every((field) => isText2(design[field])) || !Array.isArray(design.non_goals) || !design.non_goals.every(isText2)) {
+  if (!["title", "version", "problem", "method", "scope"].every((field2) => isText2(design[field2])) || !Array.isArray(design.non_goals) || !design.non_goals.every(isText2)) {
     issues.push("design 必须声明 title、version、problem、method、scope 和 non_goals");
   }
   coreOnly = object(pack.review_contract).core_only === true;
@@ -49886,7 +49886,7 @@ function validateDesignBytes(bytes, root, proposalId) {
     for (const [id, source] of sourceRows) {
       const record = snapshots.get(source.fetch_event_id);
       const data = object(record?.payload);
-      if (!record || !isId(source.fetch_event_id) || !isId(source.snapshot_hash) || !sourceIdentity.every((key) => source[key] === data[key]) || !sourceMetadata.every((key) => source[key] === void 0 || source[key] === data[key])) {
+      if (!record || !isId(source.fetch_event_id) || !isId(source.snapshot_hash) || !sourceIdentity.every((key2) => source[key2] === data[key2]) || !sourceMetadata.every((key2) => source[key2] === void 0 || source[key2] === data[key2])) {
         issues.push(`来源 ${id} 的元数据与本提案抓取或导入事件不一致`);
         continue;
       }
@@ -49907,16 +49907,16 @@ function validateDesignBytes(bytes, root, proposalId) {
       if (!isText2(ev.context_window) || ev.context_window.length > 2e3 || sha256(ev.context_window) !== ev.context_hash || start < 0) {
         issues.push(`证据 ${id} 的上下文必须与快照截取和 context_hash 一致，且为 1–2000 字符`);
       } else {
-        const key = `${source.hash}:${start}:${Buffer.byteLength(ev.context_window)}`;
-        const previous = excerpts.get(key);
+        const key2 = `${source.hash}:${start}:${Buffer.byteLength(ev.context_window)}`;
+        const previous = excerpts.get(key2);
         if (previous) issues.push(`证据 ${id} 重复使用 ${previous} 的快照原文位置，请直接引用该证据`);
-        else excerpts.set(key, id);
+        else excerpts.set(key2, id);
       }
-      const labels2 = Array.isArray(ev.labels) ? ev.labels.map(object) : [];
+      const labels3 = Array.isArray(ev.labels) ? ev.labels.map(object) : [];
       const accepted = /* @__PURE__ */ new Map();
       const sessions = /* @__PURE__ */ new Set();
-      if (labels2.length !== 2) issues.push(`证据 ${id} 必须恰好两条标签`);
-      for (const label of labels2) {
+      if (labels3.length !== 2) issues.push(`证据 ${id} 必须恰好两条标签`);
+      for (const label of labels3) {
         const read = reads.get(label.read_event_id);
         if (!isId(label.annotator) || accepted.has(label.annotator) || !isId(label.read_event_id) || !isForce(label.force_by_axis)) {
           issues.push(`证据 ${id} 标签必须包含不同标注者、读取事件及有效五轴力度`);
@@ -49960,7 +49960,7 @@ function validateDesignBytes(bytes, root, proposalId) {
     if (category === "design_choice" && !ids(claim.alternatives)?.length) issues.push(`设计选择 ${id} 必须列出 alternatives`);
     const falsifier = object(claim.falsifier);
     const falsifierFields = ["observation", "dataset", "baseline", "metric", "failure_condition", "timebox", "decision"];
-    if (claim.load_bearing && !falsifierFields.every((field) => isText2(falsifier[field]))) {
+    if (claim.load_bearing && !falsifierFields.every((field2) => isText2(falsifier[field2]))) {
       issues.push(`关键主张 ${id} 的 falsifier 必须说明观察条件、数据、基线、指标、失败条件、时限和处置方式`);
     }
     const annotations = [];
@@ -50120,9 +50120,9 @@ function validateDesignBytes(bytes, root, proposalId) {
   }
   return result();
 }
-function validateDesign(file, options = {}) {
+function validateDesign(file2, options = {}) {
   try {
-    return validateDesignBytes(fs4.readFileSync(file), options.root ?? path4.dirname(path4.resolve(file)), options.proposalId);
+    return validateDesignBytes(fs4.readFileSync(file2), options.root ?? path4.dirname(path4.resolve(file2)), options.proposalId);
   } catch (error) {
     return {
       status: "reject",
@@ -50187,38 +50187,38 @@ function materialDigest(files) {
   return sha256(JSON.stringify(inputFiles.map((name, index) => [name, sha256(files[index])])));
 }
 function readBytes(directory, name) {
-  const file = path5.join(directory, name);
-  if (!fs5.lstatSync(file).isFile()) throw new Error(`评审材料必须为普通文件：${name}`);
-  return fs5.readFileSync(file);
+  const file2 = path5.join(directory, name);
+  if (!fs5.lstatSync(file2).isFile()) throw new Error(`评审材料必须为普通文件：${name}`);
+  return fs5.readFileSync(file2);
 }
 function evidenceObjectPath(paths, hash) {
   if (!digest.test(hash)) throw new Error("证据内容地址无效");
   return path5.join(paths.reviews, ".evidence", hash);
 }
-function checkStoredEvidence(file, hash) {
-  if (sha256(readBytes(path5.dirname(file), path5.basename(file))) !== hash) throw new Error("评审证据内容地址与原始字节不一致");
+function checkStoredEvidence(file2, hash) {
+  if (sha256(readBytes(path5.dirname(file2), path5.basename(file2))) !== hash) throw new Error("评审证据内容地址与原始字节不一致");
 }
 function storeEvidence(paths, hash, bytes) {
-  const file = evidenceObjectPath(paths, hash);
-  withLock(`${file}.lock`, () => {
-    if (fs5.existsSync(file)) {
-      checkStoredEvidence(file, hash);
+  const file2 = evidenceObjectPath(paths, hash);
+  withLock(`${file2}.lock`, () => {
+    if (fs5.existsSync(file2)) {
+      checkStoredEvidence(file2, hash);
       return;
     }
-    fs5.mkdirSync(path5.dirname(file), { recursive: true });
-    const temporary = fs5.mkdtempSync(path5.join(path5.dirname(file), ".snapshot-"));
+    fs5.mkdirSync(path5.dirname(file2), { recursive: true });
+    const temporary = fs5.mkdtempSync(path5.join(path5.dirname(file2), ".snapshot-"));
     const copy = path5.join(temporary, "content");
     try {
       fs5.writeFileSync(copy, bytes, { flag: "wx", mode: 384, flush: true });
       try {
-        fs5.linkSync(copy, file);
+        fs5.linkSync(copy, file2);
       } catch (error) {
         if (error.code !== "EEXIST") throw error;
       }
     } finally {
       fs5.rmSync(temporary, { recursive: true, force: true });
     }
-    checkStoredEvidence(file, hash);
+    checkStoredEvidence(file2, hash);
   });
 }
 function freezeReviewInputs(paths, state, designBytes) {
@@ -50292,8 +50292,8 @@ function readFrozenMaterials(paths, state) {
 }
 function frozenEvidence(paths, manifest, includeContent = false) {
   return [...new Set(manifest.snapshots.map((snapshot) => snapshot.content_sha256))].map((hash) => {
-    const file = evidenceObjectPath(paths, hash);
-    const bytes = readBytes(path5.dirname(file), path5.basename(file));
+    const file2 = evidenceObjectPath(paths, hash);
+    const bytes = readBytes(path5.dirname(file2), path5.basename(file2));
     if (sha256(bytes) !== hash) throw new Error(`冻结的证据内容已变更：${hash}`);
     return { sha256: hash, ...includeContent ? { content: bytes.toString("utf8") } : {} };
   });
@@ -50330,16 +50330,16 @@ function refs(value2, knownIds) {
   return Array.isArray(value2) && value2.every((id) => nonempty(id) && knownIds.has(id)) && new Set(value2).size === value2.length;
 }
 function bound(record, frozen) {
-  return ["proposal_id", "review_batch", "design_hash", "input_digest"].every((key) => record[key] === frozen[key]);
+  return ["proposal_id", "review_batch", "design_hash", "input_digest"].every((key2) => record[key2] === frozen[key2]);
 }
-function transcript(row, key) {
-  const original = row[`${key}_text`];
-  const claimed = row[`${key}_hash`];
-  if (claimed !== void 0 && (typeof claimed !== "string" || !digest.test(claimed))) throw new Error(`${key}_hash 格式有误`);
+function transcript(row, key2) {
+  const original = row[`${key2}_text`];
+  const claimed = row[`${key2}_hash`];
+  if (claimed !== void 0 && (typeof claimed !== "string" || !digest.test(claimed))) throw new Error(`${key2}_hash 格式有误`);
   if (original === void 0) return claimed === void 0 ? { status: "missing" } : { status: "declared", sha256: claimed };
-  if (!nonempty(original) || Buffer.from(original).toString("utf8") !== original) throw new Error(`${key}_text 缺少有效的 UTF-8 原文`);
+  if (!nonempty(original) || Buffer.from(original).toString("utf8") !== original) throw new Error(`${key2}_text 缺少有效的 UTF-8 原文`);
   const hash = sha256(original);
-  if (claimed !== void 0 && claimed !== hash) throw new Error(`${key} 原文与声明 SHA-256 不符`);
+  if (claimed !== void 0 && claimed !== hash) throw new Error(`${key2} 原文与声明 SHA-256 不符`);
   return { status: "recomputed", sha256: hash };
 }
 function registeredFiles(directory) {
@@ -50444,9 +50444,9 @@ function applyDispositions(chair, scope, findings, resolved) {
   const changes = /* @__PURE__ */ new Map();
   const errors = [];
   for (const item of Array.isArray(chair.findings) ? chair.findings.map(object) : []) {
-    const key = findingKey(item);
-    const target = findings.get(key);
-    if (!target || changes.has(key) || !oneOf(item.status, ["resolved", "open"]) || !nonempty(item.resolution)) {
+    const key2 = findingKey(item);
+    const target = findings.get(key2);
+    if (!target || changes.has(key2) || !oneOf(item.status, ["resolved", "open"]) || !nonempty(item.resolution)) {
       errors.push("chair.json 的发现处理记录引用有误、重复或缺少结论理由");
       continue;
     }
@@ -50459,7 +50459,7 @@ function applyDispositions(chair, scope, findings, resolved) {
       errors.push("chair.json 关闭实质发现必须给出属于该主张的证据、设计位置、反例或可复核边界");
       continue;
     }
-    changes.set(key, item.status === "resolved");
+    changes.set(key2, item.status === "resolved");
   }
   const claimResolutions = Array.isArray(chair.claim_resolutions) ? chair.claim_resolutions.map(object) : [];
   const adjudicatedClaims = /* @__PURE__ */ new Set();
@@ -50472,9 +50472,9 @@ function applyDispositions(chair, scope, findings, resolved) {
     adjudicatedClaims.add(item.claim_id);
   }
   if (errors.length) throw new Error(errors.join("；"));
-  for (const [key, closed] of changes) {
-    if (closed) resolved.add(key);
-    else resolved.delete(key);
+  for (const [key2, closed] of changes) {
+    if (closed) resolved.add(key2);
+    else resolved.delete(key2);
   }
   return claimResolutions;
 }
@@ -50518,7 +50518,7 @@ function assessReviews(paths, state, includeContent = false) {
   const summaries = [];
   const reviewers = /* @__PURE__ */ new Set();
   const sessions = /* @__PURE__ */ new Set();
-  const families = /* @__PURE__ */ new Set();
+  const families2 = /* @__PURE__ */ new Set();
   const contents = /* @__PURE__ */ new Set();
   const unresolvedClaims = /* @__PURE__ */ new Set();
   const history = historicalReviews(paths, frozen);
@@ -50588,7 +50588,7 @@ function assessReviews(paths, state, includeContent = false) {
       contents.add(content);
       reviewers.add(reviewer);
       sessions.add(session);
-      families.add(family);
+      families2.add(family);
       if (recommendation === "limited") limitationReasons.push(`评审者 ${reviewer_id} 建议限制使用`);
       if (information_isolation === "shared") limitationReasons.push(`评审者 ${reviewer_id} 使用共享上下文（shared）`);
       if (information_isolation === "unknown") limitationReasons.push(`评审者 ${reviewer_id} 的信息隔离状态未知（unknown）`);
@@ -50629,7 +50629,7 @@ function assessReviews(paths, state, includeContent = false) {
   for (const claimId of unresolvedClaims) errors.push(`关键主张 ${claimId} 仍需核实或处理评审分歧`);
   if (reviewers.size < 2) errors.push("需要至少两份评审，评审者身份和会话必须不同");
   if (!authorFamiliesKnown) warnings.push("设计缺少作者模型家族声明，无法完整比较作者与评审者");
-  const external = authorFamiliesKnown && families.size >= 2 && [...families].some((family) => !authorFamilies.has(family));
+  const external = authorFamiliesKnown && families2.size >= 2 && [...families2].some((family) => !authorFamilies.has(family));
   const independence = {
     session_separation: reviewers.size >= 2 && sessions.size >= 2,
     information_isolation: allCold,
@@ -50660,7 +50660,7 @@ function assessReviews(paths, state, includeContent = false) {
     history,
     summaries,
     authorFamilies,
-    families,
+    families: families2,
     validation,
     findings: [...findings.values()].map((finding) => ({ ...finding, status: resolved.has(findingKey(finding)) ? "resolved" : "open" }))
   };
@@ -50716,7 +50716,7 @@ var digest2 = /^[0-9a-f]{64}$/;
 var gitOverrides = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_NAMESPACE"];
 function gitEnv() {
   const env = { ...process.env };
-  for (const key of gitOverrides) delete env[key];
+  for (const key2 of gitOverrides) delete env[key2];
   return env;
 }
 function git(root, args) {
@@ -50728,14 +50728,14 @@ function git(root, args) {
   });
 }
 function samePath2(left, right) {
-  const normalize2 = (value2) => {
+  const normalize3 = (value2) => {
     const real = fs6.realpathSync.native(value2);
     return process.platform === "win32" ? real.toLowerCase() : real;
   };
-  return normalize2(left) === normalize2(right);
+  return normalize3(left) === normalize3(right);
 }
 function assertRepository(root) {
-  const overrides = gitOverrides.filter((key) => process.env[key]);
+  const overrides = gitOverrides.filter((key2) => process.env[key2]);
   if (overrides.length) {
     throw new Error(`Git 环境变量 ${overrides.join("、")} 会改变仓库或索引位置，请清除后重试`);
   }
@@ -50800,9 +50800,9 @@ function staleDependencies(paths, state) {
     const dependents = /* @__PURE__ */ new Map();
     for (const item of [...pack.claims, ...pack.artifacts]) {
       for (const id of item.depends_on) {
-        const list = dependents.get(id) ?? [];
-        list.push(item.id);
-        dependents.set(id, list);
+        const list2 = dependents.get(id) ?? [];
+        list2.push(item.id);
+        dependents.set(id, list2);
       }
     }
     for (const id of affected) for (const next of dependents.get(id) ?? []) affected.add(next);
@@ -50850,10 +50850,10 @@ function reconcileDelivery(paths, state, note) {
     created_at: now()
   };
 }
-function assertLedgerAnchor(paths, kind, field, value2) {
+function assertLedgerAnchor(paths, kind, field2, value2) {
   const ledger = new Ledger(paths.ledger);
   const { ok, records } = ledger.snapshot();
-  if (!ok || !records.some((record) => record.kind === kind && record.payload && JSON.stringify(record.payload[field]) === JSON.stringify(value2))) {
+  if (!ok || !records.some((record) => record.kind === kind && record.payload && JSON.stringify(record.payload[field2]) === JSON.stringify(value2))) {
     throw new Error("账本中缺少对应裁决或对账记录");
   }
 }
@@ -50893,13 +50893,13 @@ import path6 from "node:path";
 var labels = { full: "完整覆盖", partial: "部分重合", different: "机制有别", unknown: "证据不足" };
 function lookupRuns(paths, id) {
   const cache = /* @__PURE__ */ new Map();
-  return (key) => {
-    if (!key || !/^[0-9a-f-]{36}$/i.test(key)) return null;
-    if (!cache.has(key)) {
-      const data = readJsonIfExists(path6.join(paths.directory, "literature", key + ".json"));
-      cache.set(key, data?.proposal_id === id && data.run_id === key ? {
+  return (key2) => {
+    if (!key2 || !/^[0-9a-f-]{36}$/i.test(key2)) return null;
+    if (!cache.has(key2)) {
+      const data = readJsonIfExists(path6.join(paths.directory, "literature", key2 + ".json"));
+      cache.set(key2, data?.proposal_id === id && data.run_id === key2 ? {
         proposal_id: id,
-        run_id: key,
+        run_id: key2,
         candidate: data.candidate,
         change: data.change,
         signatures: data.signatures,
@@ -50907,7 +50907,7 @@ function lookupRuns(paths, id) {
         articles: data.articles
       } : null);
     }
-    return cache.get(key);
+    return cache.get(key2);
   };
 }
 var cleanQuery = (s2) => s2.trim().replace(/\s+/g, " ");
@@ -50935,21 +50935,21 @@ function planClaims(candidate, lookup2) {
   }
   for (const claim of claims) signature(claim.id);
   const pending = /* @__PURE__ */ new Map();
-  const entries = claims.map((claim) => {
+  const entries2 = claims.map((claim) => {
     const queries = new Map((claim.queries ?? []).filter((q2) => q2.trim()).map((q2) => [queryKey(q2), cleanQuery(q2)]));
-    const checks = [...queries].map(([key, query]) => {
+    const checks = [...queries].map(([key2, query]) => {
       const history = (candidate.recheck ?? []).filter((r2) => {
-        if (!r2.run_id || queryKey(r2.query) !== key) return false;
+        if (!r2.run_id || queryKey(r2.query) !== key2) return false;
         const run = lookup2(r2.run_id);
-        return run?.candidate === candidate.name && run.signatures?.[claim.id] === signatures.get(claim.id) && run.searches.some((s2) => queryKey(s2.query) === key && s2.prior && !s2.error && s2.claim_ids?.includes(claim.id));
+        return run?.candidate === candidate.name && run.signatures?.[claim.id] === signatures.get(claim.id) && run.searches.some((s2) => queryKey(s2.query) === key2 && s2.prior && !s2.error && s2.claim_ids?.includes(claim.id));
       });
       const row = history.at(-1);
-      if (!row) pending.set(key, query);
+      if (!row) pending.set(key2, query);
       return { query, row, history: history.map((r2) => ({ row: r2, run: lookup2(r2.run_id) })) };
     });
     return { claim, checks };
   });
-  return { entries, signatures: Object.fromEntries(signatures), pending: [...pending.values()] };
+  return { entries: entries2, signatures: Object.fromEntries(signatures), pending: [...pending.values()] };
 }
 function assessClaims(plan, complete, titles) {
   const rows2 = plan.entries.map(({ claim, checks }) => {
@@ -50988,9 +50988,9 @@ function assessClaims(plan, complete, titles) {
       }
       for (const m2 of latest.values()) if (!m2.historical || m2.coverage === "full") comparisons.push(m2);
     }
-    const valid = comparisons.filter((m2) => !m2.issue && m2.coverage !== "unknown");
-    const full = valid.filter((m2) => m2.coverage === "full");
-    const matched = valid.some((m2) => m2.origin !== "另行补读");
+    const valid2 = comparisons.filter((m2) => !m2.issue && m2.coverage !== "unknown");
+    const full = valid2.filter((m2) => m2.coverage === "full");
+    const matched = valid2.some((m2) => m2.origin !== "另行补读");
     const ready2 = checks.length > 0 && !missing.length && !pending.length && matched && !comparisons.some((m2) => m2.issue) && (full.length > 0 || !!claim.delta?.trim());
     return {
       id: claim.id,
@@ -51072,9 +51072,9 @@ var shift = /增[加长大]|[增降升]至|上[涨升]|下降|下滑|减少|变[
 var conditions = /只有|仅在|只在|换成|切换|改为|相比|分组|子群|长尾|头部|尾部|工况|域外|分布|训练集|验证集|测试集|高温|低温|[开启关停]用|关闭|开启|移除|去掉|加入|添加|条件下|时.{0,12}(?:而|但)|\b(only|when|versus|vs|with(?:out)?|after|before|under|switch\w*|enabl\w*|disabl\w*|subgroups?|cohorts?|domain shift|long tail|rare|common|train|test|validation)\b/;
 var ranking = /召回|排序|检索|候选[池集]|命中率|\b(recall|rank\w*|rerank\w*|retriev\w*|top ?k|hit rate|m?r@\d+)\b/;
 function investigate(idea, observation) {
-  const normalized3 = observation.normalize("NFKC");
-  const text = normalized3.toLowerCase();
-  const pairs = normalized3.match(contrast) ?? [];
+  const normalized4 = observation.normalize("NFKC");
+  const text = normalized4.toLowerCase();
+  const pairs = normalized4.match(contrast) ?? [];
   const conditional = conditions.test(text);
   const numbers = text.match(readings) ?? [];
   const reported = pairs.length || shift.test(text) || numbers.length > 1 || numbers.some((n2) => /^[+−-]/.test(n2));
@@ -51248,18 +51248,18 @@ function analyzeInquiry(observations, hypotheses, sources) {
   const issues = /* @__PURE__ */ new Set();
   const next = [];
   function ids2(rows3, kind) {
-    const unique = /* @__PURE__ */ new Set();
+    const unique2 = /* @__PURE__ */ new Set();
     const duplicate = /* @__PURE__ */ new Set();
     for (const { id } of rows3) {
       if (!id?.trim()) issues.add(kind + "缺少编号。");
-      else if (unique.has(id)) duplicate.add(id);
-      else unique.add(id);
+      else if (unique2.has(id)) duplicate.add(id);
+      else unique2.add(id);
     }
     for (const id of duplicate) {
       issues.add(kind + "编号重复，无法唯一引用 " + id + "。");
-      unique.delete(id);
+      unique2.delete(id);
     }
-    return unique;
+    return unique2;
   }
   const known = ids2(observations, "观察");
   const identifiable = ids2(hypotheses, "假设");
@@ -51271,18 +51271,18 @@ function analyzeInquiry(observations, hypotheses, sources) {
         issues.add(h2.id + " 无法定位观察 " + id + "。");
         continue;
       }
-      const entries = judgments2.get(id) ?? /* @__PURE__ */ new Set();
+      const entries2 = judgments2.get(id) ?? /* @__PURE__ */ new Set();
       if (!Object.hasOwn(relations, link.relation) || !link.reason?.trim()) {
         issues.add(h2.id + " 对 " + id + " 的判断或理由不完整。");
-        entries.add("unresolved");
-      } else entries.add(link.relation);
-      judgments2.set(id, entries);
+        entries2.add("unresolved");
+      } else entries2.add(link.relation);
+      judgments2.set(id, entries2);
     }
     const byRelation = { support: [], refute: [], neutral: [], unresolved: [] };
     for (const id of known) {
-      const entries = judgments2.get(id);
-      if (entries && entries.size > 1) issues.add(h2.id + " 对 " + id + " 的判断互相矛盾，保留原始记录并待核对。");
-      const relation = entries?.size === 1 ? [...entries][0] : "unresolved";
+      const entries2 = judgments2.get(id);
+      if (entries2 && entries2.size > 1) issues.add(h2.id + " 对 " + id + " 的判断互相矛盾，保留原始记录并待核对。");
+      const relation = entries2?.size === 1 ? [...entries2][0] : "unresolved";
       byRelation[relation].push(id);
     }
     const { support, refute } = byRelation;
@@ -51388,10 +51388,10 @@ function assess(paths, id, research = readJson(paths.research), sources = snapsh
       return { ...ref, transfer: null, status: "全文快照缺失或已变更" };
     }
     let transfer = 0;
-    for (const key of Object.keys(weights)) {
-      const rating = check.ratings?.[key];
+    for (const key2 of Object.keys(weights)) {
+      const rating = check.ratings?.[key2];
       if (!rated(rating)) return { ...ref, transfer: null, status: "待完成分项判断" };
-      transfer += rating * weights[key] / 5;
+      transfer += rating * weights[key2] / 5;
     }
     const incompatible = check.ratings.feasibility === 0 || check.ratings.mapping === 0;
     return { ...ref, transfer, ratings: check.ratings, status: incompatible ? "仅作对照" : "已评估" };
@@ -51401,9 +51401,9 @@ function assess(paths, id, research = readJson(paths.research), sources = snapsh
   const lookup2 = lookupRuns(paths, id);
   const titles = new Map(papers.map((p) => [p.id, p.title]));
   const candidates = (draft?.candidates ?? []).filter((c2) => defined(c2.name)).map((c2) => {
-    const hypotheses = (c2.hypothesis_ids ?? []).map((key) => {
-      const links = inquiry.hypotheses.filter((h2) => h2.id === key);
-      return { id: key, status: links.length !== 1 ? "假设编号缺失或重复" : links[0].refute.length ? "存在反例" : links[0].support.length ? "有支持记录" : "待解释" };
+    const hypotheses = (c2.hypothesis_ids ?? []).map((key2) => {
+      const links = inquiry.hypotheses.filter((h2) => h2.id === key2);
+      return { id: key2, status: links.length !== 1 ? "假设编号缺失或重复" : links[0].refute.length ? "存在反例" : links[0].support.length ? "有支持记录" : "待解释" };
     });
     let matrix;
     if (c2.claims?.length) {
@@ -51500,6 +51500,17 @@ function designBrief(paths, id) {
   }).join("、");
   const lines = ["# " + (draft?.idea || "设计调研"), "", draft?.goal || ""];
   if (draft) lines.push(...choices(draft, ready));
+  for (const item of draft?.candidates ?? []) {
+    const card = item.idea_card?.card;
+    if (card) lines.push(
+      "",
+      "## 候选构想　" + item.name,
+      item.change,
+      card.delta,
+      "证伪条件　" + card.falsification,
+      "待核线索　" + card.sources.slice(0, 3).join("、") + (card.sources.length > 3 ? "（共 " + card.sources.length + " 条，详见候选 idea_card）" : "")
+    );
+  }
   if (draft) lines.push(...inquiryBrief(
     draft.idea,
     draft.observations ?? [],
@@ -51615,6 +51626,548 @@ function designBrief(paths, id) {
   return lines.join("\n").replace(/ +$/gm, "").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
 }
 
+// src/core/discovery.ts
+import { parseArgs } from "node:util";
+import path9 from "node:path";
+import { readFileSync } from "node:fs";
+
+// src/core/knowledge.ts
+import path7 from "node:path";
+var file = (p) => path7.join(p.guard, "knowledge.json");
+var normalized = (s2) => s2.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+var valid = (s2) => typeof s2 === "string" && !!s2.trim();
+var fields = [
+  "mechanism",
+  "conditions",
+  "boundary",
+  "origin",
+  "assumption",
+  "tradeoff",
+  "checked_at",
+  "locator",
+  "cause",
+  "importance",
+  "structure",
+  "attempted",
+  "remaining"
+];
+function validateKnowledge(rows2) {
+  if (!Array.isArray(rows2)) throw new Error("知识输入应为 JSON 数组");
+  const ids2 = /* @__PURE__ */ new Set();
+  return rows2.map((r2, i2) => {
+    if (!r2 || ![r2.id, r2.domain, r2.topic, r2.statement].every(valid) || !["problem", "insight"].includes(r2.kind) || !Array.isArray(r2.sources) || !r2.sources.length || !r2.sources.every(valid) || r2.tags !== void 0 && (!Array.isArray(r2.tags) || !r2.tags.every(valid)) || r2.year !== void 0 && (!Number.isInteger(r2.year) || r2.year < 1 || r2.year > 9999) || ![void 0, "supports", "opposes"].includes(r2.stance) || ![void 0, "open", "resolved", "unknown"].includes(r2.status) || fields.some((k2) => r2[k2] !== void 0 && typeof r2[k2] !== "string")) {
+      throw new Error("知识条目缺少来源或字段无效，第 " + (i2 + 1) + " 条");
+    }
+    if (ids2.has(r2.id)) throw new Error("重复知识 ID " + r2.id);
+    ids2.add(r2.id);
+    const row = {
+      id: r2.id,
+      kind: r2.kind,
+      domain: r2.domain,
+      topic: r2.topic,
+      statement: r2.statement,
+      sources: [...new Set(r2.sources)],
+      tags: r2.tags,
+      year: r2.year,
+      stance: r2.stance,
+      status: r2.status
+    };
+    for (const k2 of fields) if (r2[k2]) row[k2] = r2[k2];
+    return row;
+  });
+}
+function loadKnowledge(p, cutoff) {
+  const db = readJsonIfExists(file(p));
+  if (!db) return [];
+  if (db.version !== 1) throw new Error("未知知识库版本");
+  const rows2 = validateKnowledge(db.entries);
+  return cutoff === void 0 ? rows2 : rows2.filter((r2) => r2.year !== void 0 && r2.year <= cutoff);
+}
+function saveKnowledge(p, input, partition) {
+  const rows2 = validateKnowledge(input);
+  if (!partition && rows2.some((r2) => r2.origin?.startsWith("proposal:"))) throw new Error("提案来源请从精读笔记同步");
+  return withLock(file(p) + ".lock", () => {
+    const existing = loadKnowledge(p);
+    const ids2 = new Map(existing.filter((r2) => !partition || r2.origin !== partition).map((r2) => [r2.id, r2]));
+    for (const row of rows2) {
+      const previous = ids2.get(row.id);
+      if (previous && previous.origin !== row.origin) throw new Error("知识 ID 与其他来源冲突 " + row.id);
+      ids2.set(row.id, row);
+    }
+    const entries2 = [...ids2.values()];
+    const changed = JSON.stringify(existing) !== JSON.stringify(entries2);
+    if (changed) writeJson(file(p), { version: 1, updated: now(), entries: entries2 });
+    return { imported: rows2.length, total: entries2.length, changed };
+  });
+}
+function families(rows2) {
+  const groups2 = /* @__PURE__ */ new Map();
+  for (const r2 of rows2) {
+    const key2 = JSON.stringify([r2.kind, normalized(r2.domain), normalized(r2.topic)]);
+    if (!groups2.has(key2)) groups2.set(key2, []);
+    groups2.get(key2).push(r2);
+  }
+  return [...groups2.values()].map((members) => {
+    const first = members[0];
+    const statements = /* @__PURE__ */ new Map();
+    const positive = /* @__PURE__ */ new Set(), negative2 = /* @__PURE__ */ new Set();
+    for (const r2 of members) {
+      const k2 = JSON.stringify({
+        ...r2,
+        id: void 0,
+        sources: void 0,
+        statement: normalized(r2.statement)
+      });
+      const previous = statements.get(k2);
+      if (!previous) statements.set(k2, { ...r2 });
+      else previous.sources = [.../* @__PURE__ */ new Set([...previous.sources, ...r2.sources])];
+      if (r2.stance) (r2.stance === "supports" ? positive : negative2).add(normalized(r2.conditions ?? ""));
+    }
+    const conflict2 = !positive.size || !negative2.size ? "none" : [...positive].some((c2) => c2 && negative2.has(c2)) ? "comparable" : positive.has("") || negative2.has("") ? "unknown_conditions" : "different_conditions";
+    return {
+      kind: first.kind,
+      domain: first.domain,
+      topic: first.topic,
+      conflict: conflict2,
+      source_count: new Set(members.flatMap((r2) => r2.sources)).size,
+      member_ids: members.map((r2) => r2.id),
+      entries: [...statements.values()]
+    };
+  });
+}
+function tokens(s2) {
+  const words = normalized(s2).match(/[a-z0-9]{2,}|[\p{Script=Han}]+/gu) ?? [];
+  return new Set(words.flatMap((w2) => /^[a-z0-9]/.test(w2) ? [w2] : Array.from({ length: w2.length - 1 }, (_2, i2) => w2.slice(i2, i2 + 2))).filter((w2) => !/^(the|of|in|to|for|and|with|as|is|from|cross|under|across|on|by|at|an|or|研究|问题|方案|提升|如何|提高|优化|方法|生成|降低|增加|减少|已有|通过|同时|进行|使用)$/.test(w2)));
+}
+function retrieve(rows2, query, observations, max = 80) {
+  const q2 = tokens(query), obs = tokens(observations.join(" "));
+  const score = (s2, terms2) => [...tokens(s2)].filter((t2) => terms2.has(t2)).length;
+  const ranked = rows2.map((r2) => {
+    const head = [r2.topic, ...r2.tags ?? []].join(" ");
+    const body = [r2.statement, r2.mechanism, r2.conditions, r2.boundary, r2.structure, r2.cause, r2.remaining].join(" ");
+    const relevance = (terms2) => 3 * score(head, terms2) + score(body, terms2) + score(r2.domain, terms2);
+    return { r: r2, primary: relevance(q2), secondary: relevance(obs) };
+  }).sort((a2, b2) => b2.primary - a2.primary || b2.secondary - a2.secondary);
+  const best = ranked[0]?.primary ?? 0;
+  const seeds = best ? ranked.filter((x2) => x2.primary * 3 >= best) : ranked.filter((x2) => x2.secondary);
+  const related = new Set(seeds.slice(0, 10).flatMap(({ r: r2 }) => [r2.topic, ...r2.tags ?? []].map(normalized)));
+  const direct = new Set(seeds.map((x2) => x2.r.id));
+  const selected = ranked.filter(({ r: r2 }) => direct.has(r2.id) || [r2.topic, ...r2.tags ?? []].some((t2) => related.has(normalized(t2))));
+  const counts = { problem: 0, insight: 0 };
+  const hits = selected.filter(({ r: r2 }) => ++counts[r2.kind] <= Math.ceil(max / 2)).map((x2) => ({ ...x2.r, tags: [...x2.r.tags ?? []] }));
+  for (const a2 of hits.filter((r2) => r2.kind === "problem")) {
+    for (const b2 of hits.filter((r2) => r2.kind === "insight")) {
+      if (normalized(a2.topic) === normalized(b2.topic)) continue;
+      const shared = normalized(a2.topic).match(/[一-龥]{3,}/g) ?? [];
+      const other = normalized(b2.topic);
+      const phrases = shared.flatMap((word) => {
+        for (let n2 = Math.min(12, word.length); n2 >= 3; n2--) {
+          for (let i2 = 0; i2 <= word.length - n2; i2++) if (other.includes(word.slice(i2, i2 + n2))) return [word.slice(i2, i2 + n2)];
+        }
+        return [];
+      }).filter((w2) => !["learning", "training", "model", "classification", "研究方法", "神经网络"].includes(w2));
+      const words = tokens(other);
+      const common = [...tokens(a2.topic)].filter((t2) => /^[a-z]{3,}$/.test(t2) && words.has(t2) && !/^(data|training|model|models|learning|using|based|source|target|only|domain|domains|different|between)$/.test(t2));
+      if (common.length >= 2) phrases.push(common.sort().join(" "));
+      for (const t2 of phrases) for (const r2 of [a2, b2]) if (!r2.tags.includes(t2)) r2.tags.push(t2);
+    }
+  }
+  return hits;
+}
+function learnReadings(paths, id, domain, topic) {
+  const draft = readJson(paths.research).innovation;
+  if (!draft) throw new Error("需要带研究目标的提案");
+  const byId = snapshotsById(evidenceRecords(paths.root, id));
+  const rows2 = [], skipped = [];
+  const origin = "proposal:" + id;
+  for (const note of draft.readings ?? []) {
+    const record = byId.get(note.fetch_event_id);
+    const source = object(record?.payload);
+    if (!record || source.material_kind !== "full_text" || ![note.mechanism, note.result, note.locator].every(valid)) {
+      skipped.push(note.fetch_event_id);
+      continue;
+    }
+    snapshotBytes(paths.root, record);
+    const base = {
+      domain: domain || draft.idea,
+      topic: topic || draft.goal || draft.idea,
+      sources: [String(source.url || source.local_path || note.fetch_event_id)],
+      origin,
+      locator: note.locator,
+      conditions: note.assumptions,
+      assumption: note.assumptions,
+      boundary: note.limit,
+      tags: [draft.idea]
+    };
+    const key2 = origin + ":" + note.fetch_event_id;
+    rows2.push({ ...base, id: key2 + ":i", kind: "insight", statement: note.result, mechanism: note.mechanism });
+    if (valid(note.limit)) rows2.push({
+      ...base,
+      id: key2 + ":p",
+      kind: "problem",
+      statement: note.limit,
+      attempted: note.mechanism,
+      status: "unknown"
+    });
+  }
+  for (const o2 of draft.observations ?? []) {
+    const refs2 = o2.evidence_refs ?? [];
+    if (!valid(o2.text) || !refs2.length || refs2.some((ref) => !byId.has(ref))) continue;
+    const sources = refs2.map((ref) => {
+      const record = byId.get(ref);
+      snapshotBytes(paths.root, record);
+      const s2 = object(record.payload);
+      return String(s2.url || s2.local_path || ref);
+    });
+    rows2.push({
+      id: origin + ":obs:" + sha256(o2.id),
+      kind: "problem",
+      origin,
+      domain: domain || draft.idea,
+      topic: topic || draft.goal || draft.idea,
+      statement: o2.text,
+      sources,
+      status: "unknown",
+      tags: [draft.idea]
+    });
+  }
+  return { ...saveKnowledge(paths, rows2, origin), skipped };
+}
+
+// src/core/insightpro.ts
+import { readdir, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+var api = "https://insightpro-api.einsia.ai/api/v1";
+var maxBytes = 64 * 1024 * 1024;
+var object2 = (x2) => !!x2 && typeof x2 === "object" && !Array.isArray(x2);
+var field = (x2) => typeof x2 === "string" ? x2.trim() : "";
+var list = (x2) => Array.isArray(x2) ? x2 : [];
+function normalize2(row) {
+  const nested = typeof row.entry_json === "string" ? JSON.parse(row.entry_json) : row.entry_json;
+  const r2 = object2(nested) ? { ...nested, ...row } : row;
+  const id = field(r2.id), kind = r2.kind, domain = field(r2.domain_id) || field(r2.unit);
+  const statement = field(r2.statement);
+  if (!id || !domain || !statement || kind !== "problem" && kind !== "insight") {
+    throw new Error("Invalid InsightPro entry. Expected id, unit/domain_id, kind and statement.");
+  }
+  const papers = new Set(list(r2.supporting_paper_ids ?? r2.supporting_papers).map(String).filter((p) => /^\d+$/.test(p)));
+  const tags = list(r2.techniques).map((t2) => field(object2(t2) ? t2.name : t2)).filter(Boolean);
+  const scope = field(r2.scope);
+  const conditions2 = [...new Set([scope, field(r2.conditions)].filter(Boolean))].join("\n");
+  const mechanism = field(r2.mechanism) || void 0;
+  return {
+    id,
+    kind,
+    domain,
+    topic: scope || tags[0] || statement,
+    statement,
+    origin: "InsightPro",
+    sources: [`${api}/entries/${encodeURIComponent(id)}`, ...Array.from(papers, (p) => `${api}/papers/${p}`)],
+    ...kind === "problem" ? { cause: mechanism } : { mechanism },
+    conditions: conditions2 || void 0,
+    tags: [...new Set(tags)]
+  };
+}
+function* entries(value2) {
+  if (Array.isArray(value2)) {
+    for (const row of value2) yield* entries(row);
+  } else if (object2(value2)) {
+    if (value2.ok === false) throw new Error("InsightPro API returned an error.");
+    if ("data" in value2) yield* entries(value2.data);
+    else if ("rows" in value2) yield* entries(value2.rows);
+    else if ("row" in value2) yield* entries(value2.row);
+    else if (Array.isArray(value2.insights) || Array.isArray(value2.problems)) {
+      yield* entries(list(value2.insights));
+      yield* entries(list(value2.problems));
+    } else yield normalize2(value2);
+  } else throw new Error("Invalid InsightPro JSON.");
+}
+async function* local(input) {
+  const files = (await stat(input)).isDirectory() ? (await readdir(input, { withFileTypes: true })).filter((f2) => f2.isFile() && /\.jsonl?$/i.test(f2.name) && f2.name !== "manifest.json").map((f2) => join(input, f2.name)).sort() : [input];
+  let remaining = maxBytes;
+  for (const file2 of files) {
+    const info2 = await stat(file2);
+    if (!info2.isFile() || (remaining -= info2.size) < 0) throw new Error("Expected InsightPro JSON/JSONL files up to 64 MiB combined.");
+    const text = (await readFile(file2, "utf8")).replace(/^\uFEFF/, "");
+    const blocks = /\.jsonl$/i.test(file2) ? text.split("\n") : [text];
+    for (const block2 of blocks) if (block2.trim()) yield* entries(JSON.parse(block2));
+  }
+}
+async function* online(domain, limit) {
+  if (!/^[\w-][\w.-]*$/.test(domain)) throw new Error("Online InsightPro import requires a domain ID.");
+  const signal = AbortSignal.timeout(6e4);
+  let remaining = maxBytes;
+  const pages = ["insight", "problem"].map((kind) => ({ kind, after: "", done: false, cursors: /* @__PURE__ */ new Set() }));
+  let count = 0;
+  while (count < limit && pages.some((page) => !page.done)) {
+    const active2 = pages.filter((page) => !page.done);
+    const size = Math.min(100, Math.ceil((limit - count) / active2.length));
+    for (const page of active2) {
+      const { kind, after, cursors } = page;
+      const url = new URL(`${api}/domains/${domain}/${kind}s`);
+      url.searchParams.set("limit", String(Math.min(size, limit - count)));
+      if (after) url.searchParams.set("after", after);
+      const response = await fetch(url, { signal, redirect: "error" });
+      if (!response.ok || !response.body) {
+        await response.body?.cancel();
+        throw new Error(`InsightPro ${domain}/${kind}s HTTP ${response.status}`);
+      }
+      const chunks = [];
+      for await (const chunk of response.body) {
+        if ((remaining -= chunk.length) < 0) throw new Error("InsightPro response exceeds 64 MiB.");
+        chunks.push(chunk);
+      }
+      const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      if (!result?.ok || !Array.isArray(result.data) || typeof result.page?.has_more !== "boolean") {
+        throw new Error("Invalid InsightPro API page.");
+      }
+      for (const entry of entries(result.data)) {
+        if (entry.kind !== kind || entry.domain !== domain) throw new Error("Unexpected InsightPro domain or kind.");
+        yield entry;
+        if (++count === limit) return;
+      }
+      page.done = !result.page.has_more;
+      if (page.done) continue;
+      page.after = field(result.page.next_after);
+      if (!page.after || cursors.has(page.after) || !result.data.length) throw new Error("Invalid InsightPro pagination cursor.");
+      cursors.add(page.after);
+    }
+  }
+}
+async function importInsightPro(input, domain, limit) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1e3) throw new Error("InsightPro limit must be 1–1000.");
+  const groups2 = { insight: [], problem: [] };
+  const seen = /* @__PURE__ */ new Set();
+  for await (const entry of input === "online" ? online(domain, limit) : local(input)) {
+    if (domain && entry.domain !== domain || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    const group = groups2[entry.kind];
+    if (group.length < limit) group.push(entry);
+    if (groups2.insight.length >= Math.ceil(limit / 2) && groups2.problem.length >= Math.floor(limit / 2)) break;
+  }
+  const out = [];
+  for (let i2 = 0; i2 < limit && out.length < limit; i2++) {
+    if (groups2.insight[i2]) out.push(groups2.insight[i2]);
+    if (groups2.problem[i2]) out.push(groups2.problem[i2]);
+  }
+  if (!out.length) throw new Error(`No InsightPro entries found for ${domain || input}.`);
+  return out.slice(0, limit);
+}
+
+// src/core/ideation.ts
+var labels2 = {
+  contradiction: "矛盾辨析",
+  boundary: "边界扩展",
+  transfer: "跨域迁移",
+  assumption: "放松假设",
+  mechanism: "机制替换",
+  tradeoff: "权衡重构"
+};
+var key = (s2) => s2.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+var unique = (items) => [...new Set(items.filter((s2) => s2.trim()))];
+var concepts = (row) => unique([row.topic, ...row.tags ?? []].map(key));
+function routes(anchor, row, bridge) {
+  const { boundary, assumption, tradeoff, mechanism } = row;
+  if (key(row.domain) !== key(anchor.domain)) {
+    if (!mechanism) return [];
+    return [{
+      type: "transfer",
+      mechanism: `围绕共同变量「${bridge}」，将${row.domain}的「${mechanism}」映射到${anchor.domain}，用目标域可观测量替代原信号。`,
+      difference: `检索${anchor.domain}是否已有同一信号映射与决策规则。`,
+      failure: boundary ?? "两域同名变量含义不同，或决策时无法获取对应信号。",
+      falsification: "在目标域打乱对应信号后，映射规则的收益不降，或该规则没有带来收益。",
+      control: "保留相同计算量，随机置换映射信号。",
+      query: mechanism
+    }];
+  }
+  const plans = [];
+  if (row.kind === "problem" && row.cause) plans.push({
+    type: "mechanism",
+    mechanism: `将「${row.cause}」作为候选中介，在输入条件相同的样本内配对，干预中介并比较结果变化。`,
+    difference: "核查先例是否已识别该中介并排除共同原因。",
+    failure: "无法独立干预中介，或观测过程引入选择偏差。",
+    falsification: "操纵检验确认中介已变化，但目标结果没有随之改善。",
+    control: "加入同成本的无关干预，并检查原有混杂因素是否平衡。",
+    query: row.cause
+  });
+  if (boundary) plans.push({
+    type: "boundary",
+    mechanism: `以「${boundary}」划分适用区和风险区，只在风险区切换到备用规则。`,
+    difference: "核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+    failure: "边界在决策时不可见，或备用规则在风险区同样失效。",
+    falsification: "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+    control: "比较始终使用原规则、始终使用备用规则和按边界切换。",
+    query: boundary
+  });
+  if (assumption) plans.push({
+    type: "assumption",
+    mechanism: `将「${assumption}」从固定前提改为可检验条件，按偏离程度调整原规则的权重。`,
+    difference: "检索先例是否允许同一前提变化，以及如何估计偏离程度。",
+    failure: "偏离程度无法由可用输入估计，或偏离时原规则仍然最优。",
+    falsification: "前提被破坏时，相对固定权重没有改善，或随机权重取得相同收益。",
+    control: "在前提成立与不成立的两组中分别比较固定权重和随机权重。",
+    query: assumption
+  });
+  if (mechanism && row.kind === "insight") plans.push({
+    type: "mechanism",
+    mechanism: `固定上下游接口，以「${mechanism}」替换「${anchor.topic}」中的对应步骤，记录逐项输出变化。`,
+    difference: `核实「${mechanism}」是否已用于相同环节和输入条件。`,
+    failure: boundary ?? "实际瓶颈位于其他步骤，或下游忽略了改变的输出。",
+    falsification: "同预算下没有改善，或旁路替换步骤后收益仍然相同。",
+    control: "旁路替换步骤，保留其他改动和资源分配。",
+    query: mechanism
+  });
+  if (tradeoff) plans.push({
+    type: "tradeoff",
+    mechanism: `针对「${tradeoff}」，将代价项设为约束，在不同预算下分别优化收益项。`,
+    difference: "核查已有方法是否在相同的约束区间覆盖候选解。",
+    failure: "代价无法单独控制，或改善来自未计入的额外投入。",
+    falsification: "全部可比预算下，收益均未超过原有的最优可行解。",
+    control: "扫描原方法的权重或预算，逐点对比同等代价下的最佳结果。",
+    query: tradeoff
+  });
+  return plans;
+}
+function conflict(a2, b2) {
+  const same = key(a2.conditions) === key(b2.conditions);
+  const factor = same ? a2.conditions : a2.conditions + "、" + b2.conditions;
+  return {
+    type: same ? "contradiction" : "boundary",
+    mechanism: `核对「${a2.topic}」的支持与反对记录是否针对同一命题，再按「${factor}」分层，依据组内效应方向选择规则。`,
+    difference: "核查既有解释是否已通过条件分层解释了方向差异。",
+    failure: "两条记录的命题或指标不同，或观察差异来自样本构成。",
+    falsification: "对齐指标和样本后，各层效应方向一致，或分层选择没有改善结果。",
+    control: "在每层重复两种原始设置，对照不分层的统一规则。",
+    query: "effect modification"
+  };
+}
+function makeCard(idea, anchor, plan, records, score) {
+  const problem = anchor.kind === "problem" ? unique([anchor.statement, anchor.remaining ?? "", anchor.boundary ?? ""]).join("；") : idea;
+  const evidence = [.../* @__PURE__ */ new Set([...anchor.kind === "problem" ? [anchor] : [], ...records])];
+  const conditions2 = unique(evidence.filter((r2) => r2.conditions).map((r2) => r2.domain + " · " + r2.conditions)).join("；");
+  const identity = [idea, anchor.domain, anchor.topic, problem, plan.type, plan.mechanism, conditions2];
+  const sources = unique(evidence.flatMap((r2) => r2.sources));
+  return {
+    id: "idea-" + sha256(JSON.stringify(identity.map(key))).slice(0, 16),
+    components: plan.components,
+    type: plan.type,
+    opportunity: labels2[plan.type],
+    score,
+    problem,
+    motivation: anchor.importance || anchor.cause || `围绕「${idea}」检验${anchor.domain}中「${anchor.topic}」的改进空间。`,
+    insight: records.map((r2) => (records.length === 2 && r2.stance ? r2.stance === "supports" ? "支持" : "反对" : r2.domain) + " · " + r2.statement).join("；"),
+    mechanism: plan.mechanism,
+    conditions: conditions2 || "适用条件待核实",
+    precedents: unique(records.flatMap((r2) => r2.sources)),
+    delta: "待核实。" + plan.difference,
+    failure: plan.failure,
+    falsification: plan.falsification,
+    evidence,
+    sources,
+    control: plan.control,
+    queries: unique([anchor.topic + " " + plan.query, anchor.domain + " " + plan.query])
+  };
+}
+function ideate(idea, entries2, limit) {
+  const eligible2 = entries2.filter((r2) => r2.kind === "insight" || r2.status !== "resolved");
+  const problems = eligible2.filter((r2) => r2.kind === "problem");
+  const anchors = problems.length ? problems : eligible2.slice(0, 1);
+  const insights = eligible2.filter((r2) => r2.kind === "insight");
+  const candidates = /* @__PURE__ */ new Map();
+  for (const [index, anchor] of anchors.entries()) {
+    let add2 = function(plan, ...records) {
+      const score = Math.round(8 / (index + 1)) + Number(records.every((r2) => key(r2.topic) === key(anchor.topic))) + Number(records.every((r2) => r2.conditions)) + Number(plan.type === "transfer") * 3 + Number(records.length === 2) * 4;
+      const card = makeCard(idea, anchor, plan, records, score);
+      const prior = candidates.get(card.id);
+      if (!prior) candidates.set(card.id, card);
+      else {
+        prior.sources = unique([...prior.sources, ...card.sources]);
+        prior.precedents = unique([...prior.precedents, ...card.precedents]);
+        const ids2 = new Set(prior.evidence.map((r2) => r2.id));
+        prior.evidence.push(...card.evidence.filter((r2) => !ids2.has(r2.id)));
+      }
+    };
+    var add = add2;
+    const keys = new Set(concepts(anchor));
+    const relevant = insights.filter((row) => concepts(row).some((tag) => keys.has(tag)));
+    const rows2 = anchor.kind === "problem" ? [anchor, ...relevant] : relevant;
+    for (const first of relevant.filter((r2) => r2.boundary && r2.mechanism).slice(0, 4)) {
+      for (const second of relevant.filter((r2) => r2.mechanism).slice(0, 4)) {
+        if (first.id === second.id || first.mechanism === second.mechanism || first.domain !== anchor.domain || second.domain !== anchor.domain || first.stance === "opposes" || second.stance === "opposes") continue;
+        add2({
+          type: "boundary",
+          components: [first.id, second.id],
+          mechanism: `以「${first.mechanism}」为基线，用可观测量识别「${first.boundary}」，只对该组改用「${second.mechanism}」。`,
+          difference: "分开查两项机制以及按该条件路由的组合。",
+          failure: second.boundary || "替代机制也受同一失效条件影响。",
+          falsification: "匹配总成本后，条件路由不优于最佳单项方法或随机分配。",
+          control: "分别运行两项机制、同频率随机分流以及按条件分流。",
+          query: first.topic + " " + second.topic
+        }, first, second);
+      }
+    }
+    for (const row of rows2) {
+      const bridge = concepts(row).find((tag) => keys.has(tag));
+      if (!bridge) continue;
+      for (const plan of routes(anchor, row, bridge)) add2(plan, row);
+      if (row.stance !== "supports") continue;
+      for (const other of rows2) {
+        if (other.stance === "opposes" && key(other.topic) === key(row.topic) && other.id !== row.id && row.conditions?.trim() && other.conditions?.trim() && key(other.domain) === key(row.domain) && key(row.domain) === key(anchor.domain)) {
+          add2(conflict(row, other), row, other);
+        }
+      }
+    }
+  }
+  const ranked = [...candidates.values()].sort((a2, b2) => b2.score - a2.score);
+  const types = /* @__PURE__ */ new Set();
+  const problemsSeen = /* @__PURE__ */ new Set();
+  const cards = [];
+  const priority = (c2) => c2.score - Number(types.has(c2.type)) * 4 - Number(problemsSeen.has(c2.problem)) * 2;
+  while (ranked.length && cards.length < Math.floor(limit)) {
+    const best = ranked.reduce((i2, c2, j2) => priority(c2) > priority(ranked[i2]) ? j2 : i2, 0);
+    const card = ranked.splice(best, 1)[0];
+    types.add(card.type);
+    problemsSeen.add(card.problem);
+    cards.push(card);
+  }
+  return {
+    idea,
+    cards,
+    status: cards.length ? "候选假设，先例及差异待核实" : "没有匹配的机会，请补充问题条件或相关洞察。",
+    ranking: "按问题检索顺序、主题匹配、条件记录、跨域机制和相反立场评分，优先展示不同类型和问题。分数仅供排序。"
+  };
+}
+function blueprint(card) {
+  const claims = [{
+    id: card.id,
+    text: card.mechanism,
+    conditions: card.conditions,
+    queries: card.queries
+  }];
+  const parts = card.evidence.filter((r2) => card.components?.includes(r2.id));
+  if (parts.length > 1) {
+    const components = parts.map((r2, i2) => ({ id: card.id + "-" + (i2 + 1), text: r2.mechanism, conditions: r2.conditions, queries: [r2.topic + " " + r2.mechanism] }));
+    claims[0].depends_on = components.map((c2) => c2.id);
+    claims.unshift(...components);
+  }
+  return {
+    card_id: card.id,
+    problem: card.problem,
+    conditions: card.conditions,
+    algorithm: [
+      `在「${card.conditions}」下记录原流程的输入、决策和结果，限定可用信号。`,
+      card.mechanism,
+      "保留相同输入下的基线输出，逐项记录决策差异、目标指标及新增成本。"
+    ],
+    experiment: `针对「${card.problem}」，预先确定主指标和改善方向，用独立留出样本配对比较，报告分组差值、整体差值和不确定性。重点检查「${card.failure}」。`,
+    controls: ["固定数据、输入、资源预算与评价口径，复现原方法。", card.control],
+    falsification: card.falsification,
+    claims,
+    sources: card.sources,
+    delta: card.delta
+  };
+}
+
 // src/core/directions.ts
 function selectStrategies(text, directions, investigations, budget) {
   const result = [];
@@ -51628,8 +52181,8 @@ function selectStrategies(text, directions, investigations, budget) {
     const action = /独立|可加|independen|iid|i\.i\.d|additive/.test(assumption) ? "允许对象之间共享信息或相互影响，比较联合估计与逐项估计在关联强弱不同的子集上的误差。" : "把这一前提改为随条件变化的量，推导原模型何时可恢复，再用现有反例确定失效边界。";
     add("放松假设", "考察结论对「" + assumption + "」这一前提的依赖。", action);
   }
-  const conflict = /权衡|冲突|折中|取舍|代理指标|目标错位|问题重构|兼顾|同时降低|代价|准确率.{0,10}延迟|\b(trade ?offs?|conflicting|proxy (?:metric|objective)|multi objective|reformulat\w*)\b/.test(text) || investigations.some((row) => /提升|提高|上升|增加|↑|gain|higher|increas/.test(row.observation.toLowerCase()) && /下降|降低|减少|下滑|↓|drop|lower|decreas/.test(row.observation.toLowerCase()));
-  if (conflict) add(
+  const conflict2 = /权衡|冲突|折中|取舍|代理指标|目标错位|问题重构|兼顾|同时降低|代价|准确率.{0,10}延迟|\b(trade ?offs?|conflicting|proxy (?:metric|objective)|multi objective|reformulat\w*)\b/.test(text) || investigations.some((row) => /提升|提高|上升|增加|↑|gain|higher|increas/.test(row.observation.toLowerCase()) && /下降|降低|减少|下滑|↓|drop|lower|decreas/.test(row.observation.toLowerCase()));
+  if (conflict2) add(
     "问题重构",
     "局部指标与最终目标可能给出不同排序。",
     "把最终任务的可测收益作为目标，保留用户给出的成本约束。在相同资源下比较收益，同时列出受损指标。"
@@ -51806,11 +52359,385 @@ function suggestDirections(idea, observations = []) {
   return { idea, directions: directions.slice(0, 3), questions, strategies, investigations };
 }
 
-// src/core/study.ts
+// src/core/proposal.ts
+var import_yaml4 = __toESM(require_dist(), 1);
+import fs8 from "node:fs";
 import path8 from "node:path";
 
+// src/core/state.ts
+var LEGACY_STAGES = /* @__PURE__ */ new Set(["audit", "commit", "approved", "limited"]);
+function initialState() {
+  return {
+    version: 1,
+    stage: "idle",
+    round: 1,
+    proposal_id: null,
+    design_hash: null,
+    design_path: null,
+    blocked_reason: null,
+    failure_stage: null,
+    updated_at: now()
+  };
+}
+function loadState(file2) {
+  return readJsonIfExists(file2) ?? initialState();
+}
+function failToDesign(state, reason) {
+  const round = state.round + 1;
+  const revised = { ...state, design_hash: null, design_path: null, blocked_reason: reason, failure_stage: state.stage, round };
+  if (round > 3) {
+    return { ...revised, stage: "blocked" };
+  }
+  return { ...revised, stage: "design" };
+}
+
+// src/core/proposal.ts
+function isActive(state) {
+  return !!state.kind && !["idle", "completed", "committed", "cancelled"].includes(state.stage) && !LEGACY_STAGES.has(state.stage);
+}
+function listProposals(project) {
+  if (!fs8.existsSync(project.proposals)) return [];
+  return fs8.readdirSync(project.proposals, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.name)).map((entry) => loadState(proposalPaths(project.root, entry.name).state)).filter((state) => !!state.proposal_id);
+}
+function getProposal(project, id) {
+  if (!id) {
+    const active2 = listProposals(project).filter(isActive);
+    if (active2.length !== 1) throw new Error("请用 --proposal <id> 选择提案，或先运行 start 创建提案");
+    id = active2[0].proposal_id;
+  }
+  const paths = proposalPaths(project.root, id);
+  const state = loadState(paths.state);
+  if (state.proposal_id !== id || !state.kind || !state.review_batch) throw new Error(`找不到提案 ${id}`);
+  return { paths, state };
+}
+function transition(paths, state, action, detail = {}) {
+  state.updated_at = now();
+  new Ledger(paths.ledger).append(action, { ...detail, proposal_id: state.proposal_id, stage: state.stage, next_state: state });
+  writeJson(paths.state, state);
+}
+function recoverProposal(paths, id) {
+  const ledger = new Ledger(paths.ledger).snapshot();
+  if (!ledger.ok) throw new Error("账本校验失败，无法恢复状态");
+  const state = ledger.records.map((record) => record.payload).findLast((payload) => payload?.next_state?.proposal_id === id)?.next_state;
+  if (!state) throw new Error("未找到此提案的状态记录");
+  writeJson(paths.state, state);
+  return state;
+}
+function createProposal(project, kind, idea, observations = []) {
+  if (observations.length && !idea?.trim()) throw new Error("--observation 需要 --idea");
+  const id = uuid();
+  const paths = proposalPaths(project.root, id);
+  const state = {
+    ...initialState(),
+    proposal_id: id,
+    stage: "research",
+    kind,
+    review_batch: uuid()
+  };
+  fs8.mkdirSync(paths.designs, { recursive: true, mode: 448 });
+  writeJson(paths.research, {
+    proposal_id: id,
+    depth: idea ? "comparative" : "local",
+    rationale: "",
+    uncertainties: [{ question: idea ? "最接近的现有方案能否直接满足目标？" : "", fetch_event_ids: [], resolution: "" }],
+    prior_work: [],
+    gaps: [],
+    ...idea && { innovation: {
+      idea,
+      goal: "",
+      screening: { methods: [], structures: [], goals: [], constraints: [] },
+      readings: [],
+      observations: observations.map((text, i2) => ({ id: "O" + (i2 + 1), text, evidence_refs: [] })),
+      hypotheses: [],
+      model: { feasibility: "", variables: "", objective: "", constraints: "", assumptions: "", calibration: "", validation: "" },
+      transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
+      candidates: [{
+        name: "",
+        option: "pending",
+        best_for: "",
+        source_refs: [],
+        baseline: "",
+        change: "",
+        tradeoff: "",
+        claims: [],
+        hypothesis_ids: [],
+        recheck: [{ query: "", finding: "", evidence_refs: [] }],
+        revision: { closest: "", overlap: "", delta: "", decision: "", increment: null },
+        experiment: ""
+      }],
+      recommendation: "",
+      selected_candidate: ""
+    } }
+  });
+  const draft = {
+    design: { title: "", version: "1", problem: idea ?? "", method: "", scope: "", non_goals: [] },
+    sources: [],
+    evidence: [],
+    claims: [{
+      id: "C1",
+      text: "",
+      author: "",
+      load_bearing: true,
+      depends_on: [],
+      author_force: { relation: "unknown", modality: "unknown", scope: "unknown", temporality: "unknown", numeric: "unknown" },
+      annotations: [],
+      evidence_by_axis: {},
+      axis_quotes: {},
+      warrant_by_axis: {},
+      counter_evidence: [],
+      falsifier: { observation: "", dataset: "", baseline: "", metric: "", failure_condition: "", timebox: "", decision: "" }
+    }],
+    artifacts: [],
+    review_contract: { core_only: true, required_reviews: 2 }
+  };
+  fs8.writeFileSync(path8.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
+  transition(paths, state, "gate.start", { kind });
+  return { paths, state };
+}
+function sessionKey(host, session) {
+  return JSON.stringify([host, session]);
+}
+function setBinding(project, host, session, binding) {
+  withLock(path8.join(project.guard, "sessions.lock"), () => {
+    const sessions = readJsonIfExists(project.sessions) ?? {};
+    const key2 = sessionKey(host, session);
+    if (binding) sessions[key2] = binding;
+    else delete sessions[key2];
+    writeJson(project.sessions, sessions);
+  });
+}
+function clearBindings(project, id) {
+  withLock(path8.join(project.guard, "sessions.lock"), () => {
+    const sessions = readJsonIfExists(project.sessions);
+    if (!sessions) return;
+    for (const [key2, binding] of Object.entries(sessions)) {
+      if (binding.proposal_id === id) delete sessions[key2];
+    }
+    writeJson(project.sessions, sessions);
+  });
+}
+function reopenProposal(paths, state, reason) {
+  if (state.archived_at || state.stage === "cancelled" || state.stage === "committed" || state.stage === "research" || state.blocked_reason === "paused") {
+    throw new Error("当前阶段不能重开设计");
+  }
+  const next = {
+    ...state,
+    stage: "design",
+    round: state.stage === "blocked" ? 1 : state.round,
+    design_hash: null,
+    design_path: null,
+    blocked_reason: null,
+    failure_stage: null,
+    review_batch: uuid(),
+    verdict: void 0,
+    delivery: void 0
+  };
+  transition(paths, next, "gate.reset", { reason });
+  return next;
+}
+
+// src/core/discovery.ts
+var json = (name) => JSON.parse(readFileSync(name, "utf8").replace(/^\uFEFF/, ""));
+function number(value2, max) {
+  const n2 = Number(value2);
+  if (!Number.isSafeInteger(n2) || n2 < 1 || n2 > max) throw new Error("参数范围 1–" + max);
+  return n2;
+}
+function panel(cards, file2) {
+  const batch = sha256(JSON.stringify(cards));
+  const packet = file2 ? json(file2) : { batch, reviews: [] };
+  if (packet?.batch !== batch || !Array.isArray(packet.reviews)) throw new Error("评议批次与当前候选不匹配");
+  const seen = /* @__PURE__ */ new Set();
+  for (const r2 of packet.reviews) {
+    if (!r2 || ![r2.reviewer, r2.reason].every((x2) => typeof x2 === "string" && x2.trim()) || !cards.some((c2) => c2.id === r2.card) || !["retain", "revise", "reject"].includes(r2.decision) || r2.decision === "revise" && !(typeof r2.revision === "string" && r2.revision.trim())) throw new Error("评议无效或缺少修改意见");
+    const key2 = JSON.stringify([r2.card, r2.reviewer.trim().toLowerCase()]);
+    if (seen.has(key2)) throw new Error("同一评议人重复评价同一候选");
+    seen.add(key2);
+  }
+  const reviews = packet.reviews;
+  const order = cards.map((c2) => {
+    const votes = reviews.filter((v2) => v2.card === c2.id);
+    const retain = votes.filter((v2) => v2.decision === "retain").length;
+    const reject = votes.filter((v2) => v2.decision === "reject").length;
+    return { card: c2.id, retain, reject, revise: votes.length - retain - reject, disputed: !!(retain && reject), votes };
+  }).sort((a2, b2) => b2.retain - b2.reject - (a2.retain - a2.reject));
+  const amendments = packet.amendments ?? [];
+  if (!Array.isArray(amendments)) throw new Error("amendments 应为数组");
+  const edited = /* @__PURE__ */ new Set();
+  const revised = amendments.map((a2) => {
+    if (!a2 || !cards.some((c2) => c2.id === a2.card) || edited.has(a2.card) || ![a2.author, a2.response, a2.mechanism, a2.control, a2.falsification].every((x2) => typeof x2 === "string" && !!x2.trim())) {
+      throw new Error("作者修订需要唯一候选、署名、答复、机制、对照和证伪条件");
+    }
+    edited.add(a2.card);
+    return {
+      card: String(a2.card),
+      author: String(a2.author),
+      response: String(a2.response),
+      mechanism: String(a2.mechanism),
+      control: String(a2.control),
+      falsification: String(a2.falsification)
+    };
+  });
+  return {
+    batch,
+    order,
+    revised,
+    reviewers: new Set(reviews.map((r2) => r2.reviewer.trim().toLowerCase())).size,
+    note: "仅汇总宿主提供的意见。保留票减否决票排序，平票沿用原序，争议和修改意见交由作者复核。"
+  };
+}
+function discovery(p, idea, observations, limit = 8, until, reviews) {
+  const base = suggestDirections(idea, observations);
+  const entries2 = loadKnowledge(p, until);
+  const hits = retrieve(entries2, base.idea, observations);
+  const grouped = families(hits);
+  const result = ideate(base.idea, grouped.flatMap((g2) => g2.entries), limit);
+  const discussion = panel(result.cards, reviews);
+  const cards = discussion.order.map((row) => {
+    const original = result.cards.find((c2) => c2.id === row.card);
+    const amendment = discussion.revised.find((a2) => a2.card === row.card);
+    if (!amendment) return original;
+    return {
+      ...original,
+      mechanism: amendment.mechanism,
+      control: amendment.control,
+      falsification: amendment.falsification,
+      original_mechanism: original.mechanism,
+      queries: [],
+      delta: "作者修订后需重新检查先例和适用条件。",
+      amendment
+    };
+  });
+  return { ...base, ...result, cards, discussion, knowledge: {
+    available: entries2.length,
+    matched: hits.length,
+    until,
+    groups: grouped.map(({ entries: entries3, ...rest }) => ({ ...rest, distinct: entries3.length }))
+  } };
+}
+function reconstruct(report, until, target, judgments2) {
+  const holdout = target ? json(target) : void 0;
+  if (target && (!holdout || !Number.isInteger(holdout.year) || holdout.year <= until || typeof holdout.source !== "string" || !holdout.source.trim() || !Array.isArray(holdout.criteria) || !holdout.criteria.length || !holdout.criteria.every((s2) => typeof s2 === "string" && s2.trim()))) throw new Error("目标需含截止年之后的 year、source、criteria");
+  const criteria = holdout?.criteria ?? [];
+  const batch = sha256(JSON.stringify([until, report.discussion.batch, holdout]));
+  const packet = judgments2 ? json(judgments2) : void 0;
+  if (judgments2 && (!target || packet?.batch !== batch || !Array.isArray(packet.assessment) || packet.assessment.length !== report.cards.length)) throw new Error("评分与历史目标或候选批次不匹配");
+  const assessment = report.cards.map((c2, i2) => {
+    const row = packet?.assessment[i2];
+    if (packet && (row?.card !== c2.id || !Array.isArray(row.checks) || row.checks.length !== criteria.length)) throw new Error("评分记录不完整");
+    const checks = criteria.map((criterion, j2) => {
+      const check = row?.checks[j2];
+      if (packet && (check?.criterion !== criterion || typeof check.judgment !== "boolean" || typeof check.reason !== "string" || !check.reason.trim())) throw new Error("每项需布尔判断和依据");
+      return { criterion, judgment: check?.judgment ?? null, reason: check?.reason ?? "" };
+    });
+    return { card: c2.id, checks };
+  });
+  const best = packet ? Math.max(0, ...assessment.map((a2) => a2.checks.filter((x2) => x2.judgment).length)) : null;
+  return {
+    until,
+    report,
+    holdout,
+    batch,
+    assessment,
+    best,
+    complete: best === null ? null : best === criteria.length,
+    limits: "只按知识记录年份截断，未知年份排除。请独立核查资料版本及预训练泄漏，逐卡评判，不能跨卡拼接。"
+  };
+}
+async function discoveryCommand(project, command2, args) {
+  const str = { type: "string" };
+  const { values: v2 } = parseArgs({ args, options: {
+    idea: str,
+    observation: { type: "string", multiple: true },
+    proposal: str,
+    domain: str,
+    topic: str,
+    input: str,
+    insightpro: str,
+    until: str,
+    limit: str,
+    reviews: str,
+    card: str,
+    adopt: str,
+    baseline: str,
+    target: str,
+    judgments: str,
+    kind: str,
+    host: str,
+    "session-id": str
+  } });
+  const allowed = {
+    knowledge: ["input", "insightpro", "domain", "limit", "topic", "proposal", "idea", "until"],
+    directions: ["idea", "observation", "proposal", "until", "limit", "reviews", "kind", "host", "session-id"],
+    blueprint: ["idea", "observation", "proposal", "until", "limit", "reviews", "adopt", "baseline", "card"],
+    reconstruct: ["idea", "until", "target", "judgments", "limit"]
+  };
+  for (const key2 of Object.keys(v2)) if (!allowed[command2]?.includes(key2)) throw new Error(command2 + " 不支持 --" + key2);
+  const until = v2.until === void 0 ? void 0 : number(v2.until, 9999);
+  if (command2 === "knowledge") {
+    if ([v2.input, v2.insightpro, v2.proposal].filter((x2) => x2 !== void 0).length > 1) throw new Error("一次仅可指定一种知识来源");
+    if (v2.input !== void 0) return saveKnowledge(project, json(v2.input));
+    if (v2.insightpro !== void 0) {
+      const records = await importInsightPro(v2.insightpro, v2.domain ?? "", number(v2.limit ?? "40", 1e3));
+      return { ...saveKnowledge(project, records), ids: records.map((r2) => r2.id), origin: "InsightPro" };
+    }
+    if (v2.proposal) {
+      const { paths } = getProposal(project, v2.proposal);
+      return withLock(path9.join(paths.directory, "state.lock"), () => learnReadings(paths, v2.proposal, v2.domain, v2.topic));
+    }
+    const all = loadKnowledge(project, until).filter((r2) => (!v2.domain || r2.domain === v2.domain) && (!v2.topic || r2.topic === v2.topic));
+    const rows2 = v2.idea ? retrieve(all, v2.idea, []) : all;
+    return { available: all.length, matched: rows2.length, groups: families(rows2).slice(0, number(v2.limit ?? "40", 1e3)) };
+  }
+  if (command2 === "reconstruct" && (!until || v2.proposal || v2.observation || v2.reviews)) {
+    throw new Error("历史重建只使用 --idea、--until 和有年份的知识，可选 --limit、--target");
+  }
+  const run = () => {
+    const proposal = v2.proposal ? getProposal(project, v2.proposal) : void 0;
+    const research = proposal ? readJson(proposal.paths.research) : void 0;
+    const draft = research?.innovation;
+    const observations = v2.observation ?? draft?.observations?.map((o2) => o2.text) ?? [];
+    if (observations.some((s2) => !s2.trim())) throw new Error("--observation 不能为空");
+    const report = discovery(project, v2.idea ?? draft?.idea ?? "", observations, number(v2.limit ?? "8", 50), until, v2.reviews);
+    if (command2 === "directions") return report;
+    if (command2 === "reconstruct") return reconstruct(report, until, v2.target, v2.judgments);
+    const card = report.cards.find((c2) => c2.id === v2.card);
+    if (!card) throw new Error("请用相同选题、观察和检索范围下的 --card ID");
+    const plan = blueprint(card);
+    if ("amendment" in card) plan.claims = [{ id: card.id, text: card.mechanism, queries: [], conditions: card.conditions }];
+    const discussion = {
+      ...report.discussion.order.find((r2) => r2.card === card.id),
+      amendment: report.discussion.revised.find((a2) => a2.card === card.id)
+    };
+    if (v2.adopt === void 0) return { ...plan, discussion };
+    if (!proposal || !draft || !v2.baseline?.trim() || !v2.adopt.trim() || proposal.state.blocked_reason === "paused" || !["research", "design"].includes(proposal.state.stage)) throw new Error("写入候选需要可编辑的调研或设计提案、名称和 --baseline");
+    if (report.idea !== draft.idea.trim()) throw new Error("写入时选题应与提案一致");
+    if (draft.candidates.some((c2) => c2.name.trim() === v2.adopt.trim())) throw new Error("已存在同名候选，请保留已有记录");
+    const candidate = {
+      name: v2.adopt.trim(),
+      option: "pending",
+      baseline: v2.baseline,
+      change: card.mechanism,
+      tradeoff: card.failure,
+      source_refs: [],
+      experiment: [plan.experiment, ...plan.controls, plan.falsification].join(" "),
+      claims: plan.claims.map((c2) => ({ ...c2, queries: [] })),
+      recheck: [],
+      revision: { closest: "", overlap: "", delta: "", decision: "", increment: null },
+      idea_card: { card, discussion, blueprint: plan }
+    };
+    draft.candidates.push(candidate);
+    writeJson(proposal.paths.research, research);
+    return { ...plan, discussion, adopted: candidate.name, research: proposal.paths.research, next: "填写公开检索式，再用 study --candidate 查重。外部线索需另行核实全文。" };
+  };
+  return v2.proposal ? withLock(path9.join(getProposal(project, v2.proposal).paths.directory, "state.lock"), run) : run();
+}
+
+// src/core/study.ts
+import path10 from "node:path";
+
 // src/core/paper.ts
-var maxBytes = 32 * 1024 * 1024;
+var maxBytes2 = 32 * 1024 * 1024;
 var heading = /^h[1-6]$/;
 var blocked = /* @__PURE__ */ new Set(["nav", "footer", "script", "style", "noscript", "button", "aside", "svg", "form", "head"]);
 var block = /* @__PURE__ */ new Set(["p", "div", "li", "tr", "section", "figcaption", "pre", "blockquote", "br"]);
@@ -51883,7 +52810,7 @@ function paperUrls(url) {
   return id ? ["https://arxiv.org/html/" + id, "https://arxiv.org/pdf/" + id] : [url];
 }
 async function fetchPaper(url) {
-  const raw = await fetchEvidenceSource(url, { maxBytes });
+  const raw = await fetchEvidenceSource(url, { maxBytes: maxBytes2 });
   const { text, sections, title, pages } = await extractPaper(raw.bytes);
   return { title, sections, pages, evidence: {
     ...raw,
@@ -51893,183 +52820,6 @@ async function fetchPaper(url) {
     original_sha256: sha256(raw.bytes),
     original_pages: pages ? "1-" + pages : void 0
   } };
-}
-
-// src/core/proposal.ts
-var import_yaml4 = __toESM(require_dist(), 1);
-import fs9 from "node:fs";
-import path7 from "node:path";
-
-// src/core/state.ts
-var LEGACY_STAGES = /* @__PURE__ */ new Set(["audit", "commit", "approved", "limited"]);
-function initialState() {
-  return {
-    version: 1,
-    stage: "idle",
-    round: 1,
-    proposal_id: null,
-    design_hash: null,
-    design_path: null,
-    blocked_reason: null,
-    failure_stage: null,
-    updated_at: now()
-  };
-}
-function loadState(file) {
-  return readJsonIfExists(file) ?? initialState();
-}
-function failToDesign(state, reason) {
-  const round = state.round + 1;
-  const revised = { ...state, design_hash: null, design_path: null, blocked_reason: reason, failure_stage: state.stage, round };
-  if (round > 3) {
-    return { ...revised, stage: "blocked" };
-  }
-  return { ...revised, stage: "design" };
-}
-
-// src/core/proposal.ts
-function isActive(state) {
-  return !!state.kind && !["idle", "completed", "committed", "cancelled"].includes(state.stage) && !LEGACY_STAGES.has(state.stage);
-}
-function listProposals(project) {
-  if (!fs9.existsSync(project.proposals)) return [];
-  return fs9.readdirSync(project.proposals, { withFileTypes: true }).filter((entry) => entry.isDirectory() && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(entry.name)).map((entry) => loadState(proposalPaths(project.root, entry.name).state)).filter((state) => !!state.proposal_id);
-}
-function getProposal(project, id) {
-  if (!id) {
-    const active2 = listProposals(project).filter(isActive);
-    if (active2.length !== 1) throw new Error("请用 --proposal <id> 选择提案，或先运行 start 创建提案");
-    id = active2[0].proposal_id;
-  }
-  const paths = proposalPaths(project.root, id);
-  const state = loadState(paths.state);
-  if (state.proposal_id !== id || !state.kind || !state.review_batch) throw new Error(`找不到提案 ${id}`);
-  return { paths, state };
-}
-function transition(paths, state, action, detail = {}) {
-  state.updated_at = now();
-  new Ledger(paths.ledger).append(action, { ...detail, proposal_id: state.proposal_id, stage: state.stage, next_state: state });
-  writeJson(paths.state, state);
-}
-function recoverProposal(paths, id) {
-  const ledger = new Ledger(paths.ledger).snapshot();
-  if (!ledger.ok) throw new Error("账本校验失败，无法恢复状态");
-  const state = ledger.records.map((record) => record.payload).findLast((payload) => payload?.next_state?.proposal_id === id)?.next_state;
-  if (!state) throw new Error("未找到此提案的状态记录");
-  writeJson(paths.state, state);
-  return state;
-}
-function createProposal(project, kind, idea, observations = []) {
-  if (observations.length && !idea?.trim()) throw new Error("--observation 需要 --idea");
-  const id = uuid();
-  const paths = proposalPaths(project.root, id);
-  const state = {
-    ...initialState(),
-    proposal_id: id,
-    stage: "research",
-    kind,
-    review_batch: uuid()
-  };
-  fs9.mkdirSync(paths.designs, { recursive: true, mode: 448 });
-  writeJson(paths.research, {
-    proposal_id: id,
-    depth: idea ? "comparative" : "local",
-    rationale: "",
-    uncertainties: [{ question: idea ? "最接近的现有方案能否直接满足目标？" : "", fetch_event_ids: [], resolution: "" }],
-    prior_work: [],
-    gaps: [],
-    ...idea && { innovation: {
-      idea,
-      goal: "",
-      screening: { methods: [], structures: [], goals: [], constraints: [] },
-      readings: [],
-      observations: observations.map((text, i2) => ({ id: "O" + (i2 + 1), text, evidence_refs: [] })),
-      hypotheses: [],
-      model: { feasibility: "", variables: "", objective: "", constraints: "", assumptions: "", calibration: "", validation: "" },
-      transfers: [{ domain: "", mechanism: "", adaptation: "", limit: "", evidence_refs: [] }],
-      candidates: [{
-        name: "",
-        option: "pending",
-        best_for: "",
-        source_refs: [],
-        baseline: "",
-        change: "",
-        tradeoff: "",
-        claims: [],
-        hypothesis_ids: [],
-        recheck: [{ query: "", finding: "", evidence_refs: [] }],
-        revision: { closest: "", overlap: "", delta: "", decision: "", increment: null },
-        experiment: ""
-      }],
-      recommendation: "",
-      selected_candidate: ""
-    } }
-  });
-  const draft = {
-    design: { title: "", version: "1", problem: idea ?? "", method: "", scope: "", non_goals: [] },
-    sources: [],
-    evidence: [],
-    claims: [{
-      id: "C1",
-      text: "",
-      author: "",
-      load_bearing: true,
-      depends_on: [],
-      author_force: { relation: "unknown", modality: "unknown", scope: "unknown", temporality: "unknown", numeric: "unknown" },
-      annotations: [],
-      evidence_by_axis: {},
-      axis_quotes: {},
-      warrant_by_axis: {},
-      counter_evidence: [],
-      falsifier: { observation: "", dataset: "", baseline: "", metric: "", failure_condition: "", timebox: "", decision: "" }
-    }],
-    artifacts: [],
-    review_contract: { core_only: true, required_reviews: 2 }
-  };
-  fs9.writeFileSync(path7.join(paths.designs, "design.yaml"), import_yaml4.default.stringify(draft), { flag: "wx", mode: 384 });
-  transition(paths, state, "gate.start", { kind });
-  return { paths, state };
-}
-function sessionKey(host, session) {
-  return JSON.stringify([host, session]);
-}
-function setBinding(project, host, session, binding) {
-  withLock(path7.join(project.guard, "sessions.lock"), () => {
-    const sessions = readJsonIfExists(project.sessions) ?? {};
-    const key = sessionKey(host, session);
-    if (binding) sessions[key] = binding;
-    else delete sessions[key];
-    writeJson(project.sessions, sessions);
-  });
-}
-function clearBindings(project, id) {
-  withLock(path7.join(project.guard, "sessions.lock"), () => {
-    const sessions = readJsonIfExists(project.sessions);
-    if (!sessions) return;
-    for (const [key, binding] of Object.entries(sessions)) {
-      if (binding.proposal_id === id) delete sessions[key];
-    }
-    writeJson(project.sessions, sessions);
-  });
-}
-function reopenProposal(paths, state, reason) {
-  if (state.archived_at || state.stage === "cancelled" || state.stage === "committed" || state.stage === "research" || state.blocked_reason === "paused") {
-    throw new Error("当前阶段不能重开设计");
-  }
-  const next = {
-    ...state,
-    stage: "design",
-    round: state.stage === "blocked" ? 1 : state.round,
-    design_hash: null,
-    design_path: null,
-    blocked_reason: null,
-    failure_stage: null,
-    review_batch: uuid(),
-    verdict: void 0,
-    delivery: void 0
-  };
-  transition(paths, next, "gate.reset", { reason });
-  return next;
 }
 
 // src/core/screen.ts
@@ -52109,14 +52859,14 @@ var structures = [
   "inverse problem|inverse problems|identifiability|反问题|参数反演|可辨识",
   "energy release rate|fracture toughness|stress intensity factor|能量释放率|断裂韧度|应力强度因子"
 ];
-function normalized(text) {
+function normalized2(text) {
   return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 function contains(text, alias) {
   return new RegExp("\\p{Script=Han}", "u").test(alias) ? text.includes(alias) : (" " + text + " ").includes(" " + alias + " ");
 }
 function groups(hints, available, explicit = []) {
-  const group = (entry) => [...new Set(entry.split("|").map(normalized).filter(Boolean))];
+  const group = (entry) => [...new Set(entry.split("|").map(normalized2).filter(Boolean))];
   const inferred = available.map(group).filter((aliases) => aliases.some((term) => hints.some((hint) => contains(hint, term))));
   return [...inferred, ...explicit.map(group).filter((row) => row.length)];
 }
@@ -52124,10 +52874,10 @@ var active = /\b(we (?:use|propose|derive|apply|develop|introduce|present|design
 var contrast2 = /\b(compared (?:with|to)|unlike|instead of|without using|rather than|prior work|existing methods|previous work|we do not use)\b|不同于|不采用|未使用|已有工作|此前工作/;
 var negative = /\b(not|cannot|never|fails? to|without (?!replacement\b)|no (?:fixed |budget |resource )?constraints?)\b|不满足|不考虑|不适用|无法|不能|未能|不使用|未采用/;
 function abstractMatches(abstract, analogy = false) {
-  const sentences = (abstract ?? "").split(/(?<=[.!?。！？;；])\s*|\n+/u).map((sentence) => ({ sentence: sentence.trim(), lower: normalized(sentence) })).filter((row) => row.lower);
-  return (concepts, allTerms = false) => {
+  const sentences = (abstract ?? "").split(/(?<=[.!?。！？;；])\s*|\n+/u).map((sentence) => ({ sentence: sentence.trim(), lower: normalized2(sentence) })).filter((row) => row.lower);
+  return (concepts2, allTerms = false) => {
     const signals = [];
-    for (const aliases of concepts) {
+    for (const aliases of concepts2) {
       let match;
       for (const { sentence, lower } of sentences) {
         const phrase = allTerms ? aliases.every((word) => contains(lower, word)) && aliases.join(" ") : aliases.find((word) => contains(lower, word));
@@ -52141,7 +52891,7 @@ function abstractMatches(abstract, analogy = false) {
   };
 }
 function makeScreen(hints, profile = {}) {
-  const text = hints.map(normalized);
+  const text = hints.map(normalized2);
   const technical = groups(text, methods, profile.methods);
   const mathematical = groups(text, structures, profile.structures);
   const goals = groups([], [], profile.goals);
@@ -52264,10 +53014,10 @@ async function collect(batch, limit, request, references = false, filter) {
   }
 }
 function longTitleKey(title) {
-  const key = normalized2(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
-  const letters = key.match(/[\p{L}\p{N}]/gu) ?? [];
-  const han = key.match(new RegExp("\\p{Script=Han}", "gu")) ?? [];
-  if (han.length >= 14 || letters.length >= 28 && key.split(" ").length >= 4) return key;
+  const key2 = normalized3(title).replace(/[\s\p{Pd}:,;“”‘’'"]+/gu, " ").trim().replace(/[.。]$/, "");
+  const letters = key2.match(/[\p{L}\p{N}]/gu) ?? [];
+  const han = key2.match(new RegExp("\\p{Script=Han}", "gu")) ?? [];
+  if (han.length >= 14 || letters.length >= 28 && key2.split(" ").length >= 4) return key2;
 }
 function groupWorks(hits) {
   const doiById = /* @__PURE__ */ new Map();
@@ -52276,33 +53026,33 @@ function groupWorks(hits) {
   }
   const groups2 = /* @__PURE__ */ new Map();
   for (const hit of hits) {
-    const key = doiById.get(hit.work.url) ?? hit.work.url;
-    if (!groups2.has(key)) groups2.set(key, []);
-    groups2.get(key).push(hit);
+    const key2 = doiById.get(hit.work.url) ?? hit.work.url;
+    if (!groups2.has(key2)) groups2.set(key2, []);
+    groups2.get(key2).push(hit);
   }
   const titles = /* @__PURE__ */ new Map();
   for (const [id, group] of groups2) {
     const title = longTitleKey(group[0].work.title);
-    const key = title ? "title:" + title : id;
-    const previous = titles.get(key);
+    const key2 = title ? "title:" + title : id;
+    const previous = titles.get(key2);
     if (previous) previous.push(...group);
-    else titles.set(key, group);
+    else titles.set(key2, group);
   }
   return [...titles.values()];
 }
-function normalized2(text) {
+function normalized3(text) {
   return text.normalize("NFKC").toLowerCase();
 }
 function terms(query) {
-  const words = normalized2(query).match(/[\p{L}\p{N}]+/gu) ?? [];
+  const words = normalized3(query).match(/[\p{L}\p{N}]+/gu) ?? [];
   return [...new Set(words.filter((term) => !/^(?:the|a|an|in|of|to|for|on|and|or|not|with)$/.test(term)))];
 }
 function containsTerm(text) {
-  const lower = normalized2(text);
+  const lower = normalized3(text);
   const words = new Set(lower.match(/[\p{L}\p{N}]+/gu));
   return (term) => new RegExp("\\p{Script=Han}", "u").test(term) ? lower.includes(term) : words.has(term);
 }
-var routes = ["prior", "analogy"];
+var routes2 = ["prior", "analogy"];
 function* rotate(queues, selected, compare) {
   while (true) {
     const round = [];
@@ -52351,7 +53101,7 @@ function shortlistWorks(groups2, queries, top, screen) {
       doi: work.doi ?? group.find((h2) => h2.work.url === work.url && h2.work.doi)?.work.doi,
       ...abstract ? { abstract } : {},
       fulltext_urls: urls.sort((a2, b2) => arxiv(b2) - arxiv(a2)),
-      routes: routes.filter((r2) => route_queries[r2].length),
+      routes: routes2.filter((r2) => route_queries[r2].length),
       route_queries,
       queries: origins,
       direct_queries: [...new Set(direct.map((hit) => hit.query))],
@@ -52393,7 +53143,7 @@ function shortlistWorks(groups2, queries, top, screen) {
     }
   }
   interleave([rotate(prior, selected, comparePrior), rotate(inspiration, selected, compareAnalogy)]);
-  interleave(routes.map((route) => pending[route].sort((a2, b2) => a2.rank - b2.rank).map((item) => item.work).values()));
+  interleave(routes2.map((route) => pending[route].sort((a2, b2) => a2.rank - b2.rank).map((item) => item.work).values()));
   return [...selected];
 }
 var rawWork = (hit) => hit.abstract ? { ...hit.work, abstract: hit.abstract } : hit.work;
@@ -52466,9 +53216,9 @@ async function searchWorks(queries, request = fetch, options = {}) {
     for (const raw of values) {
       const query = raw.trim().replace(/\s+/g, " ");
       if (!query) continue;
-      const key = normalized2(query);
-      if (!seen.has(key)) seen.set(key, { query, hits: [] });
-      result.add(seen.get(key).query);
+      const key2 = normalized3(query);
+      if (!seen.has(key2)) seen.set(key2, { query, hits: [] });
+      result.add(seen.get(key2).query);
     }
     return [...result];
   }
@@ -52521,7 +53271,7 @@ async function searchWorks(queries, request = fetch, options = {}) {
 // src/core/asta.ts
 var endpoint = "https://asta-tools.allen.ai/mcp/v1";
 var protocolVersion = "2025-06-18";
-function object2(value2) {
+function object3(value2) {
   return value2 !== null && typeof value2 === "object" && !Array.isArray(value2);
 }
 var AstaError = class extends Error {
@@ -52547,7 +53297,7 @@ async function readReply(response, id) {
         const data = event.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trimStart()).join("\n");
         if (!data) continue;
         const message = JSON.parse(data);
-        if (object2(message) && message.id === id) return message;
+        if (object3(message) && message.id === id) return message;
       }
       if (done) throw new AstaError("Asta 事件流缺少对应回复");
     }
@@ -52564,12 +53314,12 @@ function collect2(result, batch, limit) {
       for (const row of value2) add(row);
       return;
     }
-    if (!object2(value2)) throw new AstaError("Asta 片段格式无效");
+    if (!object3(value2)) throw new AstaError("Asta 片段格式无效");
     if ("data" in value2 || "result" in value2) return add(value2.data ?? value2.result);
-    const snippet = object2(value2.snippet) ? value2.snippet : value2;
+    const snippet = object3(value2.snippet) ? value2.snippet : value2;
     const text = typeof value2.snippet === "string" ? value2.snippet : snippet.text;
     if (typeof text !== "string" || !text.trim()) throw new AstaError("Asta 响应缺少片段文本");
-    const paper = object2(value2.paper) ? value2.paper : value2;
+    const paper = object3(value2.paper) ? value2.paper : value2;
     batch.snippets.push(text.trim());
     batch.metadata.push({
       ...typeof paper.paperId === "string" && { paper_id: paper.paperId },
@@ -52609,7 +53359,7 @@ async function searchSnippets(queries, limit, request = fetch) {
     const session = response.headers.get("mcp-session-id");
     if (method === "initialize" && session) headers.set("mcp-session-id", session);
     const reply = await readReply(response, id);
-    if (!object2(reply) || reply.id !== id || reply.error || !object2(reply.result)) throw new AstaError("Asta MCP 回复异常");
+    if (!object3(reply) || reply.id !== id || reply.error || !object3(reply.result)) throw new AstaError("Asta MCP 回复异常");
     return reply.result;
   }
   async function initialize() {
@@ -52618,15 +53368,15 @@ async function searchSnippets(queries, limit, request = fetch) {
     const result = await send("initialize", {
       protocolVersion,
       capabilities: {},
-      clientInfo: { name: "proposal-guard", version: "0.8.0" }
+      clientInfo: { name: "proposal-guard", version: "0.9.0" }
     }, nextId++);
     if (typeof result.protocolVersion !== "string") throw new AstaError("Asta 初始化缺少协议版本");
     headers.set("mcp-protocol-version", result.protocolVersion);
     await send("notifications/initialized", {});
   }
   try {
-    const key = process.env.ASTA_API_KEY?.trim();
-    if (key) headers.set("x-api-key", key);
+    const key2 = process.env.ASTA_API_KEY?.trim();
+    if (key2) headers.set("x-api-key", key2);
     await initialize();
     for (const batch of batches) {
       const call = () => send("tools/call", { name: "snippet_search", arguments: { query: batch.query, limit } }, nextId++);
@@ -52753,8 +53503,8 @@ async function study(project, proposal, options) {
     }
   }
   const runId = uuid();
-  const record = path8.join(paths.directory, "literature", runId + ".json");
-  return withLock(path8.join(paths.directory, "state.lock"), () => {
+  const record = path10.join(paths.directory, "literature", runId + ".json");
+  return withLock(path10.join(paths.directory, "state.lock"), () => {
     const { research, draft, design: candidate } = editable();
     const readings2 = draft.readings ??= [];
     const articles = acquired.map(({ paper, title, via, work }) => {
@@ -52782,7 +53532,7 @@ async function study(project, proposal, options) {
         analogy_queries: work?.route_queries.analogy ?? [],
         direct_queries: work?.direct_queries ?? [],
         citation_paths: work?.citation_paths ?? [],
-        file: path8.join(project.root, source.snapshot_path),
+        file: path10.join(project.root, source.snapshot_path),
         pages: paper.pages,
         sections: paper.sections
       };
@@ -52864,8 +53614,8 @@ function emptyHealth() {
   }
   return { version: 1, hosts };
 }
-function loadHealth(file) {
-  const loaded = readJsonIfExists(file);
+function loadHealth(file2) {
+  const loaded = readJsonIfExists(file2);
   if (!loaded) return emptyHealth();
   return { ...loaded, hosts: { ...emptyHealth().hosts, ...loaded.hosts } };
 }
@@ -52896,12 +53646,12 @@ function researchIssues(paths, state) {
 }
 function review(paths, state) {
   if (state.stage !== "design" && state.stage !== "review") throw new Error("review 需要 design 或 review 阶段");
-  const file = fs10.realpathSync.native(path9.resolve(process.cwd(), flag("--design") ?? path9.join(paths.designs, "design.yaml")));
-  const relative = path9.relative(fs10.realpathSync.native(paths.designs), file);
-  if (!relative || relative.split(path9.sep)[0] === ".." || path9.isAbsolute(relative)) throw new Error("设计包必须位于当前提案的 designs 目录内");
+  const file2 = fs10.realpathSync.native(path11.resolve(process.cwd(), flag("--design") ?? path11.join(paths.designs, "design.yaml")));
+  const relative = path11.relative(fs10.realpathSync.native(paths.designs), file2);
+  if (!relative || relative.split(path11.sep)[0] === ".." || path11.isAbsolute(relative)) throw new Error("设计包必须位于当前提案的 designs 目录内");
   const issues = researchIssues(paths, state);
   if (issues.length) throw new Error(issues.join("；"));
-  const result = validateDesign(file, { root: paths.root, proposalId: state.proposal_id });
+  const result = validateDesign(file2, { root: paths.root, proposalId: state.proposal_id });
   if (!result.ok || result.soft_violations.length) {
     print(result);
     process.exitCode = 1;
@@ -52910,8 +53660,8 @@ function review(paths, state) {
   if (state.stage === "review" && result.hash !== state.design_hash) {
     throw new Error("本批次已冻结其他设计。请先使用 reset --confirm --reason <理由> 重开设计。");
   }
-  const next = { ...state, stage: "review", design_hash: result.hash, design_path: file };
-  const raw = fs10.readFileSync(file);
+  const next = { ...state, stage: "review", design_hash: result.hash, design_path: file2 };
+  const raw = fs10.readFileSync(file2);
   const record = freezeReviewInputs(paths, next, raw);
   transition(paths, next, "design.reviewed", record);
   print({ ...record, review_dir: proposalReviewDir(paths, next), validation: result });
@@ -52999,6 +53749,10 @@ async function runProposalCommand() {
         "directions --idea <problem> [--observation <text> ...]",
         "search " + search,
         "study --proposal <id> " + search + " [--url <paper> ...] [--papers 3] [--candidate <name>]",
+        "knowledge [--input rows.json | --proposal <id> [--domain <name> --topic <topic>] | --insightpro online|<path> --domain <id>] [--limit N]",
+        "directions --idea <problem> [--until YYYY] [--limit N] [--reviews votes.json]",
+        "blueprint --card <id> (--idea <problem> | --proposal <id>) [--adopt <name> --baseline <text>]",
+        "reconstruct --idea <problem> --until YYYY [--limit N] [--target target.json [--judgments scored.json]]",
         "assess",
         "brief",
         "status",
@@ -53021,7 +53775,11 @@ async function runProposalCommand() {
     });
     return;
   }
-  const input = command === "start" || command === "directions" ? parseArgs({ args: argv.slice(1), options: {
+  if (["knowledge", "directions", "blueprint", "reconstruct"].includes(command)) {
+    print(await discoveryCommand(projectPaths(process.cwd()), command, argv.slice(1)));
+    return;
+  }
+  const input = command === "start" ? parseArgs2({ args: argv.slice(1), options: {
     idea: { type: "string" },
     observation: { type: "string", multiple: true },
     kind: { type: "string" },
@@ -53030,12 +53788,8 @@ async function runProposalCommand() {
   } }).values : {};
   const observations = input.observation?.map((text) => text.trim()) ?? [];
   if (observations.some((text) => !text)) throw new Error("--observation 不能为空");
-  if (command === "directions") {
-    print(suggestDirections(input.idea ?? "", observations));
-    return;
-  }
   if (command === "search" || command === "study") {
-    const { values } = parseArgs({ args: argv.slice(1), options: {
+    const { values } = parseArgs2({ args: argv.slice(1), options: {
       query: { type: "string", multiple: true },
       limit: { type: "string" },
       top: { type: "string" },
@@ -53089,19 +53843,19 @@ async function runProposalCommand() {
   }
   if (command === "status" && !selected) {
     const project2 = projectPaths(process.cwd());
-    const list = () => print({ proposals: listProposals(project2), ledger: new Ledger(project2.ledger).verify(), health: loadHealth(project2.health) });
-    if (fs10.existsSync(project2.guard)) withLock(path9.join(project2.guard, "project.lock"), list);
-    else list();
+    const list2 = () => print({ proposals: listProposals(project2), ledger: new Ledger(project2.ledger).verify(), health: loadHealth(project2.health) });
+    if (fs10.existsSync(project2.guard)) withLock(path11.join(project2.guard, "project.lock"), list2);
+    else list2();
     return;
   }
   const project = command === "start" ? ensureProjectDirs(process.cwd()) : projectPaths(process.cwd());
-  const lock = path9.join(project.guard, "project.lock");
+  const lock = path11.join(project.guard, "project.lock");
   if (command === "evidence" && evidenceArgs[0] === "fetch") {
     const { state, paths } = getProposal(project, selected);
     const url = flag("--url");
     if (!url) throw new Error("evidence fetch 需要 --url");
     const source = { ...await fetchEvidenceSource(url), ...evidenceMetadata(parseEvidenceOptions(evidenceArgs.slice(1))) };
-    withLock(path9.join(paths.directory, "state.lock"), () => {
+    withLock(path11.join(paths.directory, "state.lock"), () => {
       const current = getProposal(project, state.proposal_id).state;
       if (!isActive(current) || current.blocked_reason === "paused") throw new Error("当前提案不可写入证据");
       print(saveEvidence(project.root, state.proposal_id, source));
@@ -53111,24 +53865,25 @@ async function runProposalCommand() {
   if (command === "recover") {
     if (!selected) throw new Error("recover 需要 --proposal <id>");
     const paths = proposalPaths(project.root, selected);
-    print({ state: withLock(path9.join(paths.directory, "state.lock"), () => recoverProposal(paths, selected)) });
+    print({ state: withLock(path11.join(paths.directory, "state.lock"), () => recoverProposal(paths, selected)) });
     return;
   }
   const target = command === "start" ? void 0 : getProposal(project, selected);
-  withLock(target ? path9.join(target.paths.directory, "state.lock") : lock, () => {
+  withLock(target ? path11.join(target.paths.directory, "state.lock") : lock, () => {
     if (command === "start") {
       const kind = input.kind ?? "design";
       if (kind !== "design" && kind !== "implementation") throw new Error("--kind 必须是 design 或 implementation");
       if (flag("--session-id") && hostArg() === "all") throw new Error("绑定需要 --host <宿主>");
       const idea = input.idea?.trim();
+      const guidance = idea ? discovery(project, idea, observations) : void 0;
       const { paths: paths2, state: state2 } = createProposal(project, kind, idea, observations);
       if (flag("--session-id")) bind(project, state2);
       print({
         state: state2,
         research: paths2.research,
         designs: paths2.designs,
-        design: path9.join(paths2.designs, "design.yaml"),
-        ...idea && { guidance: suggestDirections(idea, observations) }
+        design: path11.join(paths2.designs, "design.yaml"),
+        guidance
       });
       return;
     }
@@ -53158,7 +53913,7 @@ async function runProposalCommand() {
           design_approval: state.verdict ? { current, reason, stale } : null,
           research: paths.research,
           designs: paths.designs,
-          design: state.design_path ?? path9.join(paths.designs, "design.yaml")
+          design: state.design_path ?? path11.join(paths.designs, "design.yaml")
         });
         break;
       }

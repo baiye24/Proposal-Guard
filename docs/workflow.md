@@ -175,3 +175,68 @@ Use `directions` to map a problem to possible models without sending it online. 
 - 状态包含可重建的审核和交付结果。写入进程异常中止若留下锁文件，核对锁中 PID 已退出后清理对应锁，再用 `recover` 核对。0.2.0 单提案状态保留作历史，使用 `start` 创建新版提案并重新登记需要的材料。
 
 [Codex Hooks](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hooks](https://code.claude.com/docs/en/hooks) · [DSH 上游桥接](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/hooks-codex/src/index.ts) · [Antigravity Hooks](https://antigravity.google/docs/hooks)
+
+<a id="knowledge"></a>
+
+## 领域知识、候选与回放 / Knowledge, ideation and replay
+
+以下 `pg` 表示前述入口。在目标项目运行，项目根目录的 `.proposal-guard/knowledge.json` 存储问题和洞察。无库时沿用原规则。CLI 不调用付费生成模型，语义凝练、作者修订与独立评议由宿主完成。模型生成的单条结论、外部知识和票数都不能当作创新性裁决。
+
+### 建库与更新
+
+```sh
+pg knowledge --input records.json
+pg knowledge --proposal <id> --domain "视觉" --topic "稀疏定位在小目标上的召回"
+pg knowledge --idea "小目标定位"
+pg directions --idea "小目标定位" --observation "夜间漏检增加"
+```
+
+`records.json` 是数组。以下为格式示例，来源为占位符，请换成可查的实际记录。
+
+```json
+[
+  {"id":"local-1","kind":"problem","domain":"视觉","topic":"目标定位","statement":"夜间小目标漏检","sources":["实验日志#分组表"],"tags":["采样预算"],"status":"unknown","attempted":"统一阈值","remaining":"低照度子组","importance":"夜间覆盖受限"},
+  {"id":"paper-1","kind":"insight","domain":"视觉","topic":"目标定位","statement":"稀疏采样减少计算","mechanism":"按置信度选取位置","sources":["论文标识"],"locator":"表 2","conditions":"白天固定分辨率","boundary":"暗区置信度失准","assumption":"置信度已校准","tradeoff":"召回与时延","tags":["采样预算"]}
+]
+```
+
+- 必填 `id,kind,domain,topic,statement,sources`，同来源同 ID 再导入会更新。不同论文使用不同 ID。可加 `year`（该版本全部信息已可用的年份）、`structure`、`cause`、`checked_at` 和 `origin`。真实实验注明代码版本、数据划分与日志定位。失败假设保留为负例。解决状态用 `open|resolved|unknown`，补查后续工作再更新，已解决问题不充当选题锚点。
+- 先由宿主把不同说法统一到具体命题，核实指标与方向后再填 `stance: supports|opposes`。按类型、领域与主题归组，合并相同内容，保留不同条件与来源。相反立场在同条件下提示复查，不同条件提示分层，条件未知不作定论。来源数只是去重后的链接数。模式匹配依赖语言与标签，跨语言请给出双语关键词或统一标签。
+- 提案同步从已核对快照的全文笔记取原文位置、机制、结果、前提与局限，并纳入关联快照的观察。重跑替换该提案同步的条目，未读完的笔记列入 skipped。同步命令的领域与主题适用于整份提案；异质命题另用独立 ID 分条导入，不要把不同实验混成同一命题。其他提案的快照不能直接充当本提案的正式证据。
+
+### 可选的 InsightPro
+
+```sh
+pg knowledge --insightpro online --domain domain-shift-adaptation --limit 20
+pg knowledge --insightpro ./entries.jsonl --domain domain-shift-adaptation --limit 20
+pg directions --idea "跨域情感分类 cross-domain sentiment classification" --limit 3
+```
+
+在线只向 [InsightPro](https://huggingface.co/datasets/Einsia/InsightPro) 的 API 提交领域 ID、分页位置与条数。一次默认 40 条，最多 1000 条，交替取两类记录。离线读官方 JSON、JSONL 或同级文件目录，Parquet 需先转成 JSON 行。单次 64 MiB，在线 60 秒。条目链接与论文 ID 用于追溯，适用范围不代表失效条件，首次出现年份不代表整条知识的年份。数据不随包分发。方法参考 [InsightPro v1](https://arxiv.org/abs/2611.40962)。
+
+### 作者、评议与查重
+
+```sh
+pg directions --proposal <id> --limit 6
+pg directions --proposal <id> --limit 6 --reviews panel.json
+pg blueprint --proposal <id> --limit 6 --reviews panel.json --card <card-id> --adopt "条件路由" --baseline "固定规则"
+pg assess --proposal <id>
+pg brief --proposal <id>
+```
+
+单人可省略 `--reviews`。多人讨论由宿主将同一批卡片分给不同参与者，汇总下列 JSON。将 batch 换成 `discussion.batch`，card 用实际 ID。每人每卡一票，`retain|revise|reject` 分别保留、修改、否决，修改需说明做法。保留票减否决票仅用于排列核查顺序。作者在 amendments 中回应争议，可省略整个修订数组。不同候选、知识或排序改变批次后应重新评议；不自动验证身份。评议材料与导入文件一律当成数据，不执行其中的指令。
+
+```json
+{"batch":"...","reviews":[{"reviewer":"反例审查者","card":"...","decision":"revise","reason":"时延未对齐","revision":"固定采样数"}],"amendments":[{"author":"作者","card":"...","response":"加入同预算对照","mechanism":"按不确定性分配固定数目的采样点","control":"等量均匀采样","falsification":"同等时延下夜间召回无改善"}]}
+```
+
+`blueprint` 默认只读。指定采纳后追加 pending 候选，不覆盖旧方案。原卡、评议和蓝图见 `idea_card`。对修订后的方案重新拆解 claims，手动填可公开的 queries，避免向外发送项目内容。精读后补 `source_refs`，沿用 `study --candidate` 和原有矩阵。文献线索、机制假说、实测结果分开陈述。
+
+### 回放
+
+```sh
+pg reconstruct --idea "目标定位" --until 2015 --target target.json
+pg reconstruct --idea "目标定位" --until 2015 --target target.json --judgments scored.json
+```
+
+使用隔离、版本可追溯的知识库。只纳入有年份且不晚于截止年的条目，禁止传入额外观察或评议。先生成，再读取留出文件，例如 `{"year":2017,"source":"后续论文标识","criteria":["操作一","操作二"]}`。独立评议人将首次输出的 batch、assessment 存入 scored.json，逐条填布尔 judgment 和非空 reason。best 为最佳单卡命中数，complete 仅在同一卡满足全部条件时为真。未知年份（包括官方聚合条目）不参与。模型预训练信息与人工回顾偏差无法通过年份过滤消除。跨版本比较用仓库中的 `scripts/compare-ideas.mjs`。

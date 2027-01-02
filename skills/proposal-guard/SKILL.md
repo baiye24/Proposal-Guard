@@ -1,9 +1,9 @@
 ---
 name: proposal-guard
-description: 按需优化方案。根据已有观察提出竞争假设，查找技术先例和跨领域解法，精读后逐项对照组件与完整组合，说明剩余改进。Use for proposal design, prior work, modeling, independent reviews and optional Git delivery. Skip routine edits.
+description: 按需优化方案，主动发掘研究选题、生成和比较科研 Idea。根据已有观察提出竞争假设，查找技术先例和跨领域解法，精读后逐项对照组件与完整组合，说明剩余改进。Use for proposal design, prior work, modeling, independent reviews and optional Git delivery. Skip routine edits.
 ---
 
-# Proposal Guard 0.8.0
+# Proposal Guard 0.9.0
 
 从用户的目标项目目录运行 Node.js 22+。使用本文件所在目录中的 `scripts/run.mjs` 的绝对路径，保留调用方工作目录。以下以 `pg` 表示 `node "<本 Skill 目录>/scripts/run.mjs"`。无需全局 CLI、联网安装或宿主 Hook。普通讨论和只读复核不创建提案，不自动安装插件。
 
@@ -23,6 +23,13 @@ description: 按需优化方案。根据已有观察提出竞争假设，查找�
 - 有异常现象时，先区分已有观察、可能解释和可用证据。利用现有记录比较会导向不同改法的解释。按瓶颈选取放松假设、问题重构、机制替换、反例驱动、删减简化、理论解释、上界分析、跨域迁移或组合创新。无需凑满九类，简单复用也可作为首选。
 
 ## 研究创新分析（用户要求研究创新或正式评审需要时适用）
+
+**主动选题和生成候选。** 用户只给目标或失败现象也可启动。先用 `pg directions --idea "<目标>"` 读取项目知识，再用下文的检索、精读补缺。根据实际任务读取相关代码和实验记录，标明版本和条件。知识不足时照常给出思路，不将空库当作领域空白。
+
+- 完成精读或更正笔记后运行 `pg knowledge --proposal <id> --domain "<领域>" --topic "<具体命题>"` 同步有来源的记录。按[知识与选题流程](references/workflow.md)整理跨论文同义命题、差异条件、反例与解决状态；可选接入 InsightPro。不同问题分开记录，引用外部摘要必须回查原文。
+- 再用 `pg directions --proposal <id>`。比较矛盾、边界、迁移、假设、机制和权衡机会。逐张核对适用性，删除无关或只换名的方案。规则卡是草稿，需补出具体变量、机制和可证伪的对照。无适合卡片时直接沿用原候选流程。
+- 复杂选题在宿主允许委派时，向独立的方法设计者、反例审查者提供同批卡片和必要材料，分别提出机制改法与失败情形，不共享彼此结论。主代理归并 `reviews`，处理分歧并写 `amendments`，用 `--reviews` 复排。无法委派时由单个作者完成，不伪造独立意见。构思讨论不替代正式评审。
+- 用 `pg blueprint --proposal <id> --card <id>` 展开入选卡，沿用生成时的参数。需留档时加 `--adopt "<名称>" --baseline "<基线>"`。结合代码写出变量、目标函数、推导、算法步骤、接口、成本和消融。以实际全文补齐来源、组件和组合的公开检索式，再进入下文查重；结论被证伪时及时更新知识。
 
 1. **先判断能否建模。** 读 `start` 返回的 `guidance`，已有提案可用离线 `pg directions --idea "<约束与目标>"`。把对象、可控动作、目标量、预算、数据和失效条件说清楚。依据问题结构选择领域，除本领域外优先选几个有不同机制的方向。离线规则只是提示，可按问题改选。
    - 已有实测、反例或分组差异可重复加 `--observation "<观察>"`。`start` 保存原始观察，`directions` 只给建议。查看 `strategies` 和 `investigations`，结合实际项目调整候选解释、预测、证据和改法。核实后在 `innovation.observations` 关联来源，在 `hypotheses[].links` 记录支持、反驳、中性或待判及理由。用 `assess` 查看尚无法解释的现象，由它反推其他机制。候选用 `hypothesis_ids` 标明依据。不要把提示词或假设当成实测。

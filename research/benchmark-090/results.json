@@ -1,0 +1,1791 @@
+{
+  "node": "v24.14.0",
+  "platform": "win32",
+  "fixtureSha256": "948ef1c98c523e60791f2e1a5d7aa5534ab274df7dffae2ca403265927b335fb",
+  "cliSha256": {
+    "old": "52946015e7a6c005bc7f9a490b534d79e70b8f7e7432f7b4bb7c75249fcc8eac",
+    "new": "52946015e7a6c005bc7f9a490b534d79e70b8f7e7432f7b4bb7c75249fcc8eac"
+  },
+  "bundleSha256": {
+    "old": "cade0270adb2fc479c372695b79694f9f6b0bf74c2c0c03ce13f38af9c2f8c12",
+    "new": "341857295f7838bc331deccd740fa154b315e47c7bdecc9509b20e51dd1e954d"
+  },
+  "runs": [
+    {
+      "id": "translation",
+      "pool": [
+        "seq2seq",
+        "overfeat",
+        "alignment",
+        "fast-rcnn"
+      ],
+      "inputBytes": 2270,
+      "old": {
+        "audit": {
+          "pairLinked": false,
+          "links": [],
+          "outsidePool": []
+        },
+        "wallMs": 285,
+        "stdoutBytes": 8892,
+        "output": {
+          "idea": "机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ]
+        }
+      },
+      "import": {
+        "wallMs": 291,
+        "stdoutBytes": 53,
+        "inputBytes": 1905
+      },
+      "new": {
+        "audit": {
+          "pairLinked": true,
+          "links": [
+            {
+              "at": "cards[0]",
+              "cited": [
+                "https://arxiv.org/abs/1409.3215v1"
+              ],
+              "exactPair": false
+            },
+            {
+              "at": "cards[1]",
+              "cited": [
+                "https://arxiv.org/abs/1409.0473v1",
+                "https://arxiv.org/abs/1409.3215v1"
+              ],
+              "exactPair": true
+            },
+            {
+              "at": "cards[2]",
+              "cited": [
+                "https://arxiv.org/abs/1409.0473v1",
+                "https://arxiv.org/abs/1409.3215v1"
+              ],
+              "exactPair": true
+            }
+          ],
+          "outsidePool": []
+        },
+        "wallMs": 313,
+        "stdoutBytes": 19484,
+        "output": {
+          "idea": "机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ],
+          "cards": [
+            {
+              "id": "idea-e52e599b8f0b6002",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 10,
+              "problem": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。；这一结果未说明如何去除编码步骤之间的串行依赖。",
+              "motivation": "围绕「机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？」检验自然语言处理中「机器翻译序列编码」的改进空间。",
+              "insight": "自然语言处理 · 多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。",
+              "mechanism": "以「这一结果未说明如何去除编码步骤之间的串行依赖。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "自然语言处理 · WMT 2014 英法翻译",
+              "precedents": [
+                "https://arxiv.org/abs/1409.3215v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "seq2seq",
+                  "kind": "problem",
+                  "domain": "自然语言处理",
+                  "topic": "机器翻译序列编码",
+                  "statement": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。",
+                  "sources": [
+                    "https://arxiv.org/abs/1409.3215v1"
+                  ],
+                  "tags": [
+                    "机器翻译"
+                  ],
+                  "year": 2014,
+                  "conditions": "WMT 2014 英法翻译",
+                  "boundary": "这一结果未说明如何去除编码步骤之间的串行依赖。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1409.3215v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "机器翻译序列编码 这一结果未说明如何去除编码步骤之间的串行依赖。",
+                "自然语言处理 这一结果未说明如何去除编码步骤之间的串行依赖。"
+              ]
+            },
+            {
+              "id": "idea-68a954bc63778a26",
+              "type": "mechanism",
+              "opportunity": "机制替换",
+              "score": 9,
+              "problem": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。；这一结果未说明如何去除编码步骤之间的串行依赖。",
+              "motivation": "围绕「机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？」检验自然语言处理中「机器翻译序列编码」的改进空间。",
+              "insight": "自然语言处理 · 作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。",
+              "mechanism": "固定上下游接口，以「预测各个目标词时对源句不同部分做软选择，避免预先硬切分。」替换「机器翻译序列编码」中的对应步骤，记录逐项输出变化。",
+              "conditions": "自然语言处理 · WMT 2014 英法翻译；自然语言处理 · 编码器与解码器之间的对齐",
+              "precedents": [
+                "https://arxiv.org/abs/1409.0473v1"
+              ],
+              "delta": "待核实。核实「预测各个目标词时对源句不同部分做软选择，避免预先硬切分。」是否已用于相同环节和输入条件。",
+              "failure": "跨句对齐本身未消除源句编码的串行依赖。",
+              "falsification": "同预算下没有改善，或旁路替换步骤后收益仍然相同。",
+              "evidence": [
+                {
+                  "id": "seq2seq",
+                  "kind": "problem",
+                  "domain": "自然语言处理",
+                  "topic": "机器翻译序列编码",
+                  "statement": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。",
+                  "sources": [
+                    "https://arxiv.org/abs/1409.3215v1"
+                  ],
+                  "tags": [
+                    "机器翻译"
+                  ],
+                  "year": 2014,
+                  "conditions": "WMT 2014 英法翻译",
+                  "boundary": "这一结果未说明如何去除编码步骤之间的串行依赖。"
+                },
+                {
+                  "id": "alignment",
+                  "kind": "insight",
+                  "domain": "自然语言处理",
+                  "topic": "机器翻译软对齐",
+                  "statement": "作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。",
+                  "sources": [
+                    "https://arxiv.org/abs/1409.0473v1"
+                  ],
+                  "tags": [
+                    "机器翻译"
+                  ],
+                  "year": 2014,
+                  "mechanism": "预测各个目标词时对源句不同部分做软选择，避免预先硬切分。",
+                  "conditions": "编码器与解码器之间的对齐",
+                  "boundary": "跨句对齐本身未消除源句编码的串行依赖。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1409.3215v1",
+                "https://arxiv.org/abs/1409.0473v1"
+              ],
+              "control": "旁路替换步骤，保留其他改动和资源分配。",
+              "queries": [
+                "机器翻译序列编码 预测各个目标词时对源句不同部分做软选择，避免预先硬切分。",
+                "自然语言处理 预测各个目标词时对源句不同部分做软选择，避免预先硬切分。"
+              ]
+            },
+            {
+              "id": "idea-57f2815de0fed315",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 9,
+              "problem": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。；这一结果未说明如何去除编码步骤之间的串行依赖。",
+              "motivation": "围绕「机器翻译训练中，如何减少源句编码的串行等待，同时保留远距离词之间的信息？」检验自然语言处理中「机器翻译序列编码」的改进空间。",
+              "insight": "自然语言处理 · 作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。",
+              "mechanism": "以「跨句对齐本身未消除源句编码的串行依赖。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "自然语言处理 · WMT 2014 英法翻译；自然语言处理 · 编码器与解码器之间的对齐",
+              "precedents": [
+                "https://arxiv.org/abs/1409.0473v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "seq2seq",
+                  "kind": "problem",
+                  "domain": "自然语言处理",
+                  "topic": "机器翻译序列编码",
+                  "statement": "多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。",
+                  "sources": [
+                    "https://arxiv.org/abs/1409.3215v1"
+                  ],
+                  "tags": [
+                    "机器翻译"
+                  ],
+                  "year": 2014,
+                  "conditions": "WMT 2014 英法翻译",
+                  "boundary": "这一结果未说明如何去除编码步骤之间的串行依赖。"
+                },
+                {
+                  "id": "alignment",
+                  "kind": "insight",
+                  "domain": "自然语言处理",
+                  "topic": "机器翻译软对齐",
+                  "statement": "作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。",
+                  "sources": [
+                    "https://arxiv.org/abs/1409.0473v1"
+                  ],
+                  "tags": [
+                    "机器翻译"
+                  ],
+                  "year": 2014,
+                  "mechanism": "预测各个目标词时对源句不同部分做软选择，避免预先硬切分。",
+                  "conditions": "编码器与解码器之间的对齐",
+                  "boundary": "跨句对齐本身未消除源句编码的串行依赖。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1409.3215v1",
+                "https://arxiv.org/abs/1409.0473v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "机器翻译序列编码 跨句对齐本身未消除源句编码的串行依赖。",
+                "自然语言处理 跨句对齐本身未消除源句编码的串行依赖。"
+              ]
+            }
+          ],
+          "status": "候选假设，先例及差异待核实",
+          "ranking": "按问题检索顺序、主题匹配、条件记录、跨域机制和相反立场评分，优先展示不同类型和问题。分数仅供排序。",
+          "discussion": {
+            "batch": "4947223637b91d85d74daf1652cd573879f71b0eec298212f676dcc235ac4a27",
+            "order": [
+              {
+                "card": "idea-e52e599b8f0b6002",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-68a954bc63778a26",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-57f2815de0fed315",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              }
+            ],
+            "revised": [],
+            "reviewers": 0,
+            "note": "仅汇总宿主提供的意见。保留票减否决票排序，平票沿用原序，争议和修改意见交由作者复核。"
+          },
+          "knowledge": {
+            "available": 4,
+            "matched": 2,
+            "groups": [
+              {
+                "kind": "problem",
+                "domain": "自然语言处理",
+                "topic": "机器翻译序列编码",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "seq2seq"
+                ],
+                "distinct": 1
+              },
+              {
+                "kind": "insight",
+                "domain": "自然语言处理",
+                "topic": "机器翻译软对齐",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "alignment"
+                ],
+                "distinct": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "detection",
+      "pool": [
+        "seq2seq",
+        "overfeat",
+        "alignment",
+        "fast-rcnn"
+      ],
+      "inputBytes": 2264,
+      "import": {
+        "wallMs": 339,
+        "stdoutBytes": 53,
+        "inputBytes": 1905
+      },
+      "new": {
+        "audit": {
+          "pairLinked": true,
+          "links": [
+            {
+              "at": "cards[0]",
+              "cited": [
+                "https://arxiv.org/abs/1504.08083v1"
+              ],
+              "exactPair": false
+            },
+            {
+              "at": "cards[1]",
+              "cited": [
+                "https://arxiv.org/abs/1312.6229v1",
+                "https://arxiv.org/abs/1504.08083v1"
+              ],
+              "exactPair": true
+            },
+            {
+              "at": "cards[2]",
+              "cited": [
+                "https://arxiv.org/abs/1312.6229v1",
+                "https://arxiv.org/abs/1504.08083v1"
+              ],
+              "exactPair": true
+            }
+          ],
+          "outsidePool": []
+        },
+        "wallMs": 345,
+        "stdoutBytes": 19279,
+        "output": {
+          "idea": "目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ],
+          "cards": [
+            {
+              "id": "idea-da139e8e069d38fa",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 10,
+              "problem": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。；检测网络加速未消除外部候选区域生成环节。",
+              "motivation": "围绕「目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？」检验计算机视觉中「目标检测候选区域」的改进空间。",
+              "insight": "计算机视觉 · Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。",
+              "mechanism": "以「检测网络加速未消除外部候选区域生成环节。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "计算机视觉 · 固定图像输入，改变候选区域数量",
+              "precedents": [
+                "https://arxiv.org/abs/1504.08083v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "fast-rcnn",
+                  "kind": "problem",
+                  "domain": "计算机视觉",
+                  "topic": "目标检测候选区域",
+                  "statement": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。",
+                  "sources": [
+                    "https://arxiv.org/abs/1504.08083v1"
+                  ],
+                  "tags": [
+                    "目标检测"
+                  ],
+                  "year": 2015,
+                  "conditions": "固定图像输入，改变候选区域数量",
+                  "boundary": "检测网络加速未消除外部候选区域生成环节。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1504.08083v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "目标检测候选区域 检测网络加速未消除外部候选区域生成环节。",
+                "计算机视觉 检测网络加速未消除外部候选区域生成环节。"
+              ]
+            },
+            {
+              "id": "idea-58836f8adc7b06be",
+              "type": "mechanism",
+              "opportunity": "机制替换",
+              "score": 9,
+              "problem": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。；检测网络加速未消除外部候选区域生成环节。",
+              "motivation": "围绕「目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？」检验计算机视觉中「目标检测候选区域」的改进空间。",
+              "insight": "计算机视觉 · OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。",
+              "mechanism": "固定上下游接口，以「用同一网络学习多项视觉任务，在滑窗位置回归边界。」替换「目标检测候选区域」中的对应步骤，记录逐项输出变化。",
+              "conditions": "计算机视觉 · 固定图像输入，改变候选区域数量；计算机视觉 · 图像分类、定位与检测",
+              "precedents": [
+                "https://arxiv.org/abs/1312.6229v1"
+              ],
+              "delta": "待核实。核实「用同一网络学习多项视觉任务，在滑窗位置回归边界。」是否已用于相同环节和输入条件。",
+              "failure": "定位框累积策略能否改善独立的候选区域筛选仍需检验。",
+              "falsification": "同预算下没有改善，或旁路替换步骤后收益仍然相同。",
+              "evidence": [
+                {
+                  "id": "fast-rcnn",
+                  "kind": "problem",
+                  "domain": "计算机视觉",
+                  "topic": "目标检测候选区域",
+                  "statement": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。",
+                  "sources": [
+                    "https://arxiv.org/abs/1504.08083v1"
+                  ],
+                  "tags": [
+                    "目标检测"
+                  ],
+                  "year": 2015,
+                  "conditions": "固定图像输入，改变候选区域数量",
+                  "boundary": "检测网络加速未消除外部候选区域生成环节。"
+                },
+                {
+                  "id": "overfeat",
+                  "kind": "insight",
+                  "domain": "计算机视觉",
+                  "topic": "目标检测与定位",
+                  "statement": "OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。",
+                  "sources": [
+                    "https://arxiv.org/abs/1312.6229v1"
+                  ],
+                  "tags": [
+                    "目标检测"
+                  ],
+                  "year": 2013,
+                  "mechanism": "用同一网络学习多项视觉任务，在滑窗位置回归边界。",
+                  "conditions": "图像分类、定位与检测",
+                  "boundary": "定位框累积策略能否改善独立的候选区域筛选仍需检验。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1504.08083v1",
+                "https://arxiv.org/abs/1312.6229v1"
+              ],
+              "control": "旁路替换步骤，保留其他改动和资源分配。",
+              "queries": [
+                "目标检测候选区域 用同一网络学习多项视觉任务，在滑窗位置回归边界。",
+                "计算机视觉 用同一网络学习多项视觉任务，在滑窗位置回归边界。"
+              ]
+            },
+            {
+              "id": "idea-9af3259fb4013112",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 9,
+              "problem": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。；检测网络加速未消除外部候选区域生成环节。",
+              "motivation": "围绕「目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？」检验计算机视觉中「目标检测候选区域」的改进空间。",
+              "insight": "计算机视觉 · OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。",
+              "mechanism": "以「定位框累积策略能否改善独立的候选区域筛选仍需检验。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "计算机视觉 · 固定图像输入，改变候选区域数量；计算机视觉 · 图像分类、定位与检测",
+              "precedents": [
+                "https://arxiv.org/abs/1312.6229v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "fast-rcnn",
+                  "kind": "problem",
+                  "domain": "计算机视觉",
+                  "topic": "目标检测候选区域",
+                  "statement": "Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。",
+                  "sources": [
+                    "https://arxiv.org/abs/1504.08083v1"
+                  ],
+                  "tags": [
+                    "目标检测"
+                  ],
+                  "year": 2015,
+                  "conditions": "固定图像输入，改变候选区域数量",
+                  "boundary": "检测网络加速未消除外部候选区域生成环节。"
+                },
+                {
+                  "id": "overfeat",
+                  "kind": "insight",
+                  "domain": "计算机视觉",
+                  "topic": "目标检测与定位",
+                  "statement": "OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。",
+                  "sources": [
+                    "https://arxiv.org/abs/1312.6229v1"
+                  ],
+                  "tags": [
+                    "目标检测"
+                  ],
+                  "year": 2013,
+                  "mechanism": "用同一网络学习多项视觉任务，在滑窗位置回归边界。",
+                  "conditions": "图像分类、定位与检测",
+                  "boundary": "定位框累积策略能否改善独立的候选区域筛选仍需检验。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1504.08083v1",
+                "https://arxiv.org/abs/1312.6229v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "目标检测候选区域 定位框累积策略能否改善独立的候选区域筛选仍需检验。",
+                "计算机视觉 定位框累积策略能否改善独立的候选区域筛选仍需检验。"
+              ]
+            }
+          ],
+          "status": "候选假设，先例及差异待核实",
+          "ranking": "按问题检索顺序、主题匹配、条件记录、跨域机制和相反立场评分，优先展示不同类型和问题。分数仅供排序。",
+          "discussion": {
+            "batch": "6870452a0d72ef86f7eea95c58ebc006bf943d6cad7b3c1bcda51eede87f8f65",
+            "order": [
+              {
+                "card": "idea-da139e8e069d38fa",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-58836f8adc7b06be",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-9af3259fb4013112",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              }
+            ],
+            "revised": [],
+            "reviewers": 0,
+            "note": "仅汇总宿主提供的意见。保留票减否决票排序，平票沿用原序，争议和修改意见交由作者复核。"
+          },
+          "knowledge": {
+            "available": 4,
+            "matched": 2,
+            "groups": [
+              {
+                "kind": "problem",
+                "domain": "计算机视觉",
+                "topic": "目标检测候选区域",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "fast-rcnn"
+                ],
+                "distinct": 1
+              },
+              {
+                "kind": "insight",
+                "domain": "计算机视觉",
+                "topic": "目标检测与定位",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "overfeat"
+                ],
+                "distinct": 1
+              }
+            ]
+          }
+        }
+      },
+      "old": {
+        "audit": {
+          "pairLinked": false,
+          "links": [],
+          "outsidePool": []
+        },
+        "wallMs": 317,
+        "stdoutBytes": 8886,
+        "output": {
+          "idea": "目标检测网络已经加速，怎样降低候选区域生成的耗时，同时保留定位精度？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "把疑似瓶颈设为理想状态，保留其他约束，推导目标最多还能改善多少，注明理想条件。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "graph",
+      "pool": [
+        "seq2seq",
+        "overfeat",
+        "node2vec",
+        "alignment",
+        "fast-rcnn",
+        "gcn"
+      ],
+      "inputBytes": 3312,
+      "old": {
+        "audit": {
+          "pairLinked": false,
+          "links": [],
+          "outsidePool": []
+        },
+        "wallMs": 266,
+        "stdoutBytes": 13198,
+        "output": {
+          "idea": "动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            },
+            {
+              "domain": "数学建模与运筹学",
+              "reason": "有限额度要求同时考虑单项收益与整体可行性。",
+              "model": "用二元变量 x_i 表示是否选取，在 Σ c_i x_i ≤ B 下最大化总收益。",
+              "mapping": "把额度记为 B，按条计数时每项成本 c_i = 1。若 i 必须依赖 j，加入 x_i ≤ x_j。用独立样本估计单项收益，与按收益排序的结果对照。",
+              "limits": "先确认成本和收益能否相加，检查预算变化时方案是否稳定。等成本、收益独立且无其他约束时可直接排序。",
+              "queries": [
+                "binary integer programming resource allocation",
+                "precedence constrained knapsack problem"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "放松假设",
+              "reason": "考察结论对「线性」这一前提的依赖。",
+              "action": "把这一前提改为随条件变化的量，推导原模型何时可恢复，再用现有反例确定失效边界。"
+            },
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "在同一预算下放松一项可行性约束，求最大收益的乐观界，并和当前可行解比较剩余空间。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"node2vec\",\"kind\":\"problem\",\"domain\":\"图学习\",\"topic\":\"图节点表示\",\"statement\":\"node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。\",\"conditions\":\"多标签分类与链接预测\",\"boundary\":\"已学节点的向量不能直接作为新节点的表示。\",\"sources\":[\"https://arxiv.org/abs/1607.00653v1\"],\"year\":2016,\"tags\":[\"图表示学习\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"gcn\",\"kind\":\"insight\",\"domain\":\"图学习\",\"topic\":\"图节点分类\",\"statement\":\"图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。\",\"mechanism\":\"在图上应用局部卷积，将结构和节点特征一起编码。\",\"conditions\":\"引用网络和知识图谱上的半监督分类\",\"boundary\":\"按边数线性扩展仍可能受大图计算开销限制。\",\"sources\":[\"https://arxiv.org/abs/1609.02907v1\"],\"year\":2016,\"tags\":[\"图表示学习\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ]
+        }
+      },
+      "import": {
+        "wallMs": 234,
+        "stdoutBytes": 53,
+        "inputBytes": 2822
+      },
+      "new": {
+        "audit": {
+          "pairLinked": true,
+          "links": [
+            {
+              "at": "cards[0]",
+              "cited": [
+                "https://arxiv.org/abs/1607.00653v1"
+              ],
+              "exactPair": false
+            },
+            {
+              "at": "cards[1]",
+              "cited": [
+                "https://arxiv.org/abs/1609.02907v1",
+                "https://arxiv.org/abs/1607.00653v1"
+              ],
+              "exactPair": true
+            },
+            {
+              "at": "cards[2]",
+              "cited": [
+                "https://arxiv.org/abs/1609.02907v1",
+                "https://arxiv.org/abs/1607.00653v1"
+              ],
+              "exactPair": true
+            }
+          ],
+          "outsidePool": []
+        },
+        "wallMs": 223,
+        "stdoutBytes": 23482,
+        "output": {
+          "idea": "动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？",
+          "directions": [
+            {
+              "domain": "图论",
+              "reason": "选中一个对象后，可能还要追溯直接和间接依赖。",
+              "model": "有向图的可达性与传递闭包，先收缩相互依赖的强连通分量。",
+              "mapping": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。",
+              "limits": "图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。",
+              "queries": [
+                "dependency graph transitive closure",
+                "strongly connected components dependency analysis"
+              ]
+            },
+            {
+              "domain": "数学建模与运筹学",
+              "reason": "有限额度要求同时考虑单项收益与整体可行性。",
+              "model": "用二元变量 x_i 表示是否选取，在 Σ c_i x_i ≤ B 下最大化总收益。",
+              "mapping": "把额度记为 B，按条计数时每项成本 c_i = 1。若 i 必须依赖 j，加入 x_i ≤ x_j。用独立样本估计单项收益，与按收益排序的结果对照。",
+              "limits": "先确认成本和收益能否相加，检查预算变化时方案是否稳定。等成本、收益独立且无其他约束时可直接排序。",
+              "queries": [
+                "binary integer programming resource allocation",
+                "precedence constrained knapsack problem"
+              ]
+            }
+          ],
+          "questions": [],
+          "strategies": [
+            {
+              "name": "放松假设",
+              "reason": "考察结论对「线性」这一前提的依赖。",
+              "action": "把这一前提改为随条件变化的量，推导原模型何时可恢复，再用现有反例确定失效边界。"
+            },
+            {
+              "name": "机制替换",
+              "reason": "可以考察与「mechanism」相关的步骤。",
+              "action": "依据观察区分原因后，选择与该解释对应的改法，并固定上下游接口与总开销。"
+            },
+            {
+              "name": "反例驱动",
+              "reason": "已有观察可以区分机制的适用范围。",
+              "action": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "name": "删减简化",
+              "reason": "需要判断哪些步骤的贡献值得其开销。",
+              "action": "沿输入到输出的路径定位可旁路步骤，按同一任务口径对比保留与删去时的结果和资源占用。"
+            },
+            {
+              "name": "上界分析",
+              "reason": "约束或平台现象提示可改进空间可能受限。",
+              "action": "在同一预算下放松一项可行性约束，求最大收益的乐观界，并和当前可行解比较剩余空间。"
+            },
+            {
+              "name": "跨域迁移",
+              "reason": "图论　选中一个对象后，可能还要追溯直接和间接依赖。",
+              "action": "从对象向其前置项连边，追踪未纳入的可达节点，在相同成本下与逐项独立选择比较遗漏率。图中缺失的边无法由闭包恢复。需独立核对依赖清单，并区分强制与可选关系。"
+            }
+          ],
+          "investigations": [
+            {
+              "observation": "{\"id\":\"seq2seq\",\"kind\":\"problem\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译序列编码\",\"statement\":\"多层 LSTM 将源句压成固定维向量，再由另一套 LSTM 解码。论文报告其英法实验中长句表现良好。\",\"sources\":[\"https://arxiv.org/abs/1409.3215v1\"],\"conditions\":\"WMT 2014 英法翻译\",\"boundary\":\"这一结果未说明如何去除编码步骤之间的串行依赖。\",\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"overfeat\",\"kind\":\"insight\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测与定位\",\"statement\":\"OverFeat 在卷积网络上高效实现多尺度滑窗，学习预测物体边界。\",\"mechanism\":\"用同一网络学习多项视觉任务，在滑窗位置回归边界。\",\"conditions\":\"图像分类、定位与检测\",\"boundary\":\"定位框累积策略能否改善独立的候选区域筛选仍需检验。\",\"sources\":[\"https://arxiv.org/abs/1312.6229v1\"],\"year\":2013,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"node2vec\",\"kind\":\"problem\",\"domain\":\"图学习\",\"topic\":\"图节点表示\",\"statement\":\"node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。\",\"conditions\":\"多标签分类与链接预测\",\"boundary\":\"已学节点的向量不能直接作为新节点的表示。\",\"sources\":[\"https://arxiv.org/abs/1607.00653v1\"],\"year\":2016,\"tags\":[\"图表示学习\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"alignment\",\"kind\":\"insight\",\"domain\":\"自然语言处理\",\"topic\":\"机器翻译软对齐\",\"statement\":\"作者推测固定长度表示可能形成瓶颈，提出按待译词寻找源句中相关的部分。\",\"mechanism\":\"预测各个目标词时对源句不同部分做软选择，避免预先硬切分。\",\"conditions\":\"编码器与解码器之间的对齐\",\"boundary\":\"跨句对齐本身未消除源句编码的串行依赖。\",\"sources\":[\"https://arxiv.org/abs/1409.0473v1\"],\"year\":2014,\"tags\":[\"机器翻译\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"fast-rcnn\",\"kind\":\"problem\",\"domain\":\"计算机视觉\",\"topic\":\"目标检测候选区域\",\"statement\":\"Fast R-CNN 联合训练检测任务，在候选区域数量实验中使用选择性搜索生成候选框。\",\"conditions\":\"固定图像输入，改变候选区域数量\",\"boundary\":\"检测网络加速未消除外部候选区域生成环节。\",\"sources\":[\"https://arxiv.org/abs/1504.08083v1\"],\"year\":2015,\"tags\":[\"目标检测\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            },
+            {
+              "observation": "{\"id\":\"gcn\",\"kind\":\"insight\",\"domain\":\"图学习\",\"topic\":\"图节点分类\",\"statement\":\"图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。\",\"mechanism\":\"在图上应用局部卷积，将结构和节点特征一起编码。\",\"conditions\":\"引用网络和知识图谱上的半监督分类\",\"boundary\":\"按边数线性扩展仍可能受大图计算开销限制。\",\"sources\":[\"https://arxiv.org/abs/1609.02907v1\"],\"year\":2016,\"tags\":[\"图表示学习\"]}",
+              "status": "竞争假设，尚未核实",
+              "hypotheses": [
+                {
+                  "explanation": "被研究过程本身改变了单个对象的响应。",
+                  "prediction": "同一对象的原始读数也出现相应差异，统一处理后仍能观察到。",
+                  "evidence": "对象标识、输入条件、关键步骤前后的原始读数",
+                  "query": "paired observations within subject change",
+                  "change": "定位读数首次分化的环节，优先改动该处的输入或控制规则。"
+                },
+                {
+                  "explanation": "测量方式或统计口径改变了报告值。",
+                  "prediction": "原始读数相近，差异只在换算或汇总后出现。",
+                  "evidence": "测量版本、单位、分母与原始值到报告值的换算过程",
+                  "query": "measurement invariance calibration bias",
+                  "change": "固定校准与统计口径，保留原始值以分离测量偏差。"
+                }
+              ],
+              "distinguish": "对齐同一对象、同一条件的原始记录，用统一口径重算，核对差异出现在哪一步。"
+            }
+          ],
+          "cards": [
+            {
+              "id": "idea-179dd3b59ea14e9c",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 10,
+              "problem": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。；已学节点的向量不能直接作为新节点的表示。",
+              "motivation": "围绕「动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？」检验图学习中「图节点表示」的改进空间。",
+              "insight": "图学习 · node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。",
+              "mechanism": "以「已学节点的向量不能直接作为新节点的表示。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "图学习 · 多标签分类与链接预测",
+              "precedents": [
+                "https://arxiv.org/abs/1607.00653v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "node2vec",
+                  "kind": "problem",
+                  "domain": "图学习",
+                  "topic": "图节点表示",
+                  "statement": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。",
+                  "sources": [
+                    "https://arxiv.org/abs/1607.00653v1"
+                  ],
+                  "tags": [
+                    "图表示学习",
+                    "图节点"
+                  ],
+                  "year": 2016,
+                  "conditions": "多标签分类与链接预测",
+                  "boundary": "已学节点的向量不能直接作为新节点的表示。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1607.00653v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "图节点表示 已学节点的向量不能直接作为新节点的表示。",
+                "图学习 已学节点的向量不能直接作为新节点的表示。"
+              ]
+            },
+            {
+              "id": "idea-349e979824183911",
+              "type": "mechanism",
+              "opportunity": "机制替换",
+              "score": 9,
+              "problem": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。；已学节点的向量不能直接作为新节点的表示。",
+              "motivation": "围绕「动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？」检验图学习中「图节点表示」的改进空间。",
+              "insight": "图学习 · 图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。",
+              "mechanism": "固定上下游接口，以「在图上应用局部卷积，将结构和节点特征一起编码。」替换「图节点表示」中的对应步骤，记录逐项输出变化。",
+              "conditions": "图学习 · 多标签分类与链接预测；图学习 · 引用网络和知识图谱上的半监督分类",
+              "precedents": [
+                "https://arxiv.org/abs/1609.02907v1"
+              ],
+              "delta": "待核实。核实「在图上应用局部卷积，将结构和节点特征一起编码。」是否已用于相同环节和输入条件。",
+              "failure": "按边数线性扩展仍可能受大图计算开销限制。",
+              "falsification": "同预算下没有改善，或旁路替换步骤后收益仍然相同。",
+              "evidence": [
+                {
+                  "id": "node2vec",
+                  "kind": "problem",
+                  "domain": "图学习",
+                  "topic": "图节点表示",
+                  "statement": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。",
+                  "sources": [
+                    "https://arxiv.org/abs/1607.00653v1"
+                  ],
+                  "tags": [
+                    "图表示学习",
+                    "图节点"
+                  ],
+                  "year": 2016,
+                  "conditions": "多标签分类与链接预测",
+                  "boundary": "已学节点的向量不能直接作为新节点的表示。"
+                },
+                {
+                  "id": "gcn",
+                  "kind": "insight",
+                  "domain": "图学习",
+                  "topic": "图节点分类",
+                  "statement": "图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。",
+                  "sources": [
+                    "https://arxiv.org/abs/1609.02907v1"
+                  ],
+                  "tags": [
+                    "图表示学习",
+                    "图节点"
+                  ],
+                  "year": 2016,
+                  "mechanism": "在图上应用局部卷积，将结构和节点特征一起编码。",
+                  "conditions": "引用网络和知识图谱上的半监督分类",
+                  "boundary": "按边数线性扩展仍可能受大图计算开销限制。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1607.00653v1",
+                "https://arxiv.org/abs/1609.02907v1"
+              ],
+              "control": "旁路替换步骤，保留其他改动和资源分配。",
+              "queries": [
+                "图节点表示 在图上应用局部卷积，将结构和节点特征一起编码。",
+                "图学习 在图上应用局部卷积，将结构和节点特征一起编码。"
+              ]
+            },
+            {
+              "id": "idea-c2a10c65dfc599e0",
+              "type": "boundary",
+              "opportunity": "边界扩展",
+              "score": 9,
+              "problem": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。；已学节点的向量不能直接作为新节点的表示。",
+              "motivation": "围绕「动态图不断加入有属性的节点，如何在计算预算有限时为未参加训练的新节点生成表示？」检验图学习中「图节点表示」的改进空间。",
+              "insight": "图学习 · 图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。",
+              "mechanism": "以「按边数线性扩展仍可能受大图计算开销限制。」划分适用区和风险区，只在风险区切换到备用规则。",
+              "conditions": "图学习 · 多标签分类与链接预测；图学习 · 引用网络和知识图谱上的半监督分类",
+              "precedents": [
+                "https://arxiv.org/abs/1609.02907v1"
+              ],
+              "delta": "待核实。核查先例是否已经按该边界切换规则，以及风险区如何识别。",
+              "failure": "边界在决策时不可见，或备用规则在风险区同样失效。",
+              "falsification": "与固定规则相比，风险区未改善，或计入切换开销后整体无收益。",
+              "evidence": [
+                {
+                  "id": "node2vec",
+                  "kind": "problem",
+                  "domain": "图学习",
+                  "topic": "图节点表示",
+                  "statement": "node2vec 通过有偏随机游走探索多种邻域，为网络中的节点学习保留邻域关系的向量。",
+                  "sources": [
+                    "https://arxiv.org/abs/1607.00653v1"
+                  ],
+                  "tags": [
+                    "图表示学习",
+                    "图节点"
+                  ],
+                  "year": 2016,
+                  "conditions": "多标签分类与链接预测",
+                  "boundary": "已学节点的向量不能直接作为新节点的表示。"
+                },
+                {
+                  "id": "gcn",
+                  "kind": "insight",
+                  "domain": "图学习",
+                  "topic": "图节点分类",
+                  "statement": "图卷积网络用局部一阶近似构建隐层，表示同时包含节点特征和局部结构。",
+                  "sources": [
+                    "https://arxiv.org/abs/1609.02907v1"
+                  ],
+                  "tags": [
+                    "图表示学习",
+                    "图节点"
+                  ],
+                  "year": 2016,
+                  "mechanism": "在图上应用局部卷积，将结构和节点特征一起编码。",
+                  "conditions": "引用网络和知识图谱上的半监督分类",
+                  "boundary": "按边数线性扩展仍可能受大图计算开销限制。"
+                }
+              ],
+              "sources": [
+                "https://arxiv.org/abs/1607.00653v1",
+                "https://arxiv.org/abs/1609.02907v1"
+              ],
+              "control": "比较始终使用原规则、始终使用备用规则和按边界切换。",
+              "queries": [
+                "图节点表示 按边数线性扩展仍可能受大图计算开销限制。",
+                "图学习 按边数线性扩展仍可能受大图计算开销限制。"
+              ]
+            }
+          ],
+          "status": "候选假设，先例及差异待核实",
+          "ranking": "按问题检索顺序、主题匹配、条件记录、跨域机制和相反立场评分，优先展示不同类型和问题。分数仅供排序。",
+          "discussion": {
+            "batch": "0a7714ed6700ae27011bd8d0e8bd4a61156fec2a8c163f9416cf72107c4cee95",
+            "order": [
+              {
+                "card": "idea-179dd3b59ea14e9c",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-349e979824183911",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              },
+              {
+                "card": "idea-c2a10c65dfc599e0",
+                "retain": 0,
+                "reject": 0,
+                "revise": 0,
+                "disputed": false,
+                "votes": []
+              }
+            ],
+            "revised": [],
+            "reviewers": 0,
+            "note": "仅汇总宿主提供的意见。保留票减否决票排序，平票沿用原序，争议和修改意见交由作者复核。"
+          },
+          "knowledge": {
+            "available": 6,
+            "matched": 2,
+            "groups": [
+              {
+                "kind": "problem",
+                "domain": "图学习",
+                "topic": "图节点表示",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "node2vec"
+                ],
+                "distinct": 1
+              },
+              {
+                "kind": "insight",
+                "domain": "图学习",
+                "topic": "图节点分类",
+                "conflict": "none",
+                "source_count": 1,
+                "member_ids": [
+                  "gcn"
+                ],
+                "distinct": 1
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "cases": 3,
+    "importMs": 864,
+    "importBytes": 6632,
+    "old": {
+      "pairLinked": 0,
+      "directionsMs": 868,
+      "stdoutBytes": 30976
+    },
+    "new": {
+      "pairLinked": 3,
+      "directionsMs": 881,
+      "stdoutBytes": 62245
+    }
+  }
+}
